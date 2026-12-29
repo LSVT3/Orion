@@ -324,10 +324,11 @@ try {
 
   // botão de fechar o programa (cancelar não fecha nada)
   await pag.evaluate(() => { window.__auto = false; });
-  await pag.click("#conexao summary"); await pag.click("#sair"); await espera(300);
+  await pag.click("[data-aba=conexao]"); await pag.click("#sair"); await espera(300);
   ok("Fechar o OnStepBR pede confirmação na tela", (await modalVisivel()) && /^Fechar o OnStepBR\?/.test(await txt("modal-texto")));
   await pag.click("#modal-cancelar"); await espera(300);
   ok("cancelar mantém o programa aberto", !(await modalVisivel()) && (await pag.$eval("#cena", e => e.getBoundingClientRect().height > 0)));
+  ok("Conexão é uma aba (do lado esquerdo, depois de Guiagem) e não um menu suspenso", (await pag.$$eval(".abas [data-aba]", bs => bs.map(b => b.dataset.aba).join())).endsWith("guiagem,conexao") && (await pag.$("#conexao")) === null);
   await pag.evaluate(() => { window.__auto = true; });
 
   // aba Telescópio

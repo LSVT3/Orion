@@ -1,6 +1,7 @@
 import * as Efem from "./efemerides";
 import * as Al from "./alinhamento";
 import { iniciarLayout } from "./layout";
+import { iniciarGuiagem } from "./guiagem";
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (posição calculada na hora) */
 const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"]];
@@ -137,7 +138,7 @@ async function iniciar(){
   document.querySelectorAll<HTMLButtonElement>("[data-foco]").forEach(b=>b.disabled=!temFoco);
   placa.nome=nome;taxa=null;
   $("modo").textContent=(simulando?"Simulação: ":"Conectado: ")+nome;
-  $("conexao").removeAttribute("open");
+  aba("controle"); /* conectou: sai da aba Conexão */
   atualizarPlaca();lerRelogio();
   aviso(simulando?"Nada é enviado ao telescópio.":"Conectado. Teste as setas em 1× primeiro.");
 }
@@ -276,7 +277,7 @@ $("ir").onclick=tenta(async()=>{
   const texto=sol?"Apontar para o SOL? A luz do Sol sem filtro causa cegueira e queima a câmera. Só continue com filtro solar certificado no telescópio, na luneta guia e no buscador.":"Apontar para "+a[0]+"? Confira se o caminho está livre.";
   const exige=sol?"Confirmo que o telescópio, a luneta guia e o buscador têm filtro solar certificado, bem fixo, e que estou ao lado do telescópio.":"";
   if(!await confirmar(texto,sol?"Apontar ao Sol":"Apontar",exige))return;
-  alvo=a;await definirAlvo();
+  alvo=a;await guiagem.pararGuiagemSeAtiva();await definirAlvo();
   const r=await cmd(":MS#","1");
   if(r==="0")await ajustarTaxa(a);
   aviso(r==="0"?"Indo para "+a[0]+".":"Não foi: "+(ERROS[+r]||r)+".");
@@ -358,11 +359,12 @@ $("sincronizar").onclick=tenta(async()=>{
 });
 /* ---------- abas ---------- */
 function aba(nome:string){
-  ["controle","camera","telescopio","alinhamento"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
+  ["controle","camera","telescopio","alinhamento","guiagem","conexao"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
+  document.querySelector(".dir")!.classList.toggle("larga",nome==="guiagem");
   document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.classList.toggle("on",b.dataset.aba===nome));
 }
 document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.onclick=()=>aba(b.dataset.aba!));
-aba("controle");
+aba("conexao");
 
 /* ---------- apontar, fotografar, resolver, corrigir ---------- */
 $("camconectar").onclick=tenta(async()=>{
@@ -378,7 +380,7 @@ function distancia(ra1:number,d1:number,ra2:number,d2_:number){
 const passo=(t:string)=>{$("passos").textContent=t;aviso(t);};
 function conferirCancelado(){if(cancelado)throw new Error("Sequência interrompida.");}
 async function irEEsperar(){
-  await definirAlvo();conferirCancelado();
+  await guiagem.pararGuiagemSeAtiva();await definirAlvo();conferirCancelado();
   const r=await cmd(":MS#","1");
   if(r!=="0")throw new Error("Não foi: "+(ERROS[+r]||r)+".");
   await ajustarTaxa(alvo!);
@@ -692,6 +694,7 @@ async function capturarAlinhamento(){
   return {s:Al.enu(rd,dd,lst,cena.lat),ha:dif12(lst-raM)};
 }
 async function irRADec(ra:number,dec:number){
+  await guiagem.pararGuiagemSeAtiva();
   const ok1=await cmd(":Sr"+sexa(mod24(ra))+"#","1"),g=sexa(dec).split(":");
   const ok2=await cmd(":Sd"+(dec<0?"-":"+")+g[0]+"*"+g[1]+":"+g[2]+"#","1");
   if(ok1!=="1"||ok2!=="1")throw new Error("A placa não aceitou as coordenadas.");
@@ -757,5 +760,6 @@ $("aliniciar").onclick=tenta(async()=>{
   }catch(e){passoAl(e.message);}
   finally{alin.ativo=false;$<HTMLButtonElement>("aliniciar").disabled=false;$<HTMLButtonElement>("alconcluir").disabled=true;}
 });
+const guiagem=iniciarGuiagem({servidor,confirmar:(t,r,e)=>confirmar(t,r,e),aviso});
 iniciarLayout({confirmar:(t,r)=>confirmar(t,r),perguntarNome,aviso});
 desenhar();

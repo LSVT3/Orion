@@ -15,6 +15,9 @@ try {
   const pag = await nav.newPage(); await pag.setViewport({ width: 1400, height: 900 });
   const erros = []; pag.on("pageerror", e => erros.push(e.message));
   await pag.goto(URL); await pag.evaluate(() => localStorage.clear()); await pag.reload();
+  const irControle = () => pag.click('.abas [data-aba="controle"]');
+  ok("a página abre na aba Conexão", await pag.$eval("#painel-conexao", e => e.getBoundingClientRect().height > 0));
+  await irControle();
 
   const rect = sel => pag.$eval(sel, e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
   const visivel = sel => pag.$eval(sel, e => e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== "none");
@@ -53,13 +56,13 @@ try {
   const bTel = await pag.$('.abas [data-aba="telescopio"]'), bCam = await pag.$('.abas [data-aba="camera"]');
   const posCam = await bCam.boundingBox(); const posTel = await bTel.boundingBox();
   await arrastar(bTel, (posCam.x + 10) - (posTel.x + posTel.width / 2), 0); // solta no começo do botão Câmera (antes do meio dele)
-  ok("arrastar a aba Telescópio para antes de Câmera reordena", (await ordemAbas()) === "controle,telescopio,camera,alinhamento", `${antes} -> ${await ordemAbas()}`);
+  ok("arrastar a aba Telescópio para antes de Câmera reordena", (await ordemAbas()) === "controle,telescopio,camera,alinhamento,guiagem,conexao", `${antes} -> ${await ordemAbas()}`);
   ok("arrastar a aba não troca de aba por engano", await visivel("#painel-controle") && !(await visivel("#painel-telescopio")));
   await pag.click('.abas [data-aba="telescopio"]'); await espera(200);
   ok("clique normal na aba ainda troca de aba", await visivel("#painel-telescopio"));
   await pag.click('.abas [data-aba="controle"]');
   sv = await salvo();
-  ok("ordem das abas fica guardada", sv.abas?.join() === "controle,telescopio,camera,alinhamento", JSON.stringify(sv.abas));
+  ok("ordem das abas fica guardada", sv.abas?.join() === "controle,telescopio,camera,alinhamento,guiagem,conexao", JSON.stringify(sv.abas));
 
   // salvar com nome
   await pag.click("#layout-novo"); await espera(250);
@@ -76,10 +79,10 @@ try {
   const posNoite = await rect('[data-card="setas"]');
 
   // reabrir a página: tudo continua no lugar, sem precisar do modo de edição
-  await pag.reload(); await espera(400);
+  await pag.reload(); await espera(400); await irControle(); await espera(100);
   r = await rect('[data-card="alvos"]');
   ok("depois de reabrir o cartão continua onde foi deixado", Math.abs(r.x - (padrao.x - 520)) < 3 && Math.abs(r.y - (padrao.y + 140)) < 3, `${r.x} ${r.y}`);
-  ok("depois de reabrir a ordem das abas continua", (await ordemAbas()) === "controle,telescopio,camera,alinhamento");
+  ok("depois de reabrir a ordem das abas continua", (await ordemAbas()) === "controle,telescopio,camera,alinhamento,guiagem,conexao");
   ok("e o modo de edição começa desligado", !(await visivel("#barra-layout")));
 
   // redefinir
@@ -95,7 +98,7 @@ try {
   await pag.select("#layout-sel", "Noite"); await espera(300);
   r = await rect('[data-card="alvos"]');
   ok("escolher 'Noite' na lista restaura posição e largura", Math.abs(r.x - (padrao.x - 520)) < 3 && Math.abs(r.w - (padrao.w + 90)) < 3, `${r.x} ${r.w}`);
-  ok("escolher 'Noite' restaura a ordem das abas", (await ordemAbas()) === "controle,telescopio,camera,alinhamento");
+  ok("escolher 'Noite' restaura a ordem das abas", (await ordemAbas()) === "controle,telescopio,camera,alinhamento,guiagem,conexao");
   ok("o cartão 'setas' voltou ao lugar do layout salvo", Math.abs((await rect('[data-card="setas"]')).y - posNoite.y) < 3);
 
   // a barra de baixo (Parar) nunca fica coberta

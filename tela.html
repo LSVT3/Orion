@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OnStepBR</title>
 <style>
-:root{--bg1:#0b3d45;--bg2:#082a31;--m1:#10665c;--m2:#0b4146;--card:#0e3a40;--btn:#175057;--ink:#f1fffa;--soft:#9cc3bd;--acc:#7df0c1;--accink:#05261d;--stop:#ff8468}
-body.noite{--bg1:#1c0505;--bg2:#0d0000;--m1:#2c0808;--m2:#1a0303;--card:#1b0303;--btn:#300707;--ink:#ff6b5a;--soft:#b0453a;--acc:#d83a2a;--accink:#160000;--stop:#ff3b25}
+:root{--g-ra:#3987e5;--g-dec:#d95926;--g-grade:rgba(255,255,255,.09);--g-zero:rgba(255,255,255,.34);--bg1:#0b3d45;--bg2:#082a31;--m1:#10665c;--m2:#0b4146;--card:#0e3a40;--btn:#175057;--ink:#f1fffa;--soft:#9cc3bd;--acc:#7df0c1;--accink:#05261d;--stop:#ff8468}
+body.noite{--g-ra:#ff6b5a;--g-dec:#c9483a;--g-grade:rgba(255,107,90,.13);--g-zero:rgba(255,107,90,.4);--bg1:#1c0505;--bg2:#0d0000;--m1:#2c0808;--m2:#1a0303;--card:#1b0303;--btn:#300707;--ink:#ff6b5a;--soft:#b0453a;--acc:#d83a2a;--accink:#160000;--stop:#ff3b25}
 [hidden]{display:none!important}
 *{box-sizing:border-box;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
 body{margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);min-height:100vh;overflow-x:hidden}
@@ -26,11 +26,7 @@ h1,h2{margin:0}
 .abas button.on{background:var(--acc);color:var(--accink)}
 .direita{display:flex;gap:10px;align-items:center;position:relative}
 .direita>button.atencao{box-shadow:inset 0 0 0 2px #ffb347}
-.direita>button,.conexao summary{background:var(--card);padding:11px 18px;border-radius:14px}
-.conexao summary{list-style:none;cursor:pointer;font-weight:600}
-.conexao summary::-webkit-details-marker{display:none}
-.painelcon{position:absolute;right:0;top:52px;width:330px;background:var(--card);border-radius:18px;padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px #0008}
-.painelcon input{min-width:0}
+.direita>button{background:var(--card);padding:11px 18px;border-radius:14px}
 
 /* palco */
 .palco{position:relative;height:calc(100vh - 84px);min-height:680px}
@@ -80,6 +76,31 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 .campos label{display:grid;gap:5px;font-size:14px;color:var(--soft)}
 .campos input,.campos select{width:100%;color:var(--ink)}
 .dados{display:grid;grid-template-columns:1fr auto;gap:8px 14px;margin-top:10px;font-size:15px}
+/* guiagem (PHD2) */
+.dir.larga{width:min(720px,calc(100vw - 56px))}
+.g-estado{margin:10px 0 4px;font-weight:600;font-size:17px}
+.g-estado[data-estado=Guiding]{color:var(--acc)}.g-estado[data-estado=LostLock]{color:var(--stop)}
+.g-grafico{position:relative;margin-top:6px}
+.g-grafico svg{display:block;width:100%;height:auto;overflow:visible;outline:none}
+.g-grafico svg:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.g-txt{fill:var(--soft);font-size:11.5px}.g-forte{fill:var(--ink);font-weight:600}.g-eixo{font-size:11px}
+.g-grade{stroke:var(--g-grade);stroke-width:1;fill:none}.g-zero{stroke:var(--g-zero);stroke-width:1.2}
+.g-linha{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.g-linha.g-ra,.g-ponto.g-ra,.g-barra.g-ra{stroke:var(--g-ra);fill:none}.g-linha.g-dec,.g-ponto.g-dec,.g-barra.g-dec{stroke:var(--g-dec);fill:none}
+.g-barra.g-ra{fill:var(--g-ra);stroke:none}.g-barra.g-dec{fill:var(--g-dec);stroke:none}
+.g-ponto{stroke:var(--card)!important;stroke-width:2}.g-ponto.g-ra{fill:var(--g-ra)}.g-ponto.g-dec{fill:var(--g-dec)}
+body.noite .g-linha.g-dec{stroke-dasharray:6 3}
+.g-mira{stroke:var(--soft);stroke-width:1;stroke-dasharray:3 3}
+.g-alvo-ponto{fill:var(--acc);stroke:var(--card);stroke-width:1.5}.g-alvo-ponto.g-novo{stroke:var(--ink);stroke-width:2}
+.g-tip{position:absolute;pointer-events:none;background:var(--bg2);border-radius:10px;padding:8px 11px;font-size:13px;box-shadow:0 8px 24px #0009;min-width:150px;z-index:2}
+.g-tip-cab{color:var(--soft);margin-bottom:4px}.g-tip-linha{display:flex;gap:8px;align-items:baseline}.g-tip-linha b{font-size:15px}.g-tip-linha span{color:var(--soft)}
+.g-chave{display:inline-block;width:14px;height:0;border-top:3px solid;align-self:center}.g-chave.g-ra{border-color:var(--g-ra)}.g-chave.g-dec{border-color:var(--g-dec)}
+body.noite .g-chave.g-dec{border-top-style:dashed}
+.g-legenda{display:flex;gap:16px;font-size:13px;color:var(--soft);margin:4px 0}.g-legenda span{display:flex;gap:6px;align-items:center}
+.g-rms{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin:12px 0}
+.g-rms div{background:var(--btn);border-radius:14px;padding:10px 12px}.g-rms b{display:block;font-size:20px}.g-rms small{font-size:12px}
+.g-tabela{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.g-tabela th,.g-tabela td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--g-grade)}.g-tabela th{color:var(--soft);font-weight:600}
+details summary{cursor:pointer;color:var(--soft);margin-top:8px}
 .al-ok{color:#7df0c1}.al-medio{color:#ffb347}.al-ruim{color:var(--stop)}
 .dados span{color:var(--soft)}.dados b{text-align:right;font-weight:600}
 .cam-dir .linha{margin:8px 0}
@@ -117,18 +138,8 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 </head>
 <body>
 <header class="topo">
-  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button><button data-aba="alinhamento">Alinhamento</button></nav>
+  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button><button data-aba="alinhamento">Alinhamento</button><button data-aba="guiagem">Guiagem</button><button data-aba="conexao">Conexão</button></nav>
   <div class="direita">
-    <details class="conexao" id="conexao" open>
-      <summary>Conexão</summary>
-      <div class="painelcon">
-        <div class="linha"><button id="usb" class="pri">Conectar USB</button>
-          <select id="baud" aria-label="Velocidade da porta"><option>9600</option><option>19200</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option></select></div>
-        <div class="linha"><input id="ip" value="192.168.0.1" size="12" aria-label="IP da placa"><input id="porta" value="9999" size="5" aria-label="Porta"><button id="wifi">Conectar Wi-Fi</button></div>
-        <button id="sim">Simulação</button>
-        <button id="sair">Fechar o OnStepBR</button>
-      </div>
-    </details>
     <button id="layout" title="Mover os cartões, reordenar as abas e salvar o layout">Layout</button>
     <button id="sincronizar" title="Envia data, hora e local para a placa">Sincronizar</button>
     <button id="noite">Modo noturno</button>
@@ -214,6 +225,44 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
           <span>Última foto</span><b id="al-hora">—</b>
         </div>
         <p style="margin:10px 0 0"><small>A seta no telescópio 3D mostra para onde o eixo precisa ir. Verde: menos de 3′. Amarelo: menos de 15′.</small></p>
+      </section>
+    </div>
+    <div id="painel-conexao" class="cam-dir">
+      <section class="card" data-card="conexao">
+        <h2>Conexão</h2>
+        <small>Wi-Fi: ligue o computador na rede da placa. Pelo USB, placas ESP32 (como a FYSETC E4) podem reiniciar ao conectar e perder hora e alinhamento: prefira o Wi-Fi.</small>
+        <div class="linha" style="margin-top:12px"><button id="usb" class="pri">Conectar USB</button>
+          <select id="baud" aria-label="Velocidade da porta"><option>9600</option><option>19200</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option></select></div>
+        <div class="linha" style="margin-top:10px"><input id="ip" value="192.168.0.1" size="12" aria-label="IP da placa"><input id="porta" value="9999" size="5" aria-label="Porta"><button id="wifi">Conectar Wi-Fi</button></div>
+        <div class="linha" style="margin-top:10px"><button id="sim">Simulação</button><button id="sair">Fechar o OnStepBR</button></div>
+      </section>
+    </div>
+    <div id="painel-guiagem" class="cam-dir">
+      <section class="card" data-card="guia-controle">
+        <h2>Guiagem (PHD2)</h2>
+        <small>O PHD2 guia sozinho, com a câmera de guiagem dele. Aqui você acompanha os gráficos e manda comandos simples. No PHD2: Tools &gt; Enable Server.</small>
+        <div class="linha" style="margin-top:10px"><input id="g-host" value="127.0.0.1" size="12" aria-label="Endereço do PHD2"><input id="g-porta" value="4400" size="5" aria-label="Porta do PHD2"><button id="g-conectar" class="pri">Conectar ao PHD2</button></div>
+        <p class="g-estado" id="g-estado" role="status">○ Desconectado</p>
+        <small id="g-versao"></small>
+        <p class="linha"><button id="g-buscar" disabled>Buscar estrela</button><button id="g-loop" disabled>Loop</button><button id="g-guiar" class="pri" disabled>Iniciar guiagem</button><button id="g-parar" disabled>Parar guiagem</button><button id="g-pausar" disabled>Pausar</button><button id="g-dither" disabled>Dither</button></p>
+        <label class="linha"><input id="g-recal" type="checkbox"> Recalibrar ao iniciar</label>
+        <p id="g-aviso" style="margin:8px 0 0;color:var(--soft);font-size:14px"></p>
+      </section>
+      <section class="card" data-card="guia-grafico">
+        <div class="rotulo"><h2 style="margin:0">Erro de guiagem</h2>
+          <select id="g-janela" aria-label="Quantidade de passos no gráfico"><option value="60">60 passos</option><option value="120" selected>120 passos</option><option value="300">300 passos</option></select></div>
+        <div class="g-legenda" aria-hidden="false"><span><i class="g-chave g-ra"></i>RA (ascensão reta)</span><span><i class="g-chave g-dec"></i>Dec (declinação)</span></div>
+        <div id="g-grafico" class="g-grafico"><div id="g-tip" class="g-tip" hidden></div></div>
+        <div class="g-rms">
+          <div><small>RMS RA</small><b id="g-rms-ra">—</b></div><div><small>RMS Dec</small><b id="g-rms-dec">—</b></div><div><small>RMS total</small><b id="g-rms-tot">—</b></div>
+          <div><small>SNR</small><b id="g-snr">—</b></div><div><small>HFD</small><b id="g-hfd">—</b></div><div><small>Passos</small><b id="g-n">0</b></div>
+        </div>
+        <details><summary>Ver como tabela (últimos 30 passos)</summary>
+          <table class="g-tabela" id="g-tabela"><thead><tr><th>Tempo (s)</th><th>RA</th><th>Dec</th><th>Pulso RA (ms)</th><th>Pulso Dec (ms)</th><th>SNR</th><th>HFD</th></tr></thead><tbody></tbody></table></details>
+      </section>
+      <section class="card" data-card="guia-alvo">
+        <h2>Alvo</h2><small>Cada ponto é um passo de guiagem; o maior é o mais recente. Os círculos mostram a distância ao centro.</small>
+        <div id="g-alvo" style="display:grid;place-items:center;margin-top:8px"></div>
       </section>
     </div>
     <div id="painel-telescopio" class="cam-dir">
@@ -685,6 +734,333 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     aplicar();
   }
 
+  // src/tela/guiagem.ts
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var el2 = (id) => document.getElementById(id);
+  var num = (v, c = 2) => v.toFixed(c).replace(".", ",");
+  var com = (v, c = 2) => (v >= 0 ? "+" : "−") + num(Math.abs(v), c);
+  function no(tag, attrs = {}, pai) {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) n.setAttribute(k, String(attrs[k]));
+    pai?.appendChild(n);
+    return n;
+  }
+  var settle = { pixels: 1.5, time: 10, timeout: 60 };
+  var ATIVOS = ["Guiding", "Looping", "LostLock", "Calibrating", "Paused"];
+  var NOME_ESTADO = {
+    Guiding: "● Guiando",
+    Calibrating: "◐ Calibrando",
+    Looping: "◌ Em loop (fotografando)",
+    Selected: "◎ Estrela selecionada",
+    LostLock: "⚠ Estrela perdida",
+    Paused: "⏸ Pausado",
+    Stopped: "■ Parado",
+    Conectado: "● Conectado",
+    Conectando: "◌ Conectando...",
+    Desconectado: "○ Desconectado"
+  };
+  function passoNice(faixa, alvo2 = 4) {
+    const bruto = faixa / alvo2, p = Math.pow(10, Math.floor(Math.log10(bruto))), f = bruto / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  }
+  function iniciarGuiagem(dep) {
+    let snap = null;
+    let passos = [], ultima = 0, janela = 120, idxHover = -1, pausadoLocal = false;
+    let manual = { texto: "", t: 0 };
+    const avisoG = (texto) => {
+      manual = { texto, t: Date.now() };
+      el2("g-aviso").textContent = texto;
+    };
+    const CHAVE2 = "onstepbr:phd2";
+    try {
+      const j = JSON.parse(localStorage.getItem(CHAVE2) || "{}");
+      if (j.host) el2("g-host").value = j.host;
+      if (j.porta) el2("g-porta").value = j.porta;
+    } catch (e) {
+    }
+    const fator = () => snap?.escala ?? 1;
+    const un = () => snap?.escala ? "″" : " px";
+    const recorte = () => passos.slice(-janela);
+    function rms(v) {
+      return v.length ? Math.sqrt(v.reduce((a, b) => a + b * b, 0) / v.length) : 0;
+    }
+    function atualizarTiles() {
+      const j = recorte(), k = fator();
+      const ra = rms(j.map((p) => p.raPx * k)), dec = rms(j.map((p) => p.decPx * k));
+      const t = (id, v) => el2(id).textContent = v;
+      t("g-rms-ra", j.length ? num(ra) + un() : "—");
+      t("g-rms-dec", j.length ? num(dec) + un() : "—");
+      t("g-rms-tot", j.length ? num(Math.hypot(ra, dec)) + un() : "—");
+      const u = j[j.length - 1];
+      t("g-snr", u ? num(u.snr, 1) : "—");
+      t("g-hfd", u ? num(u.hfd, 1) : "—");
+      t("g-n", String(j.length));
+    }
+    const tip = () => el2("g-tip");
+    function desenharGrafico() {
+      const alvo2 = el2("g-grafico"), svgAntigo = alvo2.querySelector("svg");
+      svgAntigo?.remove();
+      const j = recorte(), W = Math.max(320, alvo2.clientWidth || 640), H = 290;
+      const m = { e: 50, d: 74, t: 10, b: 22 }, yE0 = m.t, hE = 170, yP0 = yE0 + hE + 26, hP = 62;
+      const svg = no("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", tabindex: 0, "aria-label": "Erro de guiagem em AR e Dec e pulsos de correção ao longo do tempo" });
+      alvo2.insertBefore(svg, tip());
+      const k = fator(), uni2 = snap?.escala ? "″" : "px";
+      if (!j.length) {
+        no("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "g-txt" }, svg).textContent = "Sem dados de guiagem ainda.";
+        return;
+      }
+      const tMin = j[0].t, tMax = j[j.length - 1].t, dt = Math.max(1, tMax - tMin);
+      const x = (t) => m.e + (t - tMin) / dt * (W - m.e - m.d);
+      const maxE = Math.max(snap?.escala ? 0.5 : 0.4, ...j.map((p) => Math.max(Math.abs(p.raPx * k), Math.abs(p.decPx * k)))) * 1.12;
+      const passoE = passoNice(2 * maxE, 4), yEmax = Math.ceil(maxE / passoE) * passoE;
+      const yE = (v) => yE0 + hE / 2 - v / yEmax * (hE / 2);
+      const maxP = Math.max(50, ...j.map((p) => Math.max(Math.abs(p.raMs), Math.abs(p.decMs)))), passoP = passoNice(2 * maxP, 2), yPmax = Math.ceil(maxP / passoP) * passoP;
+      const yP = (v) => yP0 + hP / 2 - v / yPmax * (hP / 2);
+      for (let v = -yEmax; v <= yEmax + 1e-9; v += passoE) {
+        no("line", { x1: m.e, x2: W - m.d, y1: yE(v), y2: yE(v), class: Math.abs(v) < 1e-9 ? "g-zero" : "g-grade" }, svg);
+        no("text", { x: m.e - 8, y: yE(v) + 4, "text-anchor": "end", class: "g-txt" }, svg).textContent = (v > 0 ? "+" : "") + num(v, passoE < 1 ? 1 : 0);
+      }
+      for (const v of [-yPmax, 0, yPmax]) {
+        no("line", { x1: m.e, x2: W - m.d, y1: yP(v), y2: yP(v), class: v === 0 ? "g-zero" : "g-grade" }, svg);
+        no("text", { x: m.e - 8, y: yP(v) + 4, "text-anchor": "end", class: "g-txt" }, svg).textContent = (v > 0 ? "+" : "") + String(Math.round(v));
+      }
+      no("text", { x: m.e, y: yE0 - 1, class: "g-txt g-eixo" }, svg).textContent = `Erro (${uni2})`;
+      no("text", { x: m.e, y: yP0 - 6, class: "g-txt g-eixo" }, svg).textContent = "Pulso (ms): leste/norte acima do zero";
+      for (let i = 0; i <= 4; i++) {
+        const tt = tMin + dt * i / 4;
+        no("text", { x: x(tt), y: yP0 + hP + 16, "text-anchor": i === 0 ? "start" : i === 4 ? "end" : "middle", class: "g-txt" }, svg).textContent = i === 4 ? "agora" : "−" + Math.round(tMax - tt) + " s";
+      }
+      const larg = Math.max(1.2, Math.min(4, (W - m.e - m.d) / j.length * 0.4));
+      for (const p of j) {
+        for (const [v, desloc, cls] of [[p.raMs, -larg, "g-ra"], [p.decMs, 0, "g-dec"]]) {
+          if (!v) continue;
+          const y1 = yP(Math.max(0, v)), y2 = yP(Math.min(0, v));
+          no("rect", { x: x(p.t) + desloc, y: y1, width: larg, height: Math.max(1, y2 - y1), rx: 1, class: "g-barra " + cls }, svg);
+        }
+      }
+      for (const [campo, cls] of [["raPx", "g-ra"], ["decPx", "g-dec"]])
+        no("polyline", { points: j.map((p) => `${x(p.t).toFixed(1)},${yE(p[campo] * k).toFixed(1)}`).join(" "), class: "g-linha " + cls, fill: "none" }, svg);
+      const u = j[j.length - 1];
+      const rot = [["RA", u.raPx * k, "g-ra"], ["Dec", u.decPx * k, "g-dec"]];
+      if (Math.abs(rot[0][1] - rot[1][1]) / yEmax * hE < 14) rot[rot[0][1] >= rot[1][1] ? 1 : 0][1] -= yEmax * 14 / hE;
+      for (const [nome, v, cls] of rot) {
+        no("circle", { cx: x(u.t), cy: yE(v), r: 4, class: "g-ponto " + cls }, svg);
+        no("line", { x1: W - m.d + 6, x2: W - m.d + 20, y1: yE(v), y2: yE(v), class: "g-linha " + cls }, svg);
+        no("text", { x: W - m.d + 24, y: yE(v) + 4, class: "g-txt g-forte" }, svg).textContent = `${nome} ${com(v)}`;
+      }
+      const mira = no("line", { y1: yE0, y2: yP0 + hP, class: "g-mira", visibility: "hidden" }, svg);
+      const pts = [no("circle", { r: 4, class: "g-ponto g-ra", visibility: "hidden" }, svg), no("circle", { r: 4, class: "g-ponto g-dec", visibility: "hidden" }, svg)];
+      const mostrar = (i) => {
+        idxHover = i;
+        const p = j[i], xx = x(p.t);
+        mira.setAttribute("x1", String(xx));
+        mira.setAttribute("x2", String(xx));
+        mira.setAttribute("visibility", "visible");
+        pts[0].setAttribute("cx", String(xx));
+        pts[0].setAttribute("cy", String(yE(p.raPx * k)));
+        pts[1].setAttribute("cx", String(xx));
+        pts[1].setAttribute("cy", String(yE(p.decPx * k)));
+        pts.forEach((q) => q.setAttribute("visibility", "visible"));
+        const t = tip();
+        t.hidden = false;
+        t.replaceChildren();
+        const linha = (rotulo, valor, cls = "") => {
+          const d = document.createElement("div");
+          d.className = "g-tip-linha";
+          if (cls) {
+            const c = document.createElement("i");
+            c.className = "g-chave " + cls;
+            d.appendChild(c);
+          }
+          const b = document.createElement("b");
+          b.textContent = valor;
+          const s = document.createElement("span");
+          s.textContent = rotulo;
+          d.append(b, s);
+          t.appendChild(d);
+        };
+        const cab = document.createElement("div");
+        cab.className = "g-tip-cab";
+        cab.textContent = `${num(p.t, 1)} s · passo ${p.n}`;
+        t.appendChild(cab);
+        linha("RA" + (p.raMs ? ` · pulso ${Math.abs(p.raMs)} ms ${p.raMs > 0 ? "leste" : "oeste"}` : ""), com(p.raPx * k) + un(), "g-ra");
+        linha("Dec" + (p.decMs ? ` · pulso ${Math.abs(p.decMs)} ms ${p.decMs > 0 ? "norte" : "sul"}` : ""), com(p.decPx * k) + un(), "g-dec");
+        linha(`SNR ${num(p.snr, 1)} · HFD ${num(p.hfd, 1)}`, "");
+        t.style.left = Math.min(xx + 12, W - 190) + "px";
+        t.style.top = "24px";
+      };
+      const esconder = () => {
+        mira.setAttribute("visibility", "hidden");
+        pts.forEach((q) => q.setAttribute("visibility", "hidden"));
+        tip().hidden = true;
+        idxHover = -1;
+      };
+      const maisPerto = (cx) => {
+        const r = svg.getBoundingClientRect(), tv = tMin + ((cx - r.left) * (W / r.width) - m.e) / (W - m.e - m.d) * dt;
+        let b = 0;
+        j.forEach((p, i) => {
+          if (Math.abs(p.t - tv) < Math.abs(j[b].t - tv)) b = i;
+        });
+        return b;
+      };
+      svg.addEventListener("pointermove", (e) => mostrar(maisPerto(e.clientX)));
+      svg.addEventListener("pointerleave", esconder);
+      svg.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          mostrar(Math.max(0, Math.min(j.length - 1, (idxHover < 0 ? j.length - 1 : idxHover) + (e.key === "ArrowLeft" ? -1 : 1))));
+        }
+        if (e.key === "Escape") esconder();
+      });
+      svg.addEventListener("blur", esconder);
+    }
+    function desenharAlvo() {
+      const alvo2 = el2("g-alvo");
+      alvo2.querySelector("svg")?.remove();
+      const j = passos.slice(-60), k = fator(), S = 220, c = S / 2;
+      const svg = no("svg", { viewBox: `0 0 ${S} ${S}`, width: S, height: S, role: "img", "aria-label": "Posição da estrela em relação ao ponto de guiagem nos últimos passos" });
+      alvo2.appendChild(svg);
+      const maxA = Math.max(snap?.escala ? 1 : 0.8, ...j.map((p) => Math.max(Math.abs(p.raPx * k), Math.abs(p.decPx * k)))) * 1.1, passo2 = passoNice(maxA, 2), R3 = Math.ceil(maxA / passo2) * passo2, esc2 = (c - 18) / R3;
+      for (let r = passo2; r <= R3 + 1e-9; r += passo2) {
+        no("circle", { cx: c, cy: c, r: r * esc2, class: "g-grade", fill: "none" }, svg);
+        no("text", { x: c + r * esc2 + 3, y: c + 12, class: "g-txt" }, svg).textContent = num(r, passo2 < 1 ? 1 : 0) + (snap?.escala ? "″" : "");
+      }
+      no("line", { x1: 6, x2: S - 6, y1: c, y2: c, class: "g-zero" }, svg);
+      no("line", { x1: c, x2: c, y1: 6, y2: S - 6, class: "g-zero" }, svg);
+      no("text", { x: S - 8, y: c - 5, "text-anchor": "end", class: "g-txt g-eixo" }, svg).textContent = "RA";
+      no("text", { x: c + 5, y: 14, class: "g-txt g-eixo" }, svg).textContent = "Dec";
+      j.forEach((p, i) => {
+        const nv = i === j.length - 1;
+        const ponto = no("circle", { cx: c + p.raPx * k * esc2, cy: c - p.decPx * k * esc2, r: nv ? 5 : 3, class: "g-alvo-ponto" + (nv ? " g-novo" : ""), opacity: nv ? 1 : 0.25 + 0.6 * (i / j.length) }, svg);
+        no("title", {}, ponto).textContent = `RA ${com(p.raPx * k)}${un()} · Dec ${com(p.decPx * k)}${un()}`;
+      });
+    }
+    function desenharTabela() {
+      const corpo = el2("g-tabela").querySelector("tbody");
+      corpo.replaceChildren();
+      const k = fator();
+      passos.slice(-30).reverse().forEach((p) => {
+        const tr = document.createElement("tr");
+        [num(p.t, 1), com(p.raPx * k), com(p.decPx * k), String(p.raMs), String(p.decMs), num(p.snr, 1), num(p.hfd, 1)].forEach((v) => {
+          const td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        corpo.appendChild(tr);
+      });
+    }
+    function atualizarEstado() {
+      const s = snap, conectado = !!s?.conectado, est = s?.estado ?? "Desconectado";
+      let texto = NOME_ESTADO[est] ?? "● " + est;
+      if (s?.assentando) texto += ` · assentando (${num(s.assentando.distancia, 1)} px, ${num(s.assentando.tempo, 0)} de ${num(s.assentando.tempoMax, 0)} s)`;
+      el2("g-estado").textContent = texto;
+      el2("g-estado").dataset.estado = est;
+      el2("g-conectar").textContent = conectado ? "Desconectar" : "Conectar ao PHD2";
+      el2("g-host").disabled = el2("g-porta").disabled = conectado;
+      const ligar = (id, ok) => el2(id).disabled = !ok;
+      ligar("g-buscar", conectado);
+      ligar("g-loop", conectado);
+      ligar("g-parar", conectado);
+      ligar("g-guiar", conectado && est !== "Guiding" && est !== "Calibrating");
+      ligar("g-pausar", conectado && (est === "Guiding" || est === "Paused"));
+      ligar("g-dither", conectado && est === "Guiding");
+      el2("g-pausar").textContent = est === "Paused" ? "Continuar" : "Pausar";
+      el2("g-versao").textContent = s?.versao ? "PHD2 " + s.versao + (s.escala ? ` · ${num(s.escala)}″/pixel` : " · sem calibração (valores em pixels)") : "";
+      const agora2 = Date.now(), recente = s?.alertas.filter((a) => agora2 - a.t < 3e4).pop();
+      if (s && !conectado && s.erro) el2("g-aviso").textContent = s.erro;
+      else if (recente && recente.t > manual.t) el2("g-aviso").textContent = recente.msg;
+    }
+    function renderTudo() {
+      atualizarEstado();
+      atualizarTiles();
+      desenharGrafico();
+      desenharAlvo();
+      desenharTabela();
+    }
+    async function consultar() {
+      try {
+        const s = await dep.servidor("/phd2/estado", JSON.stringify({ desde: ultima }));
+        if (s.seq < ultima) {
+          passos = [];
+          ultima = 0;
+          return consultar();
+        }
+        snap = s;
+        if (s.passos.length) {
+          passos.push(...s.passos);
+          passos = passos.slice(-1500);
+          ultima = s.seq;
+        }
+        if (!s.conectado) {
+          passos = [];
+          ultima = 0;
+        }
+        pausadoLocal = s.estado === "Paused";
+        renderTudo();
+      } catch (e) {
+      }
+    }
+    setInterval(consultar, 1e3);
+    consultar();
+    new ResizeObserver(() => {
+      if (el2("painel-guiagem").offsetParent) desenharGrafico();
+    }).observe(el2("g-grafico"));
+    const cmd2 = async (metodo, params = []) => (await dep.servidor("/phd2/comando", JSON.stringify({ metodo, params }))).resultado;
+    const tenta2 = (f) => async () => {
+      try {
+        await f();
+      } catch (e) {
+        avisoG(e.message);
+        dep.aviso(e.message);
+      }
+      await consultar();
+    };
+    el2("g-conectar").onclick = tenta2(async () => {
+      if (snap?.conectado) {
+        await dep.servidor("/phd2/desconectar", "{}");
+        return;
+      }
+      const host = el2("g-host").value.trim(), porta = +el2("g-porta").value;
+      try {
+        localStorage.setItem(CHAVE2, JSON.stringify({ host, porta }));
+      } catch (e) {
+      }
+      avisoG("");
+      await dep.servidor("/phd2/conectar", JSON.stringify({ host, porta }));
+    });
+    el2("g-buscar").onclick = tenta2(async () => {
+      const r = await cmd2("find_star");
+      dep.aviso("Estrela encontrada em " + (Array.isArray(r) ? r.map((v) => num(v, 1)).join(", ") : "") + ".");
+    });
+    el2("g-loop").onclick = tenta2(() => cmd2("loop"));
+    el2("g-parar").onclick = tenta2(async () => {
+      await cmd2("stop_capture");
+      dep.aviso("Guiagem parada no PHD2.");
+    });
+    el2("g-pausar").onclick = tenta2(() => cmd2("set_paused", [!pausadoLocal]));
+    el2("g-guiar").onclick = tenta2(async () => {
+      if (!await dep.confirmar("Iniciar a guiagem? O PHD2 vai mandar pulsos de correção à montagem. Se ainda não calibrou (ou se marcou Recalibrar), ele antes calibra, e a calibração move a montagem alguns minutos de arco.", "Iniciar guiagem", "Estou ao lado do telescópio e ele está livre para se mexer.")) return;
+      await cmd2("guide", [settle, el2("g-recal").checked]);
+      dep.aviso("Guiagem pedida ao PHD2.");
+    });
+    el2("g-dither").onclick = tenta2(async () => {
+      if (!await dep.confirmar("Fazer um dither de 5 pixels? A montagem se desloca alguns segundos de arco e o PHD2 espera assentar.", "Fazer dither")) return;
+      await cmd2("dither", [5, false, settle]);
+    });
+    el2("g-janela").onchange = () => {
+      janela = +el2("g-janela").value;
+      renderTudo();
+    };
+    return {
+      async pararGuiagemSeAtiva() {
+        if (!snap?.conectado || !ATIVOS.includes(snap.estado)) return false;
+        await cmd2("stop_capture");
+        avisoG("Guiagem parada para apontar o telescópio. Inicie de novo depois.");
+        return true;
+      }
+    };
+  }
+
   // src/tela/main.ts
   var $ = (id) => document.getElementById(id);
   var ALVOS = [["Plêiades", 3.7833, 24.117], ["M42", 5.588, -5.39], ["M41", 6.767, -20.75], ["M33", 1.564, 30.66], ["Sirius", 6.7525, -16.716], ["Canopus", 6.399, -52.696], ["Rigel", 5.242, -8.202], ["Achernar", 1.6286, -57.237], ["Carina", 10.752, -59.87], ["47 Tucanae", 0.401, -72.08], ["Ômega Centauri", 13.4465, -47.48], ["Lua", 0, 0, "lua"], ["Sol", 0, 0, "sol"]];
@@ -950,7 +1326,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     placa.nome = nome;
     taxa = null;
     $("modo").textContent = (simulando ? "Simulação: " : "Conectado: ") + nome;
-    $("conexao").removeAttribute("open");
+    aba("controle");
     atualizarPlaca();
     lerRelogio();
     aviso(simulando ? "Nada é enviado ao telescópio." : "Conectado. Teste as setas em 1× primeiro.");
@@ -1170,6 +1546,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     const exige = sol2 ? "Confirmo que o telescópio, a luneta guia e o buscador têm filtro solar certificado, bem fixo, e que estou ao lado do telescópio." : "";
     if (!await confirmar(texto, sol2 ? "Apontar ao Sol" : "Apontar", exige)) return;
     alvo = a;
+    await guiagem.pararGuiagemSeAtiva();
     await definirAlvo();
     const r = await cmd(":MS#", "1");
     if (r === "0") await ajustarTaxa(a);
@@ -1268,11 +1645,12 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     aviso("Placa sincronizada: " + t.toLocaleString("pt-BR") + ", local " + num1(lat, 4) + "° / " + num1(lon, 4) + "°." + (simulando ? " (Simulação: nada foi enviado ao telescópio.)" : " Hora sideral confere.") + nota);
   });
   function aba(nome) {
-    ["controle", "camera", "telescopio", "alinhamento"].forEach((n) => $("painel-" + n).style.display = n === nome ? "" : "none");
+    ["controle", "camera", "telescopio", "alinhamento", "guiagem", "conexao"].forEach((n) => $("painel-" + n).style.display = n === nome ? "" : "none");
+    document.querySelector(".dir").classList.toggle("larga", nome === "guiagem");
     document.querySelectorAll("[data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === nome));
   }
   document.querySelectorAll("[data-aba]").forEach((b) => b.onclick = () => aba(b.dataset.aba));
-  aba("controle");
+  aba("conexao");
   $("camconectar").onclick = tenta(async () => {
     $("camnome").textContent = "Escolha a câmera na janela do ASCOM (pode abrir atrás do navegador).";
     try {
@@ -1298,6 +1676,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     if (cancelado) throw new Error("Sequência interrompida.");
   }
   async function irEEsperar() {
+    await guiagem.pararGuiagemSeAtiva();
     await definirAlvo();
     conferirCancelado();
     const r = await cmd(":MS#", "1");
@@ -1709,6 +2088,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     return { s: enu(rd, dd, lst, cena.lat), ha: dif12(lst - raM) };
   }
   async function irRADec(ra, dec) {
+    await guiagem.pararGuiagemSeAtiva();
     const ok1 = await cmd(":Sr" + sexa(mod24(ra)) + "#", "1"), g = sexa(dec).split(":");
     const ok2 = await cmd(":Sd" + (dec < 0 ? "-" : "+") + g[0] + "*" + g[1] + ":" + g[2] + "#", "1");
     if (ok1 !== "1" || ok2 !== "1") throw new Error("A placa não aceitou as coordenadas.");
@@ -1799,6 +2179,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       $("alconcluir").disabled = true;
     }
   });
+  var guiagem = iniciarGuiagem({ servidor, confirmar: (t, r, e) => confirmar(t, r, e), aviso });
   iniciarLayout({ confirmar: (t, r) => confirmar(t, r), perguntarNome, aviso });
   desenhar();
 })();

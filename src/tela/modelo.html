@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OnStepBR</title>
 <style>
-:root{--bg1:#0b3d45;--bg2:#082a31;--m1:#10665c;--m2:#0b4146;--card:#0e3a40;--btn:#175057;--ink:#f1fffa;--soft:#9cc3bd;--acc:#7df0c1;--accink:#05261d;--stop:#ff8468}
-body.noite{--bg1:#1c0505;--bg2:#0d0000;--m1:#2c0808;--m2:#1a0303;--card:#1b0303;--btn:#300707;--ink:#ff6b5a;--soft:#b0453a;--acc:#d83a2a;--accink:#160000;--stop:#ff3b25}
+:root{--g-ra:#3987e5;--g-dec:#d95926;--g-grade:rgba(255,255,255,.09);--g-zero:rgba(255,255,255,.34);--bg1:#0b3d45;--bg2:#082a31;--m1:#10665c;--m2:#0b4146;--card:#0e3a40;--btn:#175057;--ink:#f1fffa;--soft:#9cc3bd;--acc:#7df0c1;--accink:#05261d;--stop:#ff8468}
+body.noite{--g-ra:#ff6b5a;--g-dec:#c9483a;--g-grade:rgba(255,107,90,.13);--g-zero:rgba(255,107,90,.4);--bg1:#1c0505;--bg2:#0d0000;--m1:#2c0808;--m2:#1a0303;--card:#1b0303;--btn:#300707;--ink:#ff6b5a;--soft:#b0453a;--acc:#d83a2a;--accink:#160000;--stop:#ff3b25}
 [hidden]{display:none!important}
 *{box-sizing:border-box;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
 body{margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);min-height:100vh;overflow-x:hidden}
@@ -26,11 +26,7 @@ h1,h2{margin:0}
 .abas button.on{background:var(--acc);color:var(--accink)}
 .direita{display:flex;gap:10px;align-items:center;position:relative}
 .direita>button.atencao{box-shadow:inset 0 0 0 2px #ffb347}
-.direita>button,.conexao summary{background:var(--card);padding:11px 18px;border-radius:14px}
-.conexao summary{list-style:none;cursor:pointer;font-weight:600}
-.conexao summary::-webkit-details-marker{display:none}
-.painelcon{position:absolute;right:0;top:52px;width:330px;background:var(--card);border-radius:18px;padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px #0008}
-.painelcon input{min-width:0}
+.direita>button{background:var(--card);padding:11px 18px;border-radius:14px}
 
 /* palco */
 .palco{position:relative;height:calc(100vh - 84px);min-height:680px}
@@ -80,6 +76,31 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 .campos label{display:grid;gap:5px;font-size:14px;color:var(--soft)}
 .campos input,.campos select{width:100%;color:var(--ink)}
 .dados{display:grid;grid-template-columns:1fr auto;gap:8px 14px;margin-top:10px;font-size:15px}
+/* guiagem (PHD2) */
+.dir.larga{width:min(720px,calc(100vw - 56px))}
+.g-estado{margin:10px 0 4px;font-weight:600;font-size:17px}
+.g-estado[data-estado=Guiding]{color:var(--acc)}.g-estado[data-estado=LostLock]{color:var(--stop)}
+.g-grafico{position:relative;margin-top:6px}
+.g-grafico svg{display:block;width:100%;height:auto;overflow:visible;outline:none}
+.g-grafico svg:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.g-txt{fill:var(--soft);font-size:11.5px}.g-forte{fill:var(--ink);font-weight:600}.g-eixo{font-size:11px}
+.g-grade{stroke:var(--g-grade);stroke-width:1;fill:none}.g-zero{stroke:var(--g-zero);stroke-width:1.2}
+.g-linha{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.g-linha.g-ra,.g-ponto.g-ra,.g-barra.g-ra{stroke:var(--g-ra);fill:none}.g-linha.g-dec,.g-ponto.g-dec,.g-barra.g-dec{stroke:var(--g-dec);fill:none}
+.g-barra.g-ra{fill:var(--g-ra);stroke:none}.g-barra.g-dec{fill:var(--g-dec);stroke:none}
+.g-ponto{stroke:var(--card)!important;stroke-width:2}.g-ponto.g-ra{fill:var(--g-ra)}.g-ponto.g-dec{fill:var(--g-dec)}
+body.noite .g-linha.g-dec{stroke-dasharray:6 3}
+.g-mira{stroke:var(--soft);stroke-width:1;stroke-dasharray:3 3}
+.g-alvo-ponto{fill:var(--acc);stroke:var(--card);stroke-width:1.5}.g-alvo-ponto.g-novo{stroke:var(--ink);stroke-width:2}
+.g-tip{position:absolute;pointer-events:none;background:var(--bg2);border-radius:10px;padding:8px 11px;font-size:13px;box-shadow:0 8px 24px #0009;min-width:150px;z-index:2}
+.g-tip-cab{color:var(--soft);margin-bottom:4px}.g-tip-linha{display:flex;gap:8px;align-items:baseline}.g-tip-linha b{font-size:15px}.g-tip-linha span{color:var(--soft)}
+.g-chave{display:inline-block;width:14px;height:0;border-top:3px solid;align-self:center}.g-chave.g-ra{border-color:var(--g-ra)}.g-chave.g-dec{border-color:var(--g-dec)}
+body.noite .g-chave.g-dec{border-top-style:dashed}
+.g-legenda{display:flex;gap:16px;font-size:13px;color:var(--soft);margin:4px 0}.g-legenda span{display:flex;gap:6px;align-items:center}
+.g-rms{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin:12px 0}
+.g-rms div{background:var(--btn);border-radius:14px;padding:10px 12px}.g-rms b{display:block;font-size:20px}.g-rms small{font-size:12px}
+.g-tabela{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.g-tabela th,.g-tabela td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--g-grade)}.g-tabela th{color:var(--soft);font-weight:600}
+details summary{cursor:pointer;color:var(--soft);margin-top:8px}
 .al-ok{color:#7df0c1}.al-medio{color:#ffb347}.al-ruim{color:var(--stop)}
 .dados span{color:var(--soft)}.dados b{text-align:right;font-weight:600}
 .cam-dir .linha{margin:8px 0}
@@ -117,18 +138,8 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 </head>
 <body>
 <header class="topo">
-  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button><button data-aba="alinhamento">Alinhamento</button></nav>
+  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button><button data-aba="alinhamento">Alinhamento</button><button data-aba="guiagem">Guiagem</button><button data-aba="conexao">Conexão</button></nav>
   <div class="direita">
-    <details class="conexao" id="conexao" open>
-      <summary>Conexão</summary>
-      <div class="painelcon">
-        <div class="linha"><button id="usb" class="pri">Conectar USB</button>
-          <select id="baud" aria-label="Velocidade da porta"><option>9600</option><option>19200</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option></select></div>
-        <div class="linha"><input id="ip" value="192.168.0.1" size="12" aria-label="IP da placa"><input id="porta" value="9999" size="5" aria-label="Porta"><button id="wifi">Conectar Wi-Fi</button></div>
-        <button id="sim">Simulação</button>
-        <button id="sair">Fechar o OnStepBR</button>
-      </div>
-    </details>
     <button id="layout" title="Mover os cartões, reordenar as abas e salvar o layout">Layout</button>
     <button id="sincronizar" title="Envia data, hora e local para a placa">Sincronizar</button>
     <button id="noite">Modo noturno</button>
@@ -214,6 +225,44 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
           <span>Última foto</span><b id="al-hora">—</b>
         </div>
         <p style="margin:10px 0 0"><small>A seta no telescópio 3D mostra para onde o eixo precisa ir. Verde: menos de 3′. Amarelo: menos de 15′.</small></p>
+      </section>
+    </div>
+    <div id="painel-conexao" class="cam-dir">
+      <section class="card" data-card="conexao">
+        <h2>Conexão</h2>
+        <small>Wi-Fi: ligue o computador na rede da placa. Pelo USB, placas ESP32 (como a FYSETC E4) podem reiniciar ao conectar e perder hora e alinhamento: prefira o Wi-Fi.</small>
+        <div class="linha" style="margin-top:12px"><button id="usb" class="pri">Conectar USB</button>
+          <select id="baud" aria-label="Velocidade da porta"><option>9600</option><option>19200</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option></select></div>
+        <div class="linha" style="margin-top:10px"><input id="ip" value="192.168.0.1" size="12" aria-label="IP da placa"><input id="porta" value="9999" size="5" aria-label="Porta"><button id="wifi">Conectar Wi-Fi</button></div>
+        <div class="linha" style="margin-top:10px"><button id="sim">Simulação</button><button id="sair">Fechar o OnStepBR</button></div>
+      </section>
+    </div>
+    <div id="painel-guiagem" class="cam-dir">
+      <section class="card" data-card="guia-controle">
+        <h2>Guiagem (PHD2)</h2>
+        <small>O PHD2 guia sozinho, com a câmera de guiagem dele. Aqui você acompanha os gráficos e manda comandos simples. No PHD2: Tools &gt; Enable Server.</small>
+        <div class="linha" style="margin-top:10px"><input id="g-host" value="127.0.0.1" size="12" aria-label="Endereço do PHD2"><input id="g-porta" value="4400" size="5" aria-label="Porta do PHD2"><button id="g-conectar" class="pri">Conectar ao PHD2</button></div>
+        <p class="g-estado" id="g-estado" role="status">○ Desconectado</p>
+        <small id="g-versao"></small>
+        <p class="linha"><button id="g-buscar" disabled>Buscar estrela</button><button id="g-loop" disabled>Loop</button><button id="g-guiar" class="pri" disabled>Iniciar guiagem</button><button id="g-parar" disabled>Parar guiagem</button><button id="g-pausar" disabled>Pausar</button><button id="g-dither" disabled>Dither</button></p>
+        <label class="linha"><input id="g-recal" type="checkbox"> Recalibrar ao iniciar</label>
+        <p id="g-aviso" style="margin:8px 0 0;color:var(--soft);font-size:14px"></p>
+      </section>
+      <section class="card" data-card="guia-grafico">
+        <div class="rotulo"><h2 style="margin:0">Erro de guiagem</h2>
+          <select id="g-janela" aria-label="Quantidade de passos no gráfico"><option value="60">60 passos</option><option value="120" selected>120 passos</option><option value="300">300 passos</option></select></div>
+        <div class="g-legenda" aria-hidden="false"><span><i class="g-chave g-ra"></i>RA (ascensão reta)</span><span><i class="g-chave g-dec"></i>Dec (declinação)</span></div>
+        <div id="g-grafico" class="g-grafico"><div id="g-tip" class="g-tip" hidden></div></div>
+        <div class="g-rms">
+          <div><small>RMS RA</small><b id="g-rms-ra">—</b></div><div><small>RMS Dec</small><b id="g-rms-dec">—</b></div><div><small>RMS total</small><b id="g-rms-tot">—</b></div>
+          <div><small>SNR</small><b id="g-snr">—</b></div><div><small>HFD</small><b id="g-hfd">—</b></div><div><small>Passos</small><b id="g-n">0</b></div>
+        </div>
+        <details><summary>Ver como tabela (últimos 30 passos)</summary>
+          <table class="g-tabela" id="g-tabela"><thead><tr><th>Tempo (s)</th><th>RA</th><th>Dec</th><th>Pulso RA (ms)</th><th>Pulso Dec (ms)</th><th>SNR</th><th>HFD</th></tr></thead><tbody></tbody></table></details>
+      </section>
+      <section class="card" data-card="guia-alvo">
+        <h2>Alvo</h2><small>Cada ponto é um passo de guiagem; o maior é o mais recente. Os círculos mostram a distância ao centro.</small>
+        <div id="g-alvo" style="display:grid;place-items:center;margin-top:8px"></div>
       </section>
     </div>
     <div id="painel-telescopio" class="cam-dir">
