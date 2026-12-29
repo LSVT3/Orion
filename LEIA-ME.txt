@@ -2,7 +2,8 @@ MEU TELESCOPIO
 
 1. Instale o Node.js (nodejs.org, versao LTS). So isso; nao precisa de internet depois.
 2. Extraia o zip inteiro e de dois cliques em Abrir.bat.
-3. A tela abre no navegador (use Chrome ou Edge). Deixe a janela preta aberta.
+3. A tela abre numa janela de aplicativo (usa o Edge ou o Chrome, sem barra de
+   endereco). Deixe a janela preta aberta; fechar ela encerra o programa.
 
 USB:   feche outros programas que usem a porta e clique em "Conectar USB" (menu Conexao).
 Wi-Fi: ligue o PC na rede da placa, confira IP e porta, clique em "Conectar Wi-Fi".

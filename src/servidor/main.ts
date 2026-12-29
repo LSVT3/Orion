@@ -1,11 +1,11 @@
 // Meu Telescópio: serve a tela no navegador, fala com a placa por Wi-Fi e chama o ASTAP.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
-import { spawn } from "node:child_process";
 import path from "node:path";
 import * as wifi from "./wifi";
 import * as astap from "./astap";
 import * as camera from "./camera";
+import { abrirTela } from "./navegador";
 
 const PORTA = Number(process.env.TELESCOPIO_PORTA ?? 8765);
 const AQUI = __dirname;
@@ -79,5 +79,5 @@ const servidor = http.createServer((req, res) => {
 servidor.listen(PORTA, "127.0.0.1", () => {
   console.log(`Meu Telescopio em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
   if (!process.env.TELESCOPIO_SEM_NAVEGADOR)
-    setTimeout(() => spawn("cmd", ["/c", "start", "", `http://127.0.0.1:${PORTA}`], { detached: true, stdio: "ignore" }).unref(), 500);
+    setTimeout(() => abrirTela(`http://127.0.0.1:${PORTA}`), 500);
 });

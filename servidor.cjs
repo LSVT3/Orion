@@ -25,8 +25,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 // src/servidor/main.ts
 var import_node_http = __toESM(require("node:http"), 1);
 var import_promises3 = require("node:fs/promises");
-var import_node_child_process3 = require("node:child_process");
-var import_node_path3 = __toESM(require("node:path"), 1);
+var import_node_path4 = __toESM(require("node:path"), 1);
 
 // src/servidor/wifi.ts
 var import_node_net = __toESM(require("node:net"), 1);
@@ -283,6 +282,33 @@ process.on("exit", () => {
   proc?.kill();
 });
 
+// src/servidor/navegador.ts
+var import_node_child_process3 = require("node:child_process");
+var import_node_fs2 = require("node:fs");
+var import_node_path3 = __toESM(require("node:path"), 1);
+var CANDIDATOS = [
+  ["Microsoft", "Edge", "Application", "msedge.exe"],
+  ["Google", "Chrome", "Application", "chrome.exe"]
+];
+function acharNavegador() {
+  const pastas = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA];
+  for (const c of CANDIDATOS)
+    for (const pasta of pastas) {
+      const exe = pasta && import_node_path3.default.join(pasta, ...c);
+      if (exe && (0, import_node_fs2.existsSync)(exe)) return exe;
+    }
+  return null;
+}
+function abrirTela(url) {
+  const exe = acharNavegador();
+  if (exe) {
+    const extra = (process.env.TELESCOPIO_NAVEGADOR_EXTRA ?? "").split(" ").filter(Boolean);
+    (0, import_node_child_process3.spawn)(exe, [`--app=${url}`, "--window-size=1440,900", ...extra], { detached: true, stdio: "ignore" }).unref();
+  } else {
+    (0, import_node_child_process3.spawn)("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
+  }
+}
+
 // src/servidor/main.ts
 var PORTA = Number(process.env.TELESCOPIO_PORTA ?? 8765);
 var AQUI = __dirname;
@@ -315,7 +341,7 @@ async function tratar(req, res) {
   const local = host === `127.0.0.1:${PORTA}` || host === `localhost:${PORTA}`;
   if (req.method === "GET") {
     if (!local || req.url !== "/") return responder(res, 404, "", "text/plain");
-    return responder(res, 200, await (0, import_promises3.readFile)(import_node_path3.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
+    return responder(res, 200, await (0, import_promises3.readFile)(import_node_path4.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
   }
   if (req.method !== "POST" || !local || req.headers["x-tela"] !== "1") return responder(res, 403, "", "text/plain");
   const url = new URL(req.url ?? "/", "http://x");
@@ -360,5 +386,5 @@ var servidor = import_node_http.default.createServer((req, res) => {
 servidor.listen(PORTA, "127.0.0.1", () => {
   console.log(`Meu Telescopio em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
   if (!process.env.TELESCOPIO_SEM_NAVEGADOR)
-    setTimeout(() => (0, import_node_child_process3.spawn)("cmd", ["/c", "start", "", `http://127.0.0.1:${PORTA}`], { detached: true, stdio: "ignore" }).unref(), 500);
+    setTimeout(() => abrirTela(`http://127.0.0.1:${PORTA}`), 500);
 });
