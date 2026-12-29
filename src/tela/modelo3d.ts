@@ -1,5 +1,5 @@
 // Telescópio em 3D realista (WebGL com three.js): refletor newtoniano com tubo de fibra de carbono numa montagem EQ3
-// com motores de passo, tripé de alumínio e a caixa da placa, como nas fotos do usuário. Tudo offline, dentro do tela.html.
+// com motores de passo, tripé de alumínio, caixa OnStepX, buscadora e luneta guia, como nas fotos do usuário. Tudo offline, dentro do tela.html.
 // Convenção do mundo (igual à do resto do app): x = leste, y = norte, z = cima. Medidas em metros.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -53,12 +53,41 @@ function texturaCarbono() {
   const map = canvasTex(256, 256, tela), bump = canvasTex(256, 256, tela, false);
   return { map, bump };
 }
-/** furinhos de ventilação (tampa da caixa da placa) */
-function texturaVentilacao() {
-  return canvasTex(256, 256, c => {
-    c.fillStyle = "#17181b"; c.fillRect(0, 0, 256, 256); c.fillStyle = "#050506";
-    for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { c.beginPath(); c.arc(13 + i * 25.5, 13 + j * 25.5, 7.5, 0, 7); c.fill(); }
+/** frente da caixa da placa: plástico impresso, grade em colmeia (com os fios atrás) e o nome em relevo. u = comprimento (para baixo), v = largura */
+function texturaCaixa() {
+  return canvasTex(540, 400, c => {
+    c.translate(0, 400); c.rotate(-Math.PI / 2); /* desenha "em pé": 400 de largura por 540 de altura */
+    c.fillStyle = "#4a4b4f"; c.fillRect(0, 0, 400, 540);
+    for (let i = 0; i < 5200; i++) { c.fillStyle = i % 2 ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.16)"; c.fillRect((i * 137.5) % 400, (i * 71.3) % 540, 2, 2); } /* granulado da impressão */
+    c.save(); c.beginPath(); c.arc(148, 250, 100, 0, 7); c.clip();
+    c.fillStyle = "#0c0d0f"; c.fillRect(40, 140, 220, 220);
+    [["#c7211f", 190], ["#1f4fc7", 245], ["#2a9d4a", 300]].forEach(([cor, y]) => { c.strokeStyle = cor as string; c.lineWidth = 7; c.beginPath(); c.moveTo(48, y as number); c.bezierCurveTo(110, (y as number) - 45, 180, (y as number) + 40, 250, (y as number) - 20); c.stroke(); });
+    c.strokeStyle = "#515256"; c.lineWidth = 7; /* colmeia */
+    for (let l = -4; l <= 4; l++) for (let k = -4; k <= 4; k++) {
+      const x = 148 + k * 36 + (l % 2 ? 18 : 0), y = 250 + l * 31;
+      c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; c.lineTo(x + 20 * Math.cos(a), y + 20 * Math.sin(a)); } c.closePath(); c.stroke();
+    }
+    c.restore();
+    c.save(); c.translate(345, 290); c.rotate(Math.PI / 2); c.textAlign = "center"; c.textBaseline = "middle"; c.font = "bold 66px Georgia, serif";
+    c.fillStyle = "#2c2d30"; c.fillText("OnStepX", 2, 2); c.fillStyle = "#77787d"; c.fillText("OnStepX", 0, 0); c.restore();
   });
+}
+/** adesivo "X STARLINK" do tubo. u = em volta do tubo, v = ao longo dele (o texto corre da boca para o fundo) */
+function texturaAdesivo() {
+  return canvasTex(256, 512, c => {
+    c.translate(256, 0); c.rotate(Math.PI / 2); /* desenha deitado: 512 de largura por 256 de altura */
+    c.fillStyle = "#e9ebee";
+    const forma = (p: number[]) => { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
+    forma([150, 20, 215, 20, 345, 160, 280, 160]);                     /* perna do X que desce */
+    forma([150, 160, 185, 160, 255, 92, 232, 72]);                     /* perna de baixo, à esquerda */
+    c.beginPath(); c.moveTo(250, 82); c.quadraticCurveTo(350, 8, 500, 6); c.quadraticCurveTo(360, 36, 276, 108); c.closePath(); c.fill(); /* arco */
+    c.fillRect(60, 172, 392, 70);
+    c.fillStyle = "#111214"; c.font = "bold 52px Segoe UI, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    "STARLINK".split("").forEach((l, i) => c.fillText(l, 92 + i * 47, 208));
+  });
+}
+function texturaSvbony() {
+  return canvasTex(256, 64, c => { c.fillStyle = "#141518"; c.fillRect(0, 0, 256, 64); c.fillStyle = "#e6e8ea"; c.font = "bold 46px Segoe UI, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("SVBONY", 128, 34); });
 }
 /** marcas do círculo de ajuste (AR e Dec) */
 function texturaGraduacao() {
@@ -111,7 +140,11 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
     corpoCamera: new THREE.MeshStandardMaterial({ color: 0x1c1d20, metalness: 0.3, roughness: 0.55 }),
     tela: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, metalness: 0.2, roughness: 0.15 }),
     graduacao: new THREE.MeshStandardMaterial({ map: texturaGraduacao(), metalness: 0.8, roughness: 0.35 }),
-    ventilacao: new THREE.MeshStandardMaterial({ map: texturaVentilacao(), roughness: 0.6, metalness: 0.1 }),
+    impresso: new THREE.MeshStandardMaterial({ color: 0x2a2b2f, roughness: 0.66, metalness: 0.12 }),
+    frenteCaixa: new THREE.MeshStandardMaterial({ map: texturaCaixa(), roughness: 0.6, metalness: 0.15 }),
+    adesivo: new THREE.MeshStandardMaterial({ map: texturaAdesivo(), transparent: true, roughness: 0.45, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }),
+    svbony: new THREE.MeshStandardMaterial({ map: texturaSvbony(), roughness: 0.55, metalness: 0.2 }),
+    lente: new THREE.MeshPhysicalMaterial({ color: 0x14202c, metalness: 0.6, roughness: 0.06, clearcoat: 1 }),
   };
   M.graduacao.map!.repeat.set(1, 1);
   /* o verniz preto não pode virar espelho nos ângulos rasos: limita o quanto ele reflete o ambiente */
@@ -186,24 +219,29 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   bandeja.position.z = 0.385; mundo.add(bandeja);
   const bordaBandeja = malha(new THREE.TorusGeometry(0.165, 0.0035, 12, 80), M.tinta); bordaBandeja.position.z = 0.389; mundo.add(bordaBandeja);
 
-  /* ================= CAIXA DA PLACA E FONTE (presas nas pernas) ================= */
-  const caixaPlaca = caixa(0.14, 0.095, 0.045, M.fosco, 0.006);
-  const tampa = malha(new THREE.PlaneGeometry(0.1, 0.06), M.ventilacao); tampa.position.z = 0.0228; caixaPlaca.add(tampa);
-  const ledPlaca = malha(new THREE.SphereGeometry(0.0025, 10, 10), M.led, false); ledPlaca.position.set(0.058, -0.04, 0.0235); caixaPlaca.add(ledPlaca);
+  /* ================= CAIXA DA PLACA (OnStepX) E FONTE ================= */
+  const caixaPlaca = caixa(0.135, 0.10, 0.045, M.impresso, 0.007);
+  const frenteCaixa = malha(new THREE.PlaneGeometry(0.129, 0.094), M.frenteCaixa); frenteCaixa.position.z = 0.0228; caixaPlaca.add(frenteCaixa);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { /* 4 parafusos nos cantos */
+    const p = cil(0.0042, 0.0042, 0.0025, M.inox, 20); p.position.set(sx * 0.058, sy * 0.0405, 0.0228); caixaPlaca.add(p);
+    const sextavado = cil(0.0018, 0.0018, 0.0006, M.fosco, 6); sextavado.position.set(sx * 0.058, sy * 0.0405, 0.0252); caixaPlaca.add(sextavado);
+  }
   {
-    /* a caixa vai presa na lateral da perna do norte, com o comprimento acompanhando a perna e a tampa com ventilação para fora */
-    const i = 0, t = pernaTopo[i], p = pernaPe[i], f = 0.36;
+    /* presa na face de fora da perna do norte, logo abaixo da cabeça, em pé */
+    const i = 0, t = pernaTopo[i], p = pernaPe[i], f = 0.17;
     const pos = new THREE.Vector3(t[0] + (p[0] - t[0]) * f, t[1] + (p[1] - t[1]) * f, t[2] + (p[2] - t[2]) * f);
     const dir = new THREE.Vector3(p[0] - t[0], p[1] - t[1], p[2] - t[2]).normalize();
     const lado = new THREE.Vector3(-dirPernas[i][1], dirPernas[i][0], 0), cima = new THREE.Vector3().crossVectors(dir, lado).normalize(); // mesma base da perna
     caixaPlaca.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir, lado, cima)); // X (comprimento) ao longo da perna, Z (espessura) para fora
     caixaPlaca.position.copy(pos).addScaledVector(cima, 0.0135 + 0.0225 + 0.001);
     mundo.add(caixaPlaca);
-    const fitaMat = new THREE.MeshStandardMaterial({ color: 0x8b8e93, roughness: 0.75, metalness: 0.1 });
-    for (const along of [-0.048, 0.048]) {   // duas fitas que dão a volta na caixa e na perna
-      const fita = caixa(0.012, 0.1, 0.0485, fitaMat, 0.0008); fita.position.set(along, 0, 0); caixaPlaca.add(fita);
-      const volta = caixa(0.012, 0.1, 0.004, fitaMat, 0.0008); volta.position.set(along, 0, -(0.0225 + 0.0135 * 2 + 0.002)); caixaPlaca.add(volta);
-    }
+    /* cabo USB saindo por baixo e o conduíte preto descendo até a bandeja */
+    cena.updateMatrixWorld(true);
+    const local = (x: number, y: number, z: number) => caixaPlaca.localToWorld(new THREE.Vector3(x, y, z));
+    const cabo = (pontos: THREE.Vector3[], raio: number, m: THREE.Material) => mundo.add(malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pontos), 48, raio, 10, false), m));
+    const plugue = caixa(0.022, 0.014, 0.01, M.fosco, 0.003); plugue.position.set(0.078, -0.012, 0); caixaPlaca.add(plugue);
+    cabo([local(0.088, -0.012, 0), local(0.15, -0.012, 0.004), local(0.3, -0.03, 0.01), new THREE.Vector3(0.16, 0.34, 0.012), new THREE.Vector3(0.36, 0.42, 0.006)], 0.0028, M.borracha);
+    cabo([local(0.066, 0.028, -0.008), local(0.12, 0.07, -0.01), local(0.2, 0.075, -0.03), new THREE.Vector3(-0.1, 0.14, 0.45), new THREE.Vector3(-0.04, 0.06, 0.40)], 0.0065, M.borracha);
   }
   const fonte = caixa(0.092, 0.046, 0.03, M.fosco, 0.007);
   const ledFonte = malha(new THREE.SphereGeometry(0.0022, 10, 10), M.led, false); ledFonte.position.set(0.035, 0.0, 0.0155); fonte.add(ledFonte);
@@ -213,96 +251,177 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   const topoCabeca: V3 = [0, 0, ALT];
   const base0 = cil(0.064, 0.064, 0.048, M.tinta, 64); base0.position.set(0, 0, ALT); mundo.add(base0);              // base azimutal
   const aneloBase = cil(0.068, 0.068, 0.006, M.alu, 64); aneloBase.position.set(0, 0, ALT + 0.046); mundo.add(aneloBase);
-  const botaoAz = (lado: number) => { const k = torno([[0, 0], [0.013, 0], [0.016, 0.004], [0.016, 0.014], [0.011, 0.02], [0, 0.02]], M.vermelhoPlastico, 32);
+  const botaoAz = (lado: number) => { const k = torno([[0, 0], [0.013, 0], [0.016, 0.004], [0.016, 0.014], [0.011, 0.02], [0, 0.02]], M.tinta, 32);
     const h = cil(0.004, 0.004, 0.034, M.inox, 12); k.position.z = 0.034; const g = new THREE.Group(); g.add(h, k); g.rotation.y = Math.PI / 2 * lado; return g; };
   const bA = botaoAz(1); bA.position.set(0.062, 0, ALT + 0.024); mundo.add(bA);
   const bB = botaoAz(-1); bB.position.set(-0.062, 0, ALT + 0.024); mundo.add(bB);
 
+  /* ajuste de latitude: fuso roscado com botão preto atrás da cabeça */
+  mundo.add(entre([0, 0.05, ALT + 0.035], [0, 0.115, ALT + 0.035], 0.004, M.inox, 12));
+  mundo.add(entre([0, 0.108, ALT + 0.035], [0, 0.128, ALT + 0.035], 0.018, M.tinta, 8));
+
   /* ================= PARTES QUE MEXEM ================= */
+  /* ---------- peças pequenas repetidas ---------- */
+  /** botão serrilhado (eixo +Z, de 0 a h) */
+  const serrilhado = (r: number, h: number, m: THREE.Material) => { // uma peça só: contorno dentado extrudado
+    const s = new THREE.Shape(), n = 26;
+    for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, rr = i % 2 ? r : r * 1.09; if (i) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else s.moveTo(rr, 0); }
+    return malha(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), m);
+  };
+  /** manípulo vermelho em cruz, com parafuso sextavado (eixo +Z) */
+  const cruzeta = () => {
+    const g = new THREE.Group(), haste = cil(0.006, 0.006, 0.012, M.inox, 16); g.add(haste);
+    for (const a of [Math.PI / 4, -Math.PI / 4]) { const b = caixa(0.044, 0.0105, 0.009, M.vermelho, 0.004); b.position.z = 0.0155; b.rotation.z = a; g.add(b); }
+    const cubo0 = cil(0.0095, 0.0095, 0.011, M.vermelho, 32); cubo0.position.z = 0.0105; g.add(cubo0);
+    const cabeca = cil(0.0058, 0.0058, 0.004, M.inox, 24); cabeca.position.z = 0.0205; g.add(cabeca);
+    const furo = cil(0.0028, 0.0028, 0.0008, M.fosco, 6); furo.position.z = 0.0244; g.add(furo);
+    return g;
+  };
+  const em = <T extends THREE.Object3D>(pai: THREE.Object3D, o: T, x: number, y: number, z: number): T => { o.position.set(x, y, z); pai.add(o); return o; };
+  /** gira uma peça de eixo +Z para apontar em outro eixo local */
+  const apontar = <T extends THREE.Object3D>(o: T, eixo: "x" | "-x" | "y" | "-y"): T => {
+    if (eixo === "x") o.rotation.y = Math.PI / 2; else if (eixo === "-x") o.rotation.y = -Math.PI / 2;
+    else if (eixo === "y") o.rotation.x = -Math.PI / 2; else o.rotation.x = Math.PI / 2;
+    return o;
+  };
+
   // --- equatorial ---
-  const poloGrupo = new THREE.Group(); cena.add(poloGrupo);   // eixo polar: Z local = direção do polo
-  const corpoPolar = cil(0.043, 0.043, 0.20, M.tinta, 64); corpoPolar.position.z = 0.0; poloGrupo.add(corpoPolar);
-  const tampaPolar = torno([[0, 0], [0.043, 0], [0.043, 0.012], [0.032, 0.02], [0, 0.02]], M.tinta, 64); tampaPolar.position.z = 0.20; poloGrupo.add(tampaPolar);
-  const yugo = caixa(0.115, 0.085, 0.07, M.tinta, 0.01); yugo.position.z = 0.02; poloGrupo.add(yugo);
-  const circAR = cil(0.052, 0.052, 0.012, M.graduacao, 72); circAR.position.z = 0.085; poloGrupo.add(circAR);
-  const lateralAR = cil(0.004, 0.004, 0.04, M.inox, 12); lateralAR.rotation.y = Math.PI / 2; lateralAR.position.set(0.04, 0, 0.06); poloGrupo.add(lateralAR);
-  const motorAR = caixa(0.043, 0.043, 0.04, M.motor, 0.002); motorAR.position.set(-0.105, 0.0, 0.07); motorAR.rotation.y = Math.PI / 2;     // NEMA17 do eixo de AR
-  const eixoMotorAR = cil(0.0025, 0.0025, 0.03, M.inox, 12); eixoMotorAR.position.set(-0.078, 0, 0.07); eixoMotorAR.rotation.y = Math.PI / 2;
-  const tampaMotorAR = caixa(0.044, 0.044, 0.006, M.alu, 0.002); tampaMotorAR.position.set(-0.126, 0, 0.07); tampaMotorAR.rotation.y = Math.PI / 2;
-  poloGrupo.add(motorAR, eixoMotorAR, tampaMotorAR);
-  const botaoLat = botaoAz(1); botaoLat.position.set(0.045, 0.0, 0.0); botaoLat.scale.set(0.9, 0.9, 0.9); poloGrupo.add(botaoLat);
+  const poloGrupo = new THREE.Group(); cena.add(poloGrupo);   // eixo polar: Z local = direção do polo; no hemisfério sul, +Y aponta para baixo
+  em(poloGrupo, cil(0.043, 0.043, 0.20, M.tinta, 64), 0, 0, 0);
+  em(poloGrupo, torno([[0, 0], [0.043, 0], [0.043, 0.012], [0.032, 0.02], [0, 0.02]], M.tinta, 64), 0, 0, 0.20);
+  em(poloGrupo, caixa(0.09, 0.085, 0.07, M.tinta, 0.01), 0, 0, 0.02);
+  em(poloGrupo, cil(0.049, 0.049, 0.02, M.graduacao, 72), 0, 0, 0.135);
+  em(poloGrupo, cil(0.047, 0.047, 0.012, M.tinta, 72), 0, 0, 0.155);
+  em(poloGrupo, apontar(cruzeta(), "-x"), -0.04, -0.004, 0.11);
+  /* redutor do eixo de AR: chapa, polia grande no eixo, correia e o motor NEMA17 com a polia pequena */
+  em(poloGrupo, caixa(0.005, 0.11, 0.05, M.fosco, 0.002), -0.047, 0.062, 0.065);
+  em(poloGrupo, apontar(cil(0.031, 0.031, 0.004, M.alu, 48), "-x"), -0.052, 0.035, 0.065);
+  em(poloGrupo, apontar(cil(0.027, 0.027, 0.01, M.borracha, 48), "-x"), -0.056, 0.035, 0.065);
+  em(poloGrupo, apontar(cil(0.031, 0.031, 0.004, M.alu, 48), "-x"), -0.066, 0.035, 0.065);
+  em(poloGrupo, apontar(cil(0.004, 0.004, 0.004, M.fosco, 12), "-x"), -0.07, 0.035, 0.065);
+  em(poloGrupo, apontar(serrilhado(0.0105, 0.018, M.aluEscuro), "-x"), -0.052, 0.103, 0.065);
+  for (const s of [-1, 1]) { const c0 = em(poloGrupo, caixa(0.008, 0.072, 0.0025, M.borracha, 0.001), -0.061, 0.069, 0.065 + s * 0.0185); c0.rotation.x = -s * 0.235; }
+  const motorAR = em(poloGrupo, caixa(0.04, 0.043, 0.043, M.motor, 0.002), -0.024, 0.103, 0.065);
+  em(poloGrupo, caixa(0.006, 0.044, 0.044, M.alu, 0.002), -0.001, 0.103, 0.065);
 
-  const decGrupo = new THREE.Group(); cena.add(decGrupo);     // X local = eixo de Dec, Z local = eixo polar
-  const corpoDec = cil(0.038, 0.038, 0.15, M.tinta, 64); corpoDec.rotation.y = Math.PI / 2; corpoDec.position.set(-0.075, 0, 0); decGrupo.add(corpoDec);
-  const cubo = caixa(0.10, 0.08, 0.085, M.tinta, 0.012); decGrupo.add(cubo);
-  const circDec = cil(0.034, 0.034, 0.008, M.graduacao, 64); circDec.rotation.y = Math.PI / 2; circDec.position.set(0.072, 0, 0); decGrupo.add(circDec);
-  const eixoDec = cil(0.0145, 0.0145, 0.05, M.inox, 32); eixoDec.rotation.y = Math.PI / 2; eixoDec.position.set(0.07, 0, 0); decGrupo.add(eixoDec);
-  const motorDec = caixa(0.043, 0.043, 0.04, M.motor, 0.002); motorDec.position.set(-0.01, 0.075, 0.0); decGrupo.add(motorDec);
-  const tampaMotorDec = caixa(0.044, 0.006, 0.044, M.alu, 0.002); tampaMotorDec.position.set(-0.01, 0.1, 0); decGrupo.add(tampaMotorDec);
-  const botaoFreio = botaoAz(1); botaoFreio.rotation.set(0, 0, 0); botaoFreio.position.set(-0.04, -0.04, 0.0); botaoFreio.rotation.x = Math.PI / 2; botaoFreio.scale.set(0.8, 0.8, 0.8); decGrupo.add(botaoFreio);
-  // contrapeso: haste de inox + peso preto + trava em T
-  const haste2 = cil(0.0085, 0.0085, 0.44, M.inox, 24); haste2.rotation.y = -Math.PI / 2; haste2.position.set(-0.03, 0, 0); decGrupo.add(haste2);
-  const peso = torno([[0.012, 0], [0.058, 0], [0.062, 0.004], [0.062, 0.062], [0.058, 0.066], [0.012, 0.066]], M.tinta, 72); peso.rotation.y = -Math.PI / 2; peso.position.set(-0.27, 0, 0); decGrupo.add(peso);
-  const tampaPeso = cil(0.058, 0.058, 0.002, M.alu, 48); tampaPeso.rotation.y = -Math.PI / 2; tampaPeso.position.set(-0.336, 0, 0); decGrupo.add(tampaPeso);
-  const trava = cil(0.0035, 0.0035, 0.034, M.inox, 12); trava.position.set(-0.30, 0, 0.018); trava.rotation.y = 0; decGrupo.add(trava);
-  const batente = cil(0.012, 0.012, 0.012, M.tinta, 24); batente.rotation.y = -Math.PI / 2; batente.position.set(-0.465, 0, 0); decGrupo.add(batente);
+  const decGrupo = new THREE.Group(); cena.add(decGrupo);     // X local = eixo de Dec (para o tubo), Z local = eixo polar
+  em(decGrupo, apontar(cil(0.03, 0.03, 0.075, M.tinta, 48), "x"), -0.09, 0, 0);
+  em(decGrupo, apontar(cil(0.022, 0.03, 0.012, M.tinta, 48), "x"), -0.102, 0, 0);
+  em(decGrupo, apontar(cil(0.039, 0.039, 0.058, M.tinta, 64), "x"), -0.018, 0, 0);
+  em(decGrupo, apontar(cil(0.038, 0.038, 0.012, M.graduacao, 72), "x"), 0.04, 0, 0);
+  em(decGrupo, apontar(cil(0.037, 0.037, 0.038, M.tinta, 64), "x"), 0.052, 0, 0);
+  em(decGrupo, apontar(cil(0.046, 0.046, 0.012, M.tinta, 64), "x"), 0.09, 0, 0);
+  em(decGrupo, apontar(cruzeta(), "-y"), 0.065, -0.034, 0);
+  em(decGrupo, cil(0.006, 0.006, 0.025, M.inox, 16), 0.052, 0, 0.034); // eixo da roldana
+  em(decGrupo, cil(0.026, 0.026, 0.007, M.inox, 40), 0.052, 0, 0.056);
+  em(decGrupo, cil(0.022, 0.022, 0.004, M.borracha, 40), 0.052, 0, 0.063);
+  em(decGrupo, cil(0.026, 0.026, 0.005, M.inox, 40), 0.052, 0, 0.067);
+  em(decGrupo, cil(0.003, 0.003, 0.03, M.inox, 12), 0.05, 0, -0.064);
+  const motorDec = em(decGrupo, caixa(0.043, 0.043, 0.04, M.motor, 0.002), -0.01, 0.062, 0.0);
+  em(decGrupo, caixa(0.044, 0.006, 0.044, M.alu, 0.002), -0.01, 0.087, 0);
+  /* contrapeso: haste de inox, peso preto e batente */
+  em(decGrupo, apontar(cil(0.0085, 0.0085, 0.375, M.inox, 24), "-x"), -0.10, 0, 0);
+  em(decGrupo, apontar(torno([[0.012, 0], [0.05, 0], [0.054, 0.004], [0.054, 0.07], [0.05, 0.074], [0.012, 0.074]], M.tinta, 72), "-x"), -0.31, 0, 0);
+  em(decGrupo, cil(0.0035, 0.0035, 0.03, M.inox, 12), -0.345, 0, 0.052);
+  em(decGrupo, serrilhado(0.008, 0.008, M.tinta), -0.345, 0, 0.08);
+  em(decGrupo, apontar(cil(0.012, 0.012, 0.012, M.tinta, 24), "-x"), -0.475, 0, 0);
 
-  // --- tubo (newtoniano 130/900, ~6:1) ---
+  // --- tubo (newtoniano 130/900) ---
+  /* coordenadas do tubo: Z = para a boca, X = lado do focalizador, Y = lado oposto à montagem. Tudo foi posto conforme as fotos */
   const RT = 0.0725, LT = 0.90, ZC = 0.40;              // raio externo, comprimento e ponto de equilíbrio (z local do tubo)
-  const tuboGrupo = new THREE.Group(); cena.add(tuboGrupo); // origem no ponto de apoio; Z = frente, Y = lado oposto à montagem
+  const tuboGrupo = new THREE.Group(); cena.add(tuboGrupo); // origem no ponto de apoio
   const raiz = new THREE.Group(); raiz.position.z = -ZC; tuboGrupo.add(raiz);
-  const casca = cil(RT, RT, LT, M.carbono, 128, true); raiz.add(casca);
-  const miolo = cil(RT - 0.002, RT - 0.002, LT, M.interior, 96, true); raiz.add(miolo);
-  const bocal = anel(RT + 0.005, RT - 0.006, 0.026, M.tinta, 96); bocal.position.z = LT - 0.026; raiz.add(bocal);
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, p = cil(0.0032, 0.0032, 0.004, M.inox, 12); p.position.set(Math.cos(a) * (RT + 0.003), Math.sin(a) * (RT + 0.003), LT - 0.013); p.rotation.set(Math.sin(a) * 0, 0, 0); p.lookAt(0, 0, LT - 0.013); raiz.add(p); }
-  const celula = torno([[0, 0], [RT + 0.004, 0], [RT + 0.006, 0.004], [RT + 0.006, 0.055], [RT - 0.002, 0.058], [0, 0.058]], M.tinta, 96); raiz.add(celula);
-  for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + Math.PI / 2; const par = new THREE.Group(); par.position.set(Math.cos(a) * 0.052, Math.sin(a) * 0.052, 0);
-    const k1 = torno([[0, 0], [0.007, 0], [0.008, 0.003], [0.008, 0.011], [0.005, 0.013], [0, 0.013]], M.tinta, 24), k2 = k1.clone(); k1.rotation.x = Math.PI; k2.rotation.x = Math.PI; k2.position.x = 0.021; k1.position.x = -0.0; par.add(k1); raiz.add(par); void k2; }
-  const centroCelula = cil(0.012, 0.012, 0.004, M.fosco, 24); centroCelula.position.z = -0.003; raiz.add(centroCelula);
-  // aranha e espelho secundário perto da boca
-  const zSec = LT - 0.085;
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, v = caixa(0.0012, RT - 0.018, 0.0035, M.fosco, 0.0003); v.position.set(Math.cos(a) * (RT / 2 + 0.006), Math.sin(a) * (RT / 2 + 0.006), zSec); v.rotation.z = a - Math.PI / 2; v.rotation.x = 0; raiz.add(v); }
-  const suporteSec = cil(0.013, 0.013, 0.03, M.fosco, 24); suporteSec.position.z = zSec - 0.015; raiz.add(suporteSec);
-  const sec = malha(new THREE.CylinderGeometry(0.0235, 0.0235, 0.003, 48), M.espelho, false); sec.scale.set(1, 1, 1.42); sec.rotation.set(0, 0, 0);
-  const secG = new THREE.Group(); secG.position.set(0, 0, zSec - 0.006); secG.rotation.set(Math.PI / 2, 0, 0); secG.rotation.x = Math.PI / 2; sec.rotation.x = 0; secG.add(sec); secG.rotation.set(0, 0, 0); sec.rotation.set(Math.PI / 4, 0, 0); sec.rotation.order = "XYZ"; raiz.add(secG);
-  // anéis do tubo, barra de encaixe e sela
-  const aneis = [0.32, 0.50].map(z => { const g = new THREE.Group(); g.position.z = z;
-    g.add(anel(RT + 0.012, RT + 0.0005, 0.03, M.tinta, 96));
-    const orelha = caixa(0.028, 0.014, 0.034, M.tinta, 0.003); orelha.position.set(RT + 0.014, 0, 0); g.add(orelha);
-    const parafuso = cil(0.004, 0.004, 0.026, M.inox, 12); parafuso.rotation.x = Math.PI / 2; parafuso.position.set(RT + 0.014, -0.013, 0); g.add(parafuso);
-    const botao = torno([[0, 0], [0.008, 0], [0.009, 0.003], [0.009, 0.009], [0, 0.009]], M.vermelhoPlastico, 24); botao.rotation.x = Math.PI / 2; botao.position.set(RT + 0.014, 0.014, 0); g.add(botao);
-    raiz.add(g); return g; }); void aneis;
-  const barra = caixa(0.048, 0.012, 0.40, M.tinta, 0.003); barra.position.set(0, -(RT + 0.013), 0.40); raiz.add(barra);
-  const sela = caixa(0.075, 0.034, 0.12, M.tinta, 0.006); sela.position.set(0, -(RT + 0.013 + 0.023), ZC); raiz.add(sela);
-  for (const s of [-1, 1]) { const p = cil(0.006, 0.006, 0.03, M.inox, 16); p.rotation.y = Math.PI / 2; p.position.set(s * 0.0375 - (s > 0 ? 0 : 0.0), -(RT + 0.04), ZC + 0.03); p.position.x = s > 0 ? 0.037 : -0.067; raiz.add(p); }
-  // focalizador (lado +X) e câmera
-  const zFoc = LT - 0.15;
-  const basFoc = caixa(0.07, 0.014, 0.07, M.tinta, 0.004); basFoc.position.set(RT + 0.007, 0, zFoc); basFoc.rotation.set(0, 0, Math.PI / 2); raiz.add(basFoc);
-  const corpoFoc = cil(0.027, 0.027, 0.05, M.tinta, 48); corpoFoc.rotation.y = Math.PI / 2; corpoFoc.position.set(RT + 0.012, 0, zFoc); raiz.add(corpoFoc);
-  const tuboFoc = cil(0.0165, 0.0165, 0.05, M.alu, 48); tuboFoc.rotation.y = Math.PI / 2; tuboFoc.position.set(RT + 0.060, 0, zFoc); raiz.add(tuboFoc);
-  const botoesFoc = (s: number) => { const g = torno([[0, 0], [0.012, 0], [0.013, 0.003], [0.013, 0.012], [0.01, 0.014], [0, 0.014]], M.tinta, 32); g.rotation.x = s * Math.PI / 2; g.position.set(RT + 0.036, s * 0.03, zFoc); return g; };
-  raiz.add(botoesFoc(1), botoesFoc(-1));
-  const parafusoFoc = cil(0.003, 0.003, 0.02, M.inox, 12); parafusoFoc.position.set(RT + 0.036, 0, zFoc + 0.027); parafusoFoc.rotation.x = Math.PI / 2; raiz.add(parafusoFoc);
-  const adaptador = cil(0.027, 0.027, 0.018, M.tinta, 40); adaptador.rotation.y = Math.PI / 2; adaptador.position.set(RT + 0.105, 0, zFoc); raiz.add(adaptador);
-  const cameraFoto = (() => { const g = new THREE.Group(); const corpo = caixa(0.075, 0.13, 0.095, M.corpoCamera, 0.012); corpo.position.set(0.0375, 0, 0); g.add(corpo);
-    const visor = caixa(0.03, 0.038, 0.02, M.corpoCamera, 0.006); visor.position.set(0.04, 0.0, 0.055); g.add(visor);
-    const telaCam = caixa(0.004, 0.085, 0.06, M.tela, 0.001); telaCam.position.set(0.0775, 0, -0.095 / 2 + 0.005); telaCam.rotation.set(0, -0.5, 0); telaCam.position.set(0.09, 0, -0.03); g.add(telaCam);
-    return g; })();
-  cameraFoto.position.set(RT + 0.114, 0, zFoc); raiz.add(cameraFoto);
-  // luneta guia com câmera de anel vermelho (no alto, perto da frente)
-  const zGuia = LT - 0.26, yGuia = RT + 0.045;
-  const suporteGuia = caixa(0.05, 0.034, 0.06, M.tinta, 0.006); suporteGuia.position.set(0, RT + 0.012, zGuia); raiz.add(suporteGuia);
-  const garra = anel(0.021, 0.0155, 0.014, M.tinta, 48); garra.position.set(0, yGuia, zGuia - 0.04); raiz.add(garra);
-  const garra2 = anel(0.021, 0.0155, 0.014, M.tinta, 48); garra2.position.set(0, yGuia, zGuia + 0.04); raiz.add(garra2);
-  const hasteGuia = caixa(0.012, 0.03, 0.1, M.tinta, 0.003); hasteGuia.position.set(0, RT + 0.026, zGuia); raiz.add(hasteGuia);
-  const tuboGuia = cil(0.0155, 0.0155, 0.16, M.tinta, 40); tuboGuia.position.set(0, yGuia, zGuia - 0.09); raiz.add(tuboGuia);
-  const lenteGuia = anel(0.0185, 0.0125, 0.012, M.alu, 40); lenteGuia.position.set(0, yGuia, zGuia + 0.062); raiz.add(lenteGuia);
-  const vidro = cil(0.0128, 0.0128, 0.001, M.espelho, 32); vidro.position.set(0, yGuia, zGuia + 0.065); raiz.add(vidro);
-  const camGuia = cil(0.0175, 0.0175, 0.04, M.tinta, 40); camGuia.position.set(0, yGuia, zGuia - 0.145); raiz.add(camGuia);
-  const aneloVerm = cil(0.0182, 0.0182, 0.011, M.vermelho, 40); aneloVerm.position.set(0, yGuia, zGuia - 0.118); raiz.add(aneloVerm);
-  /* cabinho da câmera de guiagem: sai do fundo da câmera (que termina em zGuia - 0.165) e cai para baixo, sem ficar solto no ar */
-  raiz.add(entre([0, yGuia, zGuia - 0.163], [0, yGuia, zGuia - 0.188], 0.0022, M.fosco, 8));
-  raiz.add(entre([0, yGuia, zGuia - 0.188], [0, yGuia - 0.022, zGuia - 0.2], 0.0022, M.fosco, 8));
+  /** grupo preso na parede do tubo no ângulo dado (graus a partir de +X): x local = para fora, y = tangente, z = ao longo do tubo */
+  const naParede = (graus: number, z = 0) => { const g = new THREE.Group(); g.rotation.z = graus * R; g.position.z = z; raiz.add(g); return g; };
+  /** pedaço de anel (entre dois ângulos, em graus), para as travessas da braçadeira */
+  const setor = (r0: number, r1: number, a0: number, a1: number, comp: number, m: THREE.Material) => {
+    const s = new THREE.Shape(); s.absarc(0, 0, r1, a0 * R, a1 * R, false); s.absarc(0, 0, r0, a1 * R, a0 * R, true); s.closePath();
+    return malha(new THREE.ExtrudeGeometry(s, { depth: comp, bevelEnabled: false, curveSegments: 24 }), m);
+  };
+  raiz.add(cil(RT, RT, LT, M.carbono, 128, true));
+  raiz.add(cil(RT - 0.002, RT - 0.002, LT, M.interior, 96, true));
+  em(raiz, anel(RT + 0.005, RT - 0.004, 0.022, M.impresso, 96), 0, 0, LT - 0.02);          // aro da boca (aberta, sem tampa)
+  em(raiz, malha(new THREE.TorusGeometry(RT + 0.0005, 0.0045, 16, 128), M.impresso), 0, 0, LT + 0.002);
+  em(raiz, torno([[0, 0], [RT + 0.004, 0], [RT + 0.006, 0.004], [RT + 0.006, 0.055], [RT - 0.002, 0.058], [0, 0.058]], M.tinta, 96), 0, 0, 0); // célula do fundo
+  for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + Math.PI / 2; em(raiz, serrilhado(0.008, 0.011, M.tinta), Math.cos(a) * 0.05, Math.sin(a) * 0.05, -0.011); } // parafusos de colimação do primário
+  em(raiz, malha(new THREE.CircleGeometry(RT - 0.009, 64), M.espelho, false), 0, 0, 0.0595); // espelho primário
+  /* aranha de 3 hastes, cubo com os parafusos de colimação e o secundário a 45° virado para o focalizador */
+  const zFoc = LT - 0.11, zCubo = zFoc + 0.022;
+  for (const g of [93, 213, 333]) {
+    const a = g * R, fim: V3 = [Math.cos(a) * (RT - 0.003), Math.sin(a) * (RT - 0.003), zCubo];
+    raiz.add(entre([Math.cos(a) * 0.012, Math.sin(a) * 0.012, zCubo], fim, 0.0016, M.fosco, 10));
+    em(naParede(g, zCubo), caixa(0.006, 0.016, 0.012, M.fosco, 0.002), RT - 0.005, 0, 0);
+  }
+  em(raiz, cil(0.017, 0.017, 0.016, M.tinta, 40), 0, 0, zCubo - 0.006);
+  for (let i = 0; i < 4; i++) { const a = i * 2 * Math.PI / 3 + Math.PI / 6, r = i === 3 ? 0 : 0.0095; em(raiz, cil(0.0028, 0.0028, 0.0022, M.aluEscuro, 16), Math.cos(a) * r, Math.sin(a) * r, zCubo + 0.01); }
+  em(raiz, cil(0.016, 0.016, 0.02, M.fosco, 32), 0, 0, zFoc - 0.006);
+  const sec = em(raiz, malha(new THREE.CircleGeometry(0.019, 48), M.espelho, false), 0.004, 0, zFoc - 0.008);
+  sec.quaternion.setFromUnitVectors(ZZ, new THREE.Vector3(1, 0, -1).normalize()); sec.scale.x = 1.41;
+
+  /* braçadeira única: dois aros ligados por travessas (ficam as janelas mostrando o carbono), com trava e a base redonda na montagem */
+  for (const z of [ZC - 0.062, ZC + 0.038]) em(raiz, anel(RT + 0.012, RT + 0.0005, 0.024, M.tinta, 96), 0, 0, z);
+  for (const [a0, a1] of [[-17, 17], [80, 100], [163, 197], [244, 296]]) em(raiz, setor(RT + 0.0005, RT + 0.0105, a0, a1, 0.076, M.tinta), 0, 0, ZC - 0.038);
+  const trava = naParede(0, ZC);
+  for (const s of [-1, 1]) em(trava, caixa(0.012, 0.008, 0.05, M.tinta, 0.002), RT + 0.015, s * 0.006, 0);
+  em(trava, apontar(cil(0.0035, 0.0035, 0.018, M.inox, 12), "y"), RT + 0.018, -0.006, 0);
+  em(trava, caixa(0.008, 0.012, 0.028, M.fosco, 0.003), RT + 0.025, 0.012, 0);
+  em(trava, apontar(cil(0.0042, 0.0042, 0.004, M.inox, 16), "x"), RT + 0.012, -0.022, 0);
+  em(naParede(270, ZC), apontar(cil(0.046, 0.046, 0.018, M.tinta, 64), "x"), RT + 0.008, 0, 0);
+  for (const s of [-1, 1]) em(naParede(270, ZC), apontar(cil(0.006, 0.006, 0.006, M.inox, 6), "x"), RT + 0.024, s * 0.028, 0);
+
+  /* adesivo no lado do focalizador, entre a braçadeira e a boca */
+  {
+    const larg = 66 * R, comp = 0.17, g = new THREE.CylinderGeometry(RT + 0.0006, RT + 0.0006, comp, 48, 1, true, (12 * R + Math.PI / 2) - larg / 2, larg);
+    g.rotateX(Math.PI / 2); em(raiz, malha(g, M.adesivo, false), 0, 0, 0.62);
+  }
+
+  /* focalizador impresso em 3D (sem câmera presa, como nas fotos) */
+  const foc = naParede(0, zFoc);
+  em(foc, caixa(0.012, 0.064, 0.07, M.impresso, 0.003), RT + 0.004, 0, 0);
+  em(foc, caixa(0.032, 0.058, 0.046, M.impresso, 0.008), RT + 0.025, 0, 0);
+  for (const s of [-1, 1]) { em(foc, cil(0.0055, 0.0055, 0.003, M.aluEscuro, 24), RT + 0.027, s * 0.015, 0.023); em(foc, caixa(0.0012, 0.008, 0.0008, M.fosco, 0.0002), RT + 0.027, s * 0.015, 0.0263); }
+  em(foc, apontar(cil(0.024, 0.024, 0.044, M.impresso, 48), "x"), RT + 0.038, 0, 0);
+  em(foc, apontar(anel(0.027, 0.0195, 0.009, M.impresso, 48), "x"), RT + 0.078, 0, 0);
+  em(foc, apontar(cil(0.0195, 0.0195, 0.001, M.borracha, 40), "x"), RT + 0.0825, 0, 0);
+  for (const s of [-1, 1]) em(foc, caixa(0.032, 0.003, 0.007, M.alu, 0.001), RT + 0.058, 0.0238, s * 0.009); // trilhos de alumínio
+  em(foc, serrilhado(0.0065, 0.006, M.aluEscuro), RT + 0.065, 0, 0.0235);
+  em(foc, cil(0.006, 0.006, 0.014, M.fosco, 16), RT + 0.04, -0.031, 0.012);
+  em(foc, serrilhado(0.0175, 0.016, M.impresso), RT + 0.04, -0.031, 0.024);
+  em(foc, apontar(cil(0.021, 0.021, 0.03, M.impresso, 40, true), "-x"), RT + 0.001, 0, 0); // tubo que entra no telescópio
+
+  /* parafuso prateado no alto, perto da boca */
+  em(naParede(108, LT - 0.055), apontar(serrilhado(0.0085, 0.007, M.inox), "x"), RT, 0, 0);
+
+  /* buscadora: pé com dois parafusos, haste, anel com 3 parafusos pretos e o tubo com a lente na frente e a ocular atrás */
+  const zBusca = LT - 0.11, RB = 0.135, busca = naParede(63, zBusca);
+  em(busca, caixa(0.009, 0.034, 0.062, M.tinta, 0.003), RT + 0.003, 0, 0);
+  for (const s of [-1, 1]) em(busca, apontar(serrilhado(0.0055, 0.006, M.fosco), "x"), RT + 0.007, 0.009, s * 0.02);
+  em(busca, caixa(RB - RT - 0.026, 0.014, 0.034, M.tinta, 0.004), (RT + RB - 0.022) / 2, 0, 0);
+  em(busca, anel(0.026, 0.0185, 0.022, M.tinta, 48), RB, 0, -0.011);
+  for (const g of [0, 120, 240]) { const p = em(busca, new THREE.Group(), RB, 0, 0); p.rotation.z = g * R; em(p, apontar(cil(0.0022, 0.0022, 0.012, M.inox, 10), "x"), 0.022, 0, 0); em(p, apontar(serrilhado(0.0055, 0.006, M.fosco), "x"), 0.032, 0, 0); }
+  em(busca, cil(0.0182, 0.0182, 0.11, M.tinta, 48), RB, 0, -0.062);
+  em(busca, anel(0.022, 0.0182, 0.045, M.tinta, 48), RB, 0, 0.045);
+  em(busca, cil(0.018, 0.018, 0.001, M.lente, 40), RB, 0, 0.07);
+  em(busca, cil(0.0145, 0.0145, 0.028, M.tinta, 40), RB, 0, -0.09);
+  em(busca, cil(0.0165, 0.0165, 0.016, M.tinta, 40), RB, 0, -0.106);
+  em(busca, anel(0.018, 0.009, 0.007, M.borracha, 40), RB, 0, -0.113);
+
+  /* luneta guia SVBONY: sapata, braço com o nome, abraçadeira com parafusos prateados, anel de foco vermelho e sem tampa nem câmera */
+  const zGuia = LT - 0.11, RG = 0.13, guia = naParede(122, zGuia);
+  em(guia, caixa(0.011, 0.038, 0.05, M.fosco, 0.002), RT + 0.004, 0, 0);
+  for (const s of [-1, 1]) em(guia, apontar(serrilhado(0.0048, 0.009, M.inox), "x"), RT + 0.01, 0.012, s * 0.014);
+  em(guia, caixa(RG - RT - 0.028, 0.026, 0.02, M.fosco, 0.003), (RT + RG - 0.022) / 2, -0.004, 0);
+  for (const s of [-1, 1]) { const nome = em(guia, malha(new THREE.PlaneGeometry(0.03, 0.0075), M.svbony, false), (RT + RG - 0.02) / 2, -0.004, s * 0.0102); nome.rotation.y = s > 0 ? 0 : Math.PI; }
+  em(guia, anel(0.0275, 0.0208, 0.022, M.fosco, 48), RG, 0, -0.011);
+  for (const [g, comp] of [[40, 0.008], [140, 0.008], [255, 0.022]]) { const p = em(guia, new THREE.Group(), RG, 0, 0); p.rotation.z = g * R; em(p, apontar(cil(0.0028, 0.0028, comp, M.inox, 12), "x"), 0.026, 0, 0); em(p, apontar(serrilhado(0.0058, 0.007, M.inox), "x"), 0.026 + comp, 0, 0); }
+  em(guia, cil(0.0207, 0.0207, 0.085, M.fosco, 48), RG, 0, -0.052);
+  em(guia, serrilhado(0.0232, 0.018, M.vermelho), RG, 0, 0.02);
+  em(guia, cil(0.0218, 0.0218, 0.012, M.fosco, 48), RG, 0, 0.038);
+  em(guia, anel(0.0225, 0.0185, 0.038, M.fosco, 48), RG, 0, 0.049);
+  em(guia, cil(0.0185, 0.0185, 0.001, M.lente, 40), RG, 0, 0.0505);
+  em(guia, cil(0.018, 0.018, 0.016, M.fosco, 40), RG, 0, -0.068);
+  em(guia, anel(0.0165, 0.0115, 0.012, M.fosco, 40), RG, 0, -0.08);
+  em(guia, cil(0.0115, 0.0115, 0.001, M.borracha, 32), RG, 0, -0.072);
 
   // --- altazimutal (se a placa informar) ---
   const azGrupo = new THREE.Group(); cena.add(azGrupo);
@@ -366,8 +485,8 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
       if (Math.abs(e.a - ultimoCabo.a) > 0.2 || Math.abs(e.b - ultimoCabo.b) > 0.2 || e.lat !== ultimoCabo.lat) {
         ultimoCabo = { a: e.a, b: e.b, lat: e.lat }; cena.updateMatrixWorld(true);
         caixaPlaca.getWorldPosition(pontoCaixa);
-        const caixaTopo = pontoCaixa.clone().add(new THREE.Vector3(0, 0, 0.03));
-        const da = new THREE.Vector3(); motorAR.getWorldPosition(da); da.add(new THREE.Vector3(0, 0, -0.03));
+        const caixaTopo = pontoCaixa.clone().add(new THREE.Vector3(0, -0.02, 0.066));
+        const da = new THREE.Vector3(); motorAR.getWorldPosition(da); da.add(new THREE.Vector3(0, 0, -0.022));
         const dd = new THREE.Vector3(); motorDec.getWorldPosition(dd);
         const juncao = new THREE.Vector3(0.03, -0.01, ALT - 0.01);
         const monta = (conj: typeof fiosAR, inicio: THREE.Vector3, folga: number) => conj.forEach(fi => {
