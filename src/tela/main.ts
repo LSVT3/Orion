@@ -18,12 +18,15 @@ import { desenhar, iniciarCena } from "./cena";
 import { iniciarEquipamento } from "./equipamento";
 import { iniciarAlinhamento } from "./alinhamento-polar";
 
+import { iniciarProgresso } from "./progresso";
+
 /* ganchos usados pelos testes */
 (window as any).__alin=alin;
 (window as any).__cmd=(c:string,t="#")=>cmd(c,t); /* só para os testes */
 
 /* a ordem importa: é a mesma em que a tela sempre foi montada */
 iniciarModal();
+iniciarProgresso();
 iniciarSimulacao();
 iniciarConexao();
 iniciarControles();

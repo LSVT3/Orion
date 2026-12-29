@@ -118,10 +118,12 @@ try {
   await pag.click("#ir"); await espera(1500);
   ok("Ir agora pediu confirmação na tela", (await pag.evaluate(() => window.__dialogos)).some(m => m.startsWith("Apontar para M42")));
   ok("estado Indo ao alvo", (await txt("estado")) === "Indo ao alvo");
+  ok("barra de progresso do Go-To com porcentagem e tempo", await pag.$eval("#goto-prog", e => !e.hidden) && /^\d+% · (faltam cerca de|calculando)/.test(await txt("goto-texto")), await txt("goto-texto"));
   await pag.click("#parar"); await espera(1800);
   const p1 = await num("alt"); await espera(1200); const p2 = await num("alt");
   ok("Parar interrompe o movimento", (await txt("estado")) !== "Indo ao alvo" && p1 === p2);
   ok("Parar continua visível", await pag.$eval("#parar", e => e.getBoundingClientRect().height > 0));
+  ok("Parar esconde a barra de progresso", await pag.$eval("#goto-prog", e => e.hidden));
 
   // Ir agora até terminar
   await pag.click("#ir");

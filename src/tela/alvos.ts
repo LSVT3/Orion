@@ -5,6 +5,7 @@ import { $, aviso, sexa } from "./base";
 import { Alvo, guiagem, camera, simulando, alvo, setAlvo, setRastrearAoChegar } from "./estado";
 import { confirmar } from "./modal";
 import { ligado, servidor, cmd } from "./comunicacao";
+import { definirDestino, acompanharGoto } from "./progresso";
 import { tenta } from "./controles";
 import { agora, coordsData, aJ2000, altura, lstEsperada } from "./coordenadas";
 import { ajustarTaxa } from "./rastreio";
@@ -31,6 +32,7 @@ export async function definirAlvo(){
   const g=sexa(dec).split(":");
   const ok2=await cmd(":Sd"+(dec<0?"-":"+")+g[0]+"*"+g[1]+":"+g[2]+"#","1");
   if(ok1!=="1"||ok2!=="1")throw new Error("A placa não aceitou as coordenadas.");
+  definirDestino(ra,dec);
 }
 export const ERROS=["","abaixo do horizonte","alto demais","placa em espera","montagem estacionada","já há um movimento","fora dos limites","falha de hardware","já em movimento","erro não especificado"];
 /* o Go-To centraliza com plate solve quando a câmera está pronta (ou na simulação), exceto no Sol */
@@ -67,7 +69,7 @@ export function iniciarAlvos(){
     if(corrige)return centralizarPorFoto(a);
     setAlvo(a);await guiagem.pararGuiagemSeAtiva();await definirAlvo();
     const r=await cmd(":MS#","1");
-    if(r==="0"){await ajustarTaxa(a);setRastrearAoChegar(Date.now());}
+    if(r==="0"){await ajustarTaxa(a);setRastrearAoChegar(Date.now());acompanharGoto();}
     aviso(r==="0"?"Indo para "+a[0]+".":"Não foi: "+(ERROS[+r]||r)+".");
   });
   $("sync").onclick=tenta(async()=>{

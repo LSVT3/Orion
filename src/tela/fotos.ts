@@ -3,6 +3,7 @@ import { $, aviso, espera } from "./base";
 import { guiagem, cancelado, camera, simulando, alvo, setCancelado, setCamera, setAlvo } from "./estado";
 import { confirmar } from "./modal";
 import { ligado, servidor, cmd, parar } from "./comunicacao";
+import { acompanharGoto } from "./progresso";
 import { tenta } from "./controles";
 import { j2000, distancia, coord } from "./coordenadas";
 import { garantirRastreio, ajustarTaxa } from "./rastreio";
@@ -15,7 +16,7 @@ async function irEEsperar(){
   await guiagem.pararGuiagemSeAtiva();await definirAlvo();conferirCancelado();
   const r=await cmd(":MS#","1");
   if(r!=="0")throw new Error("Não foi: "+(ERROS[+r]||r)+".");
-  await ajustarTaxa(alvo!);
+  await ajustarTaxa(alvo!);acompanharGoto();
   const fim=Date.now()+240000;
   do{await espera(1000);conferirCancelado();if(Date.now()>fim){await parar();throw new Error("O movimento demorou demais.");}}
   while(!(await cmd(":GU#")).includes("N"));

@@ -5,6 +5,7 @@ import { alin, cena, guiagem, camera, simulando, rastreando, setCancelado } from
 import { confirmar } from "./modal";
 import { sim } from "./simulacao";
 import { ligado, cmd, parar, lstHoras } from "./comunicacao";
+import { definirDestino, acompanharGoto } from "./progresso";
 import { tenta } from "./controles";
 import { hoje, aJ2000, altura } from "./coordenadas";
 import { garantirRastreio } from "./rastreio";
@@ -47,6 +48,7 @@ async function irRADec(ra:number,dec:number){
   conferirCancelado();
   const r=await cmd(":MS#","1");
   if(r!=="0")throw new Error("Não foi: "+(ERROS[+r]||r)+".");
+  definirDestino(mod24(ra),dec);acompanharGoto();
   const fim=Date.now()+240000;
   do{await espera(1000);conferirCancelado();if(Date.now()>fim){await parar();throw new Error("O movimento demorou demais.");}}
   while(!(await cmd(":GU#")).includes("N"));
