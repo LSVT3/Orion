@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "tipos": "tsc",
-    "teste": "node teste/simulacao.mjs"
+    "tipos": "tsc && tsc -p tsconfig.servidor.json",
+    "teste": "node teste/simulacao.mjs",
+    "servidor": "node servidor.cjs"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/w3c-web-serial": "^1.0.9",
     "esbuild": "^0.28.2",
     "puppeteer-core": "^26.3.0",

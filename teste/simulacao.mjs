@@ -8,10 +8,11 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
 const saida = process.argv[2];
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
-// sobe o servidor sem abrir o navegador (não mexe no .py)
-const py = spawn("python", ["-c",
-  "import meu_telescopio as m;from http.server import ThreadingHTTPServer;" +
-  "ThreadingHTTPServer(('127.0.0.1',m.PORTA),m.Pedidos).serve_forever()"], { stdio: "ignore" });
+// sobe o servidor sem abrir o navegador (SERVIDOR=python usa o servidor antigo)
+const py = process.env.SERVIDOR === "python"
+  ? spawn("python", ["-c", "import meu_telescopio as m;from http.server import ThreadingHTTPServer;" +
+      "ThreadingHTTPServer(('127.0.0.1',m.PORTA),m.Pedidos).serve_forever()"], { stdio: "ignore" })
+  : spawn("node", ["servidor.cjs"], { stdio: "ignore", env: { ...process.env, TELESCOPIO_SEM_NAVEGADOR: "1" } });
 const navegador = await puppeteer.launch({ executablePath: EDGE, headless: true });
 const checks = {}, bruto = {}, erros = [];
 const ok = (nome, cond) => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome); };

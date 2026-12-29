@@ -1,0 +1,134 @@
+// Teste do servidor Node com PLACA FALSA, ASTAP FALSO e câmera falsa. Nada toca equipamento real.
+// Uso: node teste/servidor.mjs
+import { spawn } from "node:child_process";
+import http from "node:http";
+import path from "node:path";
+import puppeteer from "puppeteer-core";
+import { iniciarPlaca } from "./placa-falsa.mjs";
+
+const PORTA = 8799, EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const checks = {};
+const ok = (nome, cond, extra = "") => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome + (cond ? "" : "  " + extra)); };
+
+/** requisição com controle total do cabeçalho Host */
+const req = (metodo, caminho, { host = `127.0.0.1:${PORTA}`, tela = true, corpo = "" } = {}) => new Promise((resolve, rejeita) => {
+  const r = http.request({ host: "127.0.0.1", port: PORTA, method: metodo, path: caminho, headers: { Host: host, ...(tela ? { "X-Tela": "1" } : {}), "Content-Length": Buffer.byteLength(corpo) } }, res => {
+    const partes = []; res.on("data", d => partes.push(d));
+    res.on("end", () => { const t = Buffer.concat(partes).toString(); let j = null; try { j = JSON.parse(t); } catch {} resolve({ status: res.statusCode, texto: t, json: j }); });
+  });
+  r.on("error", rejeita); r.end(corpo);
+});
+const cmd = (c, t = "#") => req("POST", "/cmd", { corpo: JSON.stringify({ c, t }) });
+
+const placa = await iniciarPlaca();
+const srv = spawn("node", ["servidor.cjs"], { stdio: "inherit",
+  env: { ...process.env, TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1", ASTAP_CAMINHO: path.resolve("teste/astap-falso.cjs"), TELESCOPIO_CAMERA_FALSA: "1" } });
+let navegador;
+try {
+  await espera(1200);
+
+  // --- segurança e rotas ---
+  let r = await req("GET", "/");
+  ok("GET / entrega a tela", r.status === 200 && r.texto.includes("<title>Meu Telescópio</title>"));
+  ok("GET em outro caminho dá 404", (await req("GET", "/tela.html")).status === 404);
+  ok("GET com Host de outro site dá 404", (await req("GET", "/", { host: "evil.com" })).status === 404);
+  ok("POST sem X-Tela dá 403", (await req("POST", "/cmd", { tela: false, corpo: "{}" })).status === 403);
+  ok("POST com Host de outro site dá 403", (await req("POST", "/cmd", { host: "evil.com", corpo: "{}" })).status === 403);
+  ok("PUT dá 403", (await req("PUT", "/cmd")).status === 403);
+
+  // --- Wi-Fi ---
+  r = await cmd(":GVP#");
+  ok("comando sem Wi-Fi conectado dá erro", r.status === 500 && /nao conectado/.test(r.json.erro), r.texto);
+  r = await req("POST", "/wifi", { corpo: JSON.stringify({ ip: "127.0.0.1", porta: 1 }) });
+  ok("Wi-Fi em porta fechada dá erro claro", r.status === 500 && /^Nao conectou/.test(r.json.erro), r.texto);
+  r = await req("POST", "/wifi", { corpo: JSON.stringify({ ip: "", porta: "abc" }) });
+  ok("IP/porta inválidos dão erro", r.status === 500 && /invalidos/.test(r.json.erro), r.texto);
+  r = await req("POST", "/wifi", { corpo: JSON.stringify({ ip: "127.0.0.1", porta: String(placa.porta) }) });
+  ok("conecta na placa falsa", r.status === 200, r.texto);
+
+  r = await cmd(":GVP#"); ok("resposta até # (:GVP#)", r.json?.r === "On-Step", r.texto);
+  r = await cmd(":Fa#", "1"); ok("resposta de 1 caractere (:Fa#)", r.json?.r === "1", r.texto);
+  r = await cmd(":Mn#", ""); ok("comando sem resposta (:Mn#)", r.status === 200 && r.json.r === "", r.texto);
+  ok("placa recebeu :Mn#", placa.recebidos.some(x => x.cmd === ":Mn#"));
+  for (const ruim of ["GVP#", ":GVP", ":GVP#\n:Q#", ":" + "A".repeat(60) + "#", ":Q#:FQ#"]) {
+    r = await cmd(ruim); ok("rejeita comando inválido " + JSON.stringify(ruim).slice(0, 20), r.status === 500 && r.json.erro === "Comando invalido", r.texto);
+  }
+  r = await req("POST", "/cmd", { corpo: JSON.stringify({ c: ":GVP#", t: "x" }) });
+  ok("rejeita tipo inválido", r.status === 500);
+
+  // --- tempo esgotado e recuperação ---
+  let t0 = Date.now(); r = await cmd(":ZZ#");
+  ok("placa muda: erro em ~1,5 s", r.status === 500 && /sem resposta/.test(r.json.erro) && Date.now() - t0 >= 1400 && Date.now() - t0 < 2600, r.texto);
+  r = await cmd(":GVP#"); ok("recupera depois do erro (reconecta)", r.json?.r === "On-Step", r.texto);
+
+  // --- Parar fura a fila ---
+  const antes = placa.recebidos.length;
+  const preso = cmd(":ZZ#");                       // ocupa a fila por 1,5 s
+  await espera(300);
+  t0 = Date.now(); r = await req("POST", "/parar", { corpo: "{}" });
+  const chegou = placa.recebidos.slice(antes).find(x => x.cmd === ":Q#");
+  ok("Parar responde na hora (sem esperar a fila)", r.status === 200 && Date.now() - t0 < 500, `${Date.now() - t0} ms`);
+  ok("placa recebeu :Q# e :FQ# enquanto a fila estava presa", chegou && placa.recebidos.slice(antes).some(x => x.cmd === ":FQ#"));
+  await preso;
+
+  // --- Parar sem conexão aberta (abre outra) ---
+  placa.conexoes(); r = await req("POST", "/parar", { corpo: "{}" });
+  ok("Parar repetido continua funcionando", r.status === 200);
+
+  // --- ASTAP falso ---
+  r = await req("POST", "/solve?ext=.fits", { corpo: "FOTO" });
+  ok("plate solve devolve AR (h) e Dec", r.status === 200 && Math.abs(r.json.ra - 5.588) < 1e-6 && r.json.dec === -5.39, r.texto);
+  r = await req("POST", "/solve?ext=.FITS", { corpo: "FOTO" }); ok("extensão em maiúsculas aceita", r.status === 200, r.texto);
+  r = await req("POST", "/solve?ext=.exe", { corpo: "FOTO" }); ok("extensão proibida", r.status === 500 && /FITS, TIFF, PNG ou JPG/.test(r.json.erro), r.texto);
+  r = await req("POST", "/solve?ext=.png", { corpo: "FALHA" }); ok("ASTAP não resolveu: mostra o motivo", r.status === 500 && /Sem estrelas/.test(r.json.erro), r.texto);
+
+  // --- câmera ---
+  r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 61 }) });
+  ok("exposição acima de 60 s recusada", r.status === 500 && /ate 60 s/.test(r.json.erro), r.texto);
+  r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 0 }) });
+  ok("exposição zero recusada", r.status === 500 && /ate 60 s/.test(r.json.erro), r.texto);
+
+  // --- tela conversando com a placa falsa por Wi-Fi ---
+  navegador = await puppeteer.launch({ executablePath: EDGE, headless: true });
+  const pag = await navegador.newPage(); await pag.setViewport({ width: 1200, height: 1000 });
+  const erros = []; pag.on("pageerror", e => erros.push(e.message));
+  pag.on("dialog", d => d.accept());
+  const txt = id => pag.$eval("#" + id, e => e.textContent);
+  await pag.goto(`http://127.0.0.1:${PORTA}/`);
+  await pag.$eval("#ip", e => { e.value = "127.0.0.1"; });
+  await pag.$eval("#porta", (e, p) => { e.value = p; }, String(placa.porta));
+  await pag.click("#wifi");
+  await pag.waitForFunction(() => document.getElementById("modo").textContent.startsWith("Conectado"), { timeout: 8000 });
+  ok("tela conecta por Wi-Fi", (await txt("modo")) === "Conectado: On-Step");
+  await espera(2500);
+  ok("tela lê altura/azimute da placa", (await txt("alt")) === "45°" && (await txt("az")) === "180°", (await txt("alt")) + " " + (await txt("az")));
+  ok("tela mostra o estado lido (GU=nNpH)", (await txt("estado")) !== "—");
+
+  const ini = placa.recebidos.length;
+  const b = await (await pag.$("[data-dir=n]")).boundingBox();
+  await pag.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await pag.mouse.down(); await espera(700);
+  const durante = placa.recebidos.slice(ini).map(x => x.cmd);
+  ok("segurar N manda velocidade e :Mn#", durante.includes(":R2#") && durante.includes(":Mn#") && durante.indexOf(":R2#") < durante.indexOf(":Mn#"), durante.join(" "));
+  ok("não manda :Qn# enquanto segura", !durante.includes(":Qn#"));
+  await pag.mouse.up(); await espera(500);
+  ok("soltar manda :Qn#", placa.recebidos.slice(ini).some(x => x.cmd === ":Qn#"));
+
+  const ini2 = placa.recebidos.length;
+  await pag.click("#parar"); await espera(600);
+  const apos = placa.recebidos.slice(ini2).map(x => x.cmd);
+  ok("botão PARAR da tela manda :Q# e :FQ#", apos.includes(":Q#") && apos.includes(":FQ#"), apos.join(" "));
+
+  // alvo + Ir agora (só a placa falsa recebe)
+  const botoes = await pag.$$("#alvos button"); await botoes[1].click(); await espera(500);
+  const ini3 = placa.recebidos.length;
+  await pag.click("#ir"); await espera(800);
+  const ir = placa.recebidos.slice(ini3).map(x => x.cmd);
+  ok("Ir agora manda coordenadas e :MS#", ir.some(c => c.startsWith(":Sr")) && ir.some(c => c.startsWith(":Sd")) && ir.includes(":MS#"), ir.join(" "));
+  ok("sem erros na tela", erros.length === 0, erros.join("|"));
+} finally {
+  await navegador?.close(); srv.kill(); placa.fechar();
+}
+const falhas = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+console.log(falhas.length ? "\nFALHAS: " + falhas.join(" | ") : "\nTudo certo (" + Object.keys(checks).length + " verificações).");
+process.exit(falhas.length ? 1 : 0);
