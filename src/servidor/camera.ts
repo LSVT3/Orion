@@ -125,7 +125,7 @@ export function fotografar(segundos: number, focal: unknown, iso?: unknown): Pro
     if (!conectada) throw new Error("Conecte a camera primeiro");
     cancelando = false;
     await chamar("expor", { segundos, iso: Number(iso) || 0 });
-    const limite = Date.now() + (segundos + 60) * 1000;
+    const limite = Date.now() + (segundos * 2 + 60) * 1000; /* a câmera pode gastar outro tanto reduzindo ruído */
     while (!(await chamar("pronto")).pronto) {
       if (cancelando || Date.now() > limite) {
         await chamar("abortar").catch(() => {});

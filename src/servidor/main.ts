@@ -10,6 +10,7 @@ import * as phd2 from "./phd2";
 import * as catalogo from "./catalogo";
 import * as previa from "./previa";
 import * as clima from "./clima";
+import * as fotografia from "./fotografia";
 import { abrirTela } from "./navegador";
 import type { ChildProcess } from "node:child_process";
 
@@ -81,6 +82,17 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
       const foto = await camera.fotografar(seg, j.focal, j.iso);
       if (foto.previa) previa.guardarJpeg(foto.previa); else previa.guardar(foto.dados); /* a tela já pode mostrar a imagem enquanto o ASTAP resolve */
       r = await astap.resolver(foto.dados, foto.ext, foto.campo);
+    } else if (url.pathname === "/camera/foto-salvar") {
+      const j = JSON.parse(corpo.toString());
+      const seg = Number(j.segundos);
+      if (!(seg > 0 && seg <= 900)) throw new Error("Exposicao deve ser de ate 900 s");
+      r = await fotografia.fotografarESalvar({ ...j, segundos: seg });
+    } else if (url.pathname === "/camera/cancelar") {
+      camera.cancelar();
+    } else if (url.pathname === "/pasta/padrao") {
+      r = { pasta: fotografia.pastaPadrao() };
+    } else if (url.pathname === "/pasta/escolher") {
+      r = { pasta: await fotografia.escolherPasta(String(JSON.parse(corpo.toString() || "{}").atual ?? "")) };
     } else if (url.pathname === "/clima") {
       const j = JSON.parse(corpo.toString() || "{}");
       r = await clima.buscar(Number(j.lat), Number(j.lon));

@@ -20,6 +20,7 @@ import { iniciarAlinhamento } from "./alinhamento-polar";
 import { iniciarProgresso } from "./progresso";
 
 import { iniciarCeu } from "./ceu";
+import { iniciarFotografia } from "./fotografia";
 
 /* ganchos usados pelos testes */
 (window as any).__alin=alin;
@@ -35,6 +36,7 @@ iniciarAlvos();
 iniciarRastreio();
 iniciarSincronizar();
 iniciarCeu();
+iniciarFotografia();
 iniciarAbas();
 iniciarFotos();
 iniciarCena();

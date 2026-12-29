@@ -19,6 +19,9 @@ Teste: clique em "Simulacao" para ver a tela sem a placa.
 CEU (aba Ceu): mapa do ceu do seu local, sem internet. Arraste, use a roda para aproximar, clique num astro
 e use o Go-To. Em "Mostrar no mapa" da para esconder constelacoes, nomes, grade, chao etc.
 
+FOTOGRAFIA (aba Fotografia): escolha a pasta, a quantidade, a exposicao, o ISO, o temporizador e o intervalo
+e clique em "Iniciar fotos". Cada foto aparece na previa. As fotos do plate solve nao sao salvas.
+
 CAMERA (aba Camera)
 Canon EOS (direto, sem ASCOM): precisa da EDSDK.dll da Canon (64 bits). O Orion usa a do Lightroom Classic,
 se estiver instalado; senao, copie a EDSDK.dll (e a EdsImage.dll, se vier junto) para a pasta canon do Orion.

@@ -24,9 +24,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 
 // src/servidor/main.ts
 var import_node_http = __toESM(require("node:http"), 1);
-var import_promises5 = require("node:fs/promises");
+var import_promises6 = require("node:fs/promises");
 var import_node_fs5 = require("node:fs");
-var import_node_path6 = __toESM(require("node:path"), 1);
+var import_node_path7 = __toESM(require("node:path"), 1);
 
 // src/servidor/wifi.ts
 var import_node_net = __toESM(require("node:net"), 1);
@@ -294,7 +294,7 @@ function fotografar(segundos, focal, iso) {
     if (!conectada) throw new Error("Conecte a camera primeiro");
     cancelando = false;
     await chamar("expor", { segundos, iso: Number(iso) || 0 });
-    const limite = Date.now() + (segundos + 60) * 1e3;
+    const limite = Date.now() + (segundos * 2 + 60) * 1e3;
     while (!(await chamar("pronto")).pronto) {
       if (cancelando || Date.now() > limite) {
         await chamar("abortar").catch(() => {
@@ -754,11 +754,60 @@ async function buscar2(latitude, longitude) {
   }
 }
 
-// src/servidor/navegador.ts
+// src/servidor/fotografia.ts
 var import_node_child_process3 = require("node:child_process");
-var import_node_fs4 = require("node:fs");
+var import_promises5 = require("node:fs/promises");
 var import_node_os4 = require("node:os");
 var import_node_path5 = __toESM(require("node:path"), 1);
+var pastaPadrao = () => import_node_path5.default.join((0, import_node_os4.homedir)(), "Pictures", "Orion");
+function escolherPasta(atual) {
+  const falsa = process.env.ORION_PASTA_FALSA;
+  if (falsa) return Promise.resolve(falsa);
+  const script = [
+    "Add-Type -AssemblyName System.Windows.Forms",
+    "[Console]::OutputEncoding=[Text.Encoding]::UTF8",
+    "$f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;Opacity=0}; $f.Show(); $f.Activate()",
+    "$d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Onde salvar as fotos'; $d.SelectedPath=$env:ORION_PASTA",
+    "if($d.ShowDialog($f) -eq 'OK'){$d.SelectedPath}; $f.Close()"
+  ].join("\n");
+  return new Promise((ok, falha) => (0, import_node_child_process3.execFile)(
+    "powershell.exe",
+    ["-NoProfile", "-STA", "-Command", script],
+    { windowsHide: true, encoding: "utf8", env: { ...process.env, ORION_PASTA: atual || pastaPadrao() } },
+    (e, saida) => e ? falha(new Error("Nao consegui abrir a janela de pastas")) : ok(saida.trim())
+  ));
+}
+var dois = (n) => String(n).padStart(2, "0");
+async function fotografarESalvar(p) {
+  const pasta = String(p.pasta || "").trim() || pastaPadrao();
+  if (!import_node_path5.default.isAbsolute(pasta)) throw new Error("Escolha uma pasta completa, como C:\\Fotos");
+  await (0, import_promises5.mkdir)(pasta, { recursive: true }).catch(() => {
+    throw new Error("Nao consegui criar a pasta " + pasta);
+  });
+  const foto = await fotografar(p.segundos, p.focal, p.iso);
+  const d = /* @__PURE__ */ new Date(), quando = `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}_${dois(d.getHours())}-${dois(d.getMinutes())}-${dois(d.getSeconds())}`;
+  const nome = String(p.nome || "").replace(/[<>:"/\\|?*\x00-\x1f]/g, "").trim().slice(0, 60) || "Foto";
+  const base = `${nome}_${quando}_${String(Math.max(1, Number(p.numero) || 1)).padStart(3, "0")}`;
+  let arquivo = import_node_path5.default.join(pasta, base + foto.ext);
+  for (let i = 2; ; i++) {
+    try {
+      await (0, import_promises5.writeFile)(arquivo, foto.dados, { flag: "wx" });
+      break;
+    } catch (e) {
+      if (e.code !== "EEXIST" || i > 99) throw new Error("Nao consegui salvar a foto em " + pasta);
+      arquivo = import_node_path5.default.join(pasta, `${base}_${i}${foto.ext}`);
+    }
+  }
+  if (foto.previa) guardarJpeg(foto.previa);
+  else guardar(foto.dados);
+  return { arquivo, previa: ler(0).previa };
+}
+
+// src/servidor/navegador.ts
+var import_node_child_process4 = require("node:child_process");
+var import_node_fs4 = require("node:fs");
+var import_node_os5 = require("node:os");
+var import_node_path6 = __toESM(require("node:path"), 1);
 var CANDIDATOS = [
   ["Microsoft", "Edge", "Application", "msedge.exe"],
   ["Google", "Chrome", "Application", "chrome.exe"]
@@ -767,7 +816,7 @@ function acharNavegador() {
   const pastas = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA];
   for (const c of CANDIDATOS)
     for (const pasta of pastas) {
-      const exe = pasta && import_node_path5.default.join(pasta, ...c);
+      const exe = pasta && import_node_path6.default.join(pasta, ...c);
       if (exe && (0, import_node_fs4.existsSync)(exe)) return exe;
     }
   return null;
@@ -775,12 +824,12 @@ function acharNavegador() {
 function abrirTela(url, desanexar = false) {
   const exe = acharNavegador();
   if (!exe) {
-    (0, import_node_child_process3.spawn)("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
+    (0, import_node_child_process4.spawn)("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
     return null;
   }
-  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path5.default.join(process.env.LOCALAPPDATA || (0, import_node_os4.tmpdir)(), "OnStepBR", "perfil");
+  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path6.default.join(process.env.LOCALAPPDATA || (0, import_node_os5.tmpdir)(), "OnStepBR", "perfil");
   const extra = (process.env.TELESCOPIO_NAVEGADOR_EXTRA ?? "").split(" ").filter(Boolean);
-  const filho = (0, import_node_child_process3.spawn)(
+  const filho = (0, import_node_child_process4.spawn)(
     exe,
     [`--app=${url}`, "--window-size=1440,900", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${perfil}`, ...extra],
     { detached: desanexar, stdio: "ignore" }
@@ -793,12 +842,12 @@ function abrirTela(url, desanexar = false) {
 var PORTA = Number(process.env.TELESCOPIO_PORTA ?? 8765);
 var AQUI = __dirname;
 var MAX_CORPO = 200 * 1024 * 1024;
-var LOG = import_node_path6.default.join(AQUI, "logs", "servidor.log");
+var LOG = import_node_path7.default.join(AQUI, "logs", "servidor.log");
 var SEM_NAVEGADOR = !!process.env.TELESCOPIO_SEM_NAVEGADOR;
 var COMANDO = /^:[ -"$-~]{1,38}#$/;
 function registrar(msg) {
   try {
-    (0, import_node_fs5.mkdirSync)(import_node_path6.default.dirname(LOG), { recursive: true });
+    (0, import_node_fs5.mkdirSync)(import_node_path7.default.dirname(LOG), { recursive: true });
     (0, import_node_fs5.appendFileSync)(LOG, `${(/* @__PURE__ */ new Date()).toISOString()} ${msg}
 `);
   } catch {
@@ -842,7 +891,7 @@ async function tratar(req, res) {
   const local = host === `127.0.0.1:${PORTA}` || host === `localhost:${PORTA}`;
   if (req.method === "GET") {
     if (!local || req.url !== "/") return responder(res, 404, "", "text/plain");
-    return responder(res, 200, await (0, import_promises5.readFile)(import_node_path6.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
+    return responder(res, 200, await (0, import_promises6.readFile)(import_node_path7.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
   }
   if (req.method !== "POST" || !local || req.headers["x-tela"] !== "1") return responder(res, 403, "", "text/plain");
   const url = new URL(req.url ?? "/", "http://x");
@@ -860,6 +909,17 @@ async function tratar(req, res) {
       if (foto.previa) guardarJpeg(foto.previa);
       else guardar(foto.dados);
       r = await resolver(foto.dados, foto.ext, foto.campo);
+    } else if (url.pathname === "/camera/foto-salvar") {
+      const j = JSON.parse(corpo.toString());
+      const seg = Number(j.segundos);
+      if (!(seg > 0 && seg <= 900)) throw new Error("Exposicao deve ser de ate 900 s");
+      r = await fotografarESalvar({ ...j, segundos: seg });
+    } else if (url.pathname === "/camera/cancelar") {
+      cancelar();
+    } else if (url.pathname === "/pasta/padrao") {
+      r = { pasta: pastaPadrao() };
+    } else if (url.pathname === "/pasta/escolher") {
+      r = { pasta: await escolherPasta(String(JSON.parse(corpo.toString() || "{}").atual ?? "")) };
     } else if (url.pathname === "/clima") {
       const j = JSON.parse(corpo.toString() || "{}");
       r = await buscar2(Number(j.lat), Number(j.lon));
