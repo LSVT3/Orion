@@ -1,15 +1,20 @@
+import * as Efem from "./efemerides";
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
-type Alvo=[string,number,number];
-const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48]];
+type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (posição calculada na hora) */
+const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"]];
 let cancelado=false,camera=false,wifi=false,buf="",simulando=false,fila:Promise<unknown>=Promise.resolve(),temFoco=false,rastreando=false,lendo=false;
 let port:SerialPort|null=null,reader:ReadableStreamDefaultReader<Uint8Array>|null=null,writer:WritableStreamDefaultWriter<Uint8Array>|null=null,alvo:Alvo|null=null;
 const sim={ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:23.5,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0};
 /* confirmação dentro da tela (no lugar do confirm do navegador) */
 let modalAtual:((v:boolean)=>void)|null=null;
-function confirmar(texto:string,rotulo="Confirmar"):Promise<boolean>{
+function confirmar(texto:string,rotulo="Confirmar",exigir=""):Promise<boolean>{
   modalAtual?.(false);
   return new Promise(res=>{
-    $("modal-texto").textContent=texto;$("modal-ok").textContent=rotulo;$("modal").hidden=false;
+    const check=$<HTMLInputElement>("modal-check"),ok=$<HTMLButtonElement>("modal-ok");
+    $("modal-texto").textContent=texto;ok.textContent=rotulo;
+    $("modal-exige").hidden=!exigir;$("modal-exige-texto").textContent=exigir;
+    check.checked=false;ok.disabled=!!exigir;check.onchange=()=>{ok.disabled=!check.checked;}; /* com exigência, só confirma depois de marcar */
+    $("modal").hidden=false;
     modalAtual=v=>{$("modal").hidden=true;modalAtual=null;res(v);};
     $("modal-cancelar").focus(); /* Enter sem querer cancela, não confirma */
   });
@@ -19,6 +24,7 @@ $("modal-cancelar").onclick=()=>modalAtual?.(false);
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))modalAtual?.(false);});
 addEventListener("keydown",e=>{if(e.key==="Escape")modalAtual?.(false);});
 const placa={nome:""};
+let taxa:string|null=null; /* taxa de rastreio que a placa está usando: sideral, lunar ou solar */
 const aviso=(t:string)=>$("aviso").textContent=t;
 const ligado=()=>port||wifi||simulando;
 async function servidor(rota:string,corpo:BodyInit):Promise<any>{
@@ -109,7 +115,7 @@ async function iniciar(){
   cena.lat=angulo(await cmd(":Gt#"));
   temFoco=(await cmd(":Fa#","1"))==="1";
   document.querySelectorAll<HTMLButtonElement>("[data-foco]").forEach(b=>b.disabled=!temFoco);
-  placa.nome=nome;
+  placa.nome=nome;taxa=null;
   $("modo").textContent=(simulando?"Simulação: ":"Conectado: ")+nome;
   $("conexao").removeAttribute("open");
   atualizarPlaca();
@@ -192,6 +198,28 @@ function hoje(ra:number,dec:number):[number,number]{
 }
 const d2=(n:number)=>String(n).padStart(2,"0");
 function sexa(v:number){let s=Math.round(Math.abs(v)*3600);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(d2).join(":");}
+/* data de hoje (o teste pode fixar window.__agora para o resultado não depender do horário) */
+const agora=()=>{const h=(window as any).__agora;return h?new Date(h):new Date();};
+async function lstHoras(){return (await cmd(":GS#")).split(":").reduce((a:number,v:string,i:number)=>a+Number(v)/60**i,0);}
+/* posição do alvo "de hoje" (a que a placa espera); Sol e Lua são calculados na hora, a Lua com paralaxe */
+async function coordsData(a:Alvo):Promise<[number,number]>{
+  if(a[3]==="sol"){const p=Efem.sol(agora());return [p.ra,p.dec];}
+  if(a[3]==="lua"){const t=Efem.topocentrica(Efem.lua(agora()),cena.lat,await lstHoras());return [t.ra,t.dec];}
+  return hoje(a[1],a[2]);
+}
+/* de "hoje" de volta para J2000 (primeira ordem), para comparar com o plate solve */
+function aJ2000(ra:number,dec:number):[number,number]{
+  const [r2,d2h]=hoje(ra,dec);let dr=r2-ra;if(dr>12)dr-=24;if(dr<-12)dr+=24;
+  return [(ra-dr+24)%24,dec-(d2h-dec)];
+}
+async function j2000(a:Alvo):Promise<[number,number]>{return a[3]?aJ2000(...await coordsData(a)):[a[1],a[2]];}
+const TAXAS:Record<string,string>={sideral:":TQ#",lunar:":TL#",solar:":TS#"};
+/* depois que a placa aceita o GoTo: rastreio na taxa do alvo (lunar, solar ou de volta à sideral) */
+async function ajustarTaxa(a:Alvo){
+  const q=a[3]==="lua"?"lunar":a[3]==="sol"?"solar":"sideral";
+  if(taxa===q)return;
+  await cmd(TAXAS[q],"");taxa=q;
+}
 async function altura(ra:number,dec:number){
   const lst=(await cmd(":GS#")).split(":").reduce((a:number,v:string,i:number)=>a+Number(v)/60**i,0);
   const t=(await cmd(":Gt#")).match(/([+-]?)(\d+)\D(\d+)/);
@@ -199,19 +227,22 @@ async function altura(ra:number,dec:number){
   return Math.asin(Math.sin(lat)*Math.sin(d)+Math.cos(lat)*Math.cos(d)*Math.cos(H))*180/Math.PI;
 }
 ALVOS.forEach(a=>{
-  const b=document.createElement("button");b.textContent=a[0];
+  const b=document.createElement("button");b.textContent=a[3]==="sol"?"☀ Sol":a[0];if(a[3]==="sol")b.classList.add("sol");
   b.onclick=tenta(async()=>{
     if($<HTMLButtonElement>("auto").disabled)return aviso("Espere a sequência terminar ou aperte Parar.");
     alvo=a;[...$("alvos").children].forEach(x=>x.classList.toggle("on",x===b));
-    $("alvonome").textContent=a[0];
+    $("alvonome").textContent=a[0];$("avisosol").hidden=a[3]!=="sol";
     if(!ligado()){$("alvoinfo").textContent="Conecte para ver a altura";return;}
-    const h=await altura(...hoje(a[1],a[2]));
-    $("alvoinfo").textContent=Math.round(h)+"° de altura"+(h<10?" (baixo demais agora)":"");
+    const h=await altura(...await coordsData(a));
+    let info=Math.round(h)+"° de altura"+(h<10?" (baixo demais agora)":"");
+    if(a[3]==="lua"){const f=Efem.fase(agora());info=Math.round(f.iluminada*100)+"% iluminada, "+(f.crescente?"crescente":"minguante")+" · "+info;}
+    if(a[3]==="sol")info+=" · use filtro solar";
+    $("alvoinfo").textContent=info;
   });
   $("alvos").appendChild(b);
 });
 async function definirAlvo(){
-  const [ra,dec]=hoje(alvo![1],alvo![2]);
+  const [ra,dec]=await coordsData(alvo!);
   const ok1=await cmd(":Sr"+sexa(ra)+"#","1");
   const g=sexa(dec).split(":");
   const ok2=await cmd(":Sd"+(dec<0?"-":"+")+g[0]+"*"+g[1]+":"+g[2]+"#","1");
@@ -220,13 +251,19 @@ async function definirAlvo(){
 const ERROS=["","abaixo do horizonte","alto demais","placa em espera","montagem estacionada","já há um movimento","fora dos limites","falha de hardware","já em movimento","erro não especificado"];
 $("ir").onclick=tenta(async()=>{
   if(!alvo)return aviso("Escolha um alvo.");
-  if(!await confirmar("Apontar para "+alvo[0]+"? Confira se o caminho está livre.","Apontar"))return;
-  await definirAlvo();
+  const a=alvo,sol=a[3]==="sol";
+  if(a[3]&&await altura(...await coordsData(a))<0)return aviso((sol?"O Sol":"A Lua")+" está abaixo do horizonte agora.");
+  const texto=sol?"Apontar para o SOL? A luz do Sol sem filtro causa cegueira e queima a câmera. Só continue com filtro solar certificado no telescópio, na luneta guia e no buscador.":"Apontar para "+a[0]+"? Confira se o caminho está livre.";
+  const exige=sol?"Confirmo que o telescópio, a luneta guia e o buscador têm filtro solar certificado, bem fixo, e que estou ao lado do telescópio.":"";
+  if(!await confirmar(texto,sol?"Apontar ao Sol":"Apontar",exige))return;
+  alvo=a;await definirAlvo();
   const r=await cmd(":MS#","1");
-  aviso(r==="0"?"Indo para "+alvo[0]+".":"Não foi: "+(ERROS[+r]||r)+".");
+  if(r==="0")await ajustarTaxa(a);
+  aviso(r==="0"?"Indo para "+a[0]+".":"Não foi: "+(ERROS[+r]||r)+".");
 });
 $("sync").onclick=tenta(async()=>{
   if(!alvo)return aviso("Escolha na lista o objeto que está centralizado.");
+  if(alvo[3])return aviso("Para sincronizar, use uma estrela ou objeto fixo da lista (não a Lua nem o Sol).");
   if(!await confirmar(alvo[0]+" está no centro da imagem? O Sync corrige a posição da montagem.","Sincronizar"))return;
   await definirAlvo();await cmd(":CS#","");aviso("Sync enviado.");
 });
@@ -263,13 +300,14 @@ async function irEEsperar(){
   await definirAlvo();conferirCancelado();
   const r=await cmd(":MS#","1");
   if(r!=="0")throw new Error("Não foi: "+(ERROS[+r]||r)+".");
+  await ajustarTaxa(alvo!);
   const fim=Date.now()+240000;
   do{await espera(1000);conferirCancelado();if(Date.now()>fim){await parar();throw new Error("O movimento demorou demais.");}}
   while(!(await cmd(":GU#")).includes("N"));
   await espera(3000);conferirCancelado(); /* assentar */
 }
 async function fotoResolvida(volta:number){
-  if(simulando){await espera(1500);return volta===1?{ra:alvo![1]+0.04,dec:alvo![2]-0.3}:{ra:alvo![1],dec:alvo![2]};}
+  if(simulando){await espera(1500);const [ra0,dec0]=await j2000(alvo!);return volta===1?{ra:ra0+0.04,dec:dec0-0.3}:{ra:ra0,dec:dec0};}
   return servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:focalMm()||""}));
 }
 const tolerancia=()=>Math.max(0.5,+$<HTMLInputElement>("tol").value||3)/60; /* graus */
@@ -279,6 +317,7 @@ const coord=(ra:number,dec:number)=>"AR "+sexa(ra)+", Dec "+(dec<0?"-":"+")+sexa
 $("auto").onclick=tenta(async()=>{
   if(!ligado())return aviso("Conecte a placa ou use a simulação.");
   if(!alvo)return aviso("Escolha um alvo na aba Controle.");
+  if(alvo[3]==="sol")return passo("Por segurança, o OnStepBR não fotografa nem centraliza o Sol automaticamente.");
   if(!simulando&&!camera)return aviso("Conecte a câmera.");
   if(!await confirmar("Apontar para "+alvo[0]+" e corrigir sozinho? Confira se o caminho está livre.","Iniciar"))return;
   cancelado=false;botoesSolve(true);
@@ -287,7 +326,7 @@ $("auto").onclick=tenta(async()=>{
     for(let volta=1;volta<=max;volta++){
       alvo=destino;passo("Apontando ("+volta+")...");await irEEsperar();
       passo("Fotografando e resolvendo...");const s=await fotoResolvida(volta);conferirCancelado();
-      const erro=distancia(s.ra,s.dec,destino[1],destino[2]);
+      const erro=distancia(s.ra,s.dec,...await j2000(destino));
       if(erro<tol){passo(destino[0]+" centralizado (erro de "+(erro*60).toFixed(1)+"′)."+(simulando?" Foto simulada.":""));return;}
       if(erro>20)throw new Error("Erro de "+erro.toFixed(0)+"°, grande demais. Confira local, hora e posição inicial.");
       if(volta===max)throw new Error("Não centralizou. Último erro: "+(erro*60).toFixed(1)+"′.");

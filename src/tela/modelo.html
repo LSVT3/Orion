@@ -7,6 +7,7 @@
 <style>
 :root{--bg1:#0b3d45;--bg2:#082a31;--m1:#10665c;--m2:#0b4146;--card:#0e3a40;--btn:#175057;--ink:#f1fffa;--soft:#9cc3bd;--acc:#7df0c1;--accink:#05261d;--stop:#ff8468}
 body.noite{--bg1:#1c0505;--bg2:#0d0000;--m1:#2c0808;--m2:#1a0303;--card:#1b0303;--btn:#300707;--ink:#ff6b5a;--soft:#b0453a;--acc:#d83a2a;--accink:#160000;--stop:#ff3b25}
+[hidden]{display:none!important}
 *{box-sizing:border-box;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
 body{margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);min-height:100vh;overflow-x:hidden}
 button,select,input{border:0;border-radius:12px;background:var(--btn);color:var(--ink);padding:10px 14px;font-size:15px;font-weight:600}
@@ -48,6 +49,10 @@ h1,h2{margin:0}
 .alvotopo h2{font-size:24px;margin:2px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{padding:9px 14px;font-size:14px}
+.chips button.sol{box-shadow:inset 0 0 0 2px var(--stop)}
+.perigo{color:var(--stop);font-size:14px;margin:12px 0 0;line-height:1.4}
+.exige{display:flex;gap:12px;align-items:flex-start;margin:0 0 20px;padding:14px;border-radius:14px;background:rgba(255,132,104,.15);font-size:15px;line-height:1.4;cursor:pointer}
+.exige input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--stop)}
 .pad{position:relative;width:150px;height:150px;border-radius:50%;background:var(--btn);margin:16px auto}
 .pad button{position:absolute;width:46px;height:40px;padding:0;background:transparent;font-size:13px;touch-action:none;user-select:none}
 .pad button[data-dir]:active{background:var(--acc);color:var(--accink)}
@@ -139,6 +144,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       <section class="card">
         <div class="alvotopo"><div><small id="alvoinfo">Escolha um alvo</small><h2 id="alvonome">—</h2></div><button id="ir" class="pri">Ir agora</button></div>
         <div class="chips" id="alvos"></div>
+        <p class="perigo" id="avisosol" hidden>☀ SOL: só aponte com filtro solar certificado no telescópio, na luneta guia e no buscador. Sem filtro, a luz do Sol causa cegueira e queima a câmera. Nunca olhe pelo buscador nem pelo ocular.</p>
         <p style="margin:12px 0 0"><button id="hora" class="link">Enviar hora do computador</button><br><small>Antes de usar "Ir agora", confira local, data e hora.</small></p>
       </section>
       <section class="card">
@@ -219,6 +225,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-texto">
   <div class="caixa"><p id="modal-texto"></p>
+    <label class="exige" id="modal-exige" hidden><input type="checkbox" id="modal-check"><span id="modal-exige-texto"></span></label>
     <div class="linha"><button id="modal-cancelar">Cancelar</button><button id="modal-ok" class="pri">Confirmar</button></div></div>
 </div>
 

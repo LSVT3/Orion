@@ -3,10 +3,10 @@ import net from "node:net";
 
 const RESPOSTAS = {
   ":GVP#": "On-Step#", ":Gt#": "-23*30#", ":Fa#": "1", ":GA#": "+45*00#", ":GZ#": "180*00#",
-  ":GU#": "nNpH#", ":Gm#": "N#", ":FG#": "0#", ":GS#": "04:00:00#",
+  ":GU#": "nNpH#", ":Gm#": "N#", ":FG#": "0#", ":GS#": "04:00:00#", ":MS#": "0",
 };
 const IGNORA = [":ZZ#"];            // comando que a placa "não responde" (teste de tempo esgotado)
-const SEM_RESPOSTA = /^:(R\d|M[nsew]|Q[nsew]?|FQ|F[+-]|F3|hC|CS)#$/;
+const SEM_RESPOSTA = /^:(R\d|M[nsew]|Q[nsew]?|FQ|F[+-]|F3|hC|CS|T[QLS])#$/;
 
 export function iniciarPlaca() {
   const recebidos = [];

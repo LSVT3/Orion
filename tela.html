@@ -7,6 +7,7 @@
 <style>
 :root{--bg1:#0b3d45;--bg2:#082a31;--m1:#10665c;--m2:#0b4146;--card:#0e3a40;--btn:#175057;--ink:#f1fffa;--soft:#9cc3bd;--acc:#7df0c1;--accink:#05261d;--stop:#ff8468}
 body.noite{--bg1:#1c0505;--bg2:#0d0000;--m1:#2c0808;--m2:#1a0303;--card:#1b0303;--btn:#300707;--ink:#ff6b5a;--soft:#b0453a;--acc:#d83a2a;--accink:#160000;--stop:#ff3b25}
+[hidden]{display:none!important}
 *{box-sizing:border-box;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
 body{margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);min-height:100vh;overflow-x:hidden}
 button,select,input{border:0;border-radius:12px;background:var(--btn);color:var(--ink);padding:10px 14px;font-size:15px;font-weight:600}
@@ -48,6 +49,10 @@ h1,h2{margin:0}
 .alvotopo h2{font-size:24px;margin:2px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{padding:9px 14px;font-size:14px}
+.chips button.sol{box-shadow:inset 0 0 0 2px var(--stop)}
+.perigo{color:var(--stop);font-size:14px;margin:12px 0 0;line-height:1.4}
+.exige{display:flex;gap:12px;align-items:flex-start;margin:0 0 20px;padding:14px;border-radius:14px;background:rgba(255,132,104,.15);font-size:15px;line-height:1.4;cursor:pointer}
+.exige input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--stop)}
 .pad{position:relative;width:150px;height:150px;border-radius:50%;background:var(--btn);margin:16px auto}
 .pad button{position:absolute;width:46px;height:40px;padding:0;background:transparent;font-size:13px;touch-action:none;user-select:none}
 .pad button[data-dir]:active{background:var(--acc);color:var(--accink)}
@@ -139,6 +144,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       <section class="card">
         <div class="alvotopo"><div><small id="alvoinfo">Escolha um alvo</small><h2 id="alvonome">—</h2></div><button id="ir" class="pri">Ir agora</button></div>
         <div class="chips" id="alvos"></div>
+        <p class="perigo" id="avisosol" hidden>☀ SOL: só aponte com filtro solar certificado no telescópio, na luneta guia e no buscador. Sem filtro, a luz do Sol causa cegueira e queima a câmera. Nunca olhe pelo buscador nem pelo ocular.</p>
         <p style="margin:12px 0 0"><button id="hora" class="link">Enviar hora do computador</button><br><small>Antes de usar "Ir agora", confira local, data e hora.</small></p>
       </section>
       <section class="card">
@@ -219,6 +225,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-texto">
   <div class="caixa"><p id="modal-texto"></p>
+    <label class="exige" id="modal-exige" hidden><input type="checkbox" id="modal-check"><span id="modal-exige-texto"></span></label>
     <div class="linha"><button id="modal-cancelar">Cancelar</button><button id="modal-ok" class="pri">Confirmar</button></div></div>
 </div>
 
@@ -233,9 +240,72 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 <script>
 "use strict";
 (() => {
+  // src/tela/efemerides.ts
+  var R = Math.PI / 180;
+  var rev = (x) => (x % 360 + 360) % 360;
+  var dias = (t) => t.getTime() / 864e5 + 24405875e-1 - 24515435e-1;
+  function kepler(M, e) {
+    let E = M + e / R * Math.sin(M * R) * (1 + e * Math.cos(M * R));
+    for (let i = 0; i < 12; i++) {
+      const d = (E - e / R * Math.sin(E * R) - M) / (1 - e * Math.cos(E * R));
+      E -= d;
+      if (Math.abs(d) < 1e-8) break;
+    }
+    return E;
+  }
+  function equatorial(lon, lat, dist, d) {
+    const ecl = (23.4393 - 3563e-10 * d) * R;
+    const x = dist * Math.cos(lon * R) * Math.cos(lat * R);
+    const y = dist * Math.sin(lon * R) * Math.cos(lat * R);
+    const z = dist * Math.sin(lat * R);
+    const ye = y * Math.cos(ecl) - z * Math.sin(ecl);
+    const ze = y * Math.sin(ecl) + z * Math.cos(ecl);
+    return { ra: rev(Math.atan2(ye, x) / R) / 15, dec: Math.atan2(ze, Math.hypot(x, ye)) / R, dist, lon, lat };
+  }
+  function sol(t = /* @__PURE__ */ new Date()) {
+    const d = dias(t);
+    const w = 282.9404 + 470935e-10 * d, e = 0.016709 - 1151e-12 * d, M = rev(356.047 + 0.9856002585 * d);
+    const E = kepler(M, e);
+    const xv = Math.cos(E * R) - e, yv = Math.sqrt(1 - e * e) * Math.sin(E * R);
+    return equatorial(rev(Math.atan2(yv, xv) / R + w), 0, Math.hypot(xv, yv), d);
+  }
+  function lua(t = /* @__PURE__ */ new Date()) {
+    const d = dias(t);
+    const N = rev(125.1228 - 0.0529538083 * d), i = 5.1454, w = rev(318.0634 + 0.1643573223 * d);
+    const a = 60.2666, e = 0.0549, M = rev(115.3654 + 13.0649929509 * d);
+    const E = kepler(M, e);
+    const xv = a * (Math.cos(E * R) - e), yv = a * Math.sqrt(1 - e * e) * Math.sin(E * R);
+    const v = Math.atan2(yv, xv) / R, r0 = Math.hypot(xv, yv), vw = (v + w) * R;
+    const xh = r0 * (Math.cos(N * R) * Math.cos(vw) - Math.sin(N * R) * Math.sin(vw) * Math.cos(i * R));
+    const yh = r0 * (Math.sin(N * R) * Math.cos(vw) + Math.cos(N * R) * Math.sin(vw) * Math.cos(i * R));
+    const zh = r0 * Math.sin(vw) * Math.sin(i * R);
+    let lon = rev(Math.atan2(yh, xh) / R), lat = Math.atan2(zh, Math.hypot(xh, yh)) / R, r = r0;
+    const Ms = rev(356.047 + 0.9856002585 * d), ws = 282.9404 + 470935e-10 * d;
+    const Ls = Ms + ws, Lm = M + w + N, D = Lm - Ls, F = Lm - N;
+    const s = (x) => Math.sin(x * R), c = (x) => Math.cos(x * R);
+    lon += -1.274 * s(M - 2 * D) + 0.658 * s(2 * D) - 0.186 * s(Ms) - 0.059 * s(2 * M - 2 * D) - 0.057 * s(M - 2 * D + Ms) + 0.053 * s(M + 2 * D) + 0.046 * s(2 * D - Ms) + 0.041 * s(M - Ms) - 0.035 * s(D) - 0.031 * s(M + Ms) - 0.015 * s(2 * F - 2 * D) + 0.011 * s(M - 4 * D);
+    lat += -0.173 * s(F - 2 * D) - 0.055 * s(M - F - 2 * D) - 0.046 * s(M + F - 2 * D) + 0.033 * s(F + 2 * D) + 0.017 * s(2 * M + F);
+    r += -0.58 * c(M - 2 * D) - 0.46 * c(2 * D);
+    return equatorial(rev(lon), lat, r, d);
+  }
+  function topocentrica(p, lat, lstHoras2) {
+    const gclat = (lat - 0.1924 * Math.sin(2 * lat * R)) * R;
+    const rho = 0.99833 + 167e-5 * Math.cos(2 * lat * R);
+    const th = lstHoras2 * 15 * R;
+    const ox = rho * Math.cos(gclat) * Math.cos(th), oy = rho * Math.cos(gclat) * Math.sin(th), oz = rho * Math.sin(gclat);
+    const ra = p.ra * 15 * R, dec = p.dec * R;
+    const x = p.dist * Math.cos(dec) * Math.cos(ra) - ox, y = p.dist * Math.cos(dec) * Math.sin(ra) - oy, z = p.dist * Math.sin(dec) - oz;
+    return { ra: rev(Math.atan2(y, x) / R) / 15, dec: Math.atan2(z, Math.hypot(x, y)) / R };
+  }
+  function fase(t = /* @__PURE__ */ new Date()) {
+    const L = lua(t), S = sol(t);
+    const cosE = Math.cos(L.lat * R) * Math.cos((L.lon - S.lon) * R);
+    return { iluminada: (1 - cosE) / 2, crescente: Math.sin((L.lon - S.lon) * R) > 0 };
+  }
+
   // src/tela/main.ts
   var $ = (id) => document.getElementById(id);
-  var ALVOS = [["Plêiades", 3.7833, 24.117], ["M42", 5.588, -5.39], ["M41", 6.767, -20.75], ["M33", 1.564, 30.66], ["Sirius", 6.7525, -16.716], ["Canopus", 6.399, -52.696], ["Rigel", 5.242, -8.202], ["Achernar", 1.6286, -57.237], ["Carina", 10.752, -59.87], ["47 Tucanae", 0.401, -72.08], ["Ômega Centauri", 13.4465, -47.48]];
+  var ALVOS = [["Plêiades", 3.7833, 24.117], ["M42", 5.588, -5.39], ["M41", 6.767, -20.75], ["M33", 1.564, 30.66], ["Sirius", 6.7525, -16.716], ["Canopus", 6.399, -52.696], ["Rigel", 5.242, -8.202], ["Achernar", 1.6286, -57.237], ["Carina", 10.752, -59.87], ["47 Tucanae", 0.401, -72.08], ["Ômega Centauri", 13.4465, -47.48], ["Lua", 0, 0, "lua"], ["Sol", 0, 0, "sol"]];
   var cancelado = false;
   var camera = false;
   var wifi = false;
@@ -251,11 +321,19 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   var alvo = null;
   var sim = { ra: 0, dec: 0, alvo: null, casa: true, alt: 23.5, az: 180, est: "Parado", track: false, park: false, move: null, foco: 0, fm: 0 };
   var modalAtual = null;
-  function confirmar(texto, rotulo = "Confirmar") {
+  function confirmar(texto, rotulo = "Confirmar", exigir = "") {
     modalAtual?.(false);
     return new Promise((res) => {
+      const check = $("modal-check"), ok = $("modal-ok");
       $("modal-texto").textContent = texto;
-      $("modal-ok").textContent = rotulo;
+      ok.textContent = rotulo;
+      $("modal-exige").hidden = !exigir;
+      $("modal-exige-texto").textContent = exigir;
+      check.checked = false;
+      ok.disabled = !!exigir;
+      check.onchange = () => {
+        ok.disabled = !check.checked;
+      };
       $("modal").hidden = false;
       modalAtual = (v) => {
         $("modal").hidden = true;
@@ -274,6 +352,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     if (e.key === "Escape") modalAtual?.(false);
   });
   var placa = { nome: "" };
+  var taxa = null;
   var aviso = (t) => $("aviso").textContent = t;
   var ligado = () => port || wifi || simulando;
   async function servidor(rota, corpo) {
@@ -416,10 +495,10 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     }
     if (k === "MS") {
       if (sim.park) return "4";
-      const R = Math.PI / 180, f = -23.5 * R, d = sim.dec * R, H = (4 - sim.ra) * 15 * R;
+      const R2 = Math.PI / 180, f = -23.5 * R2, d = sim.dec * R2, H = (4 - sim.ra) * 15 * R2;
       const h = Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H));
       const z = Math.atan2(-Math.cos(d) * Math.sin(H), Math.sin(d) * Math.cos(f) - Math.cos(d) * Math.cos(H) * Math.sin(f));
-      sim.alvo = [h / R, (z / R + 360) % 360];
+      sim.alvo = [h / R2, (z / R2 + 360) % 360];
       sim.casa = false;
       sim.est = "Indo ao alvo";
       sim.track = true;
@@ -456,6 +535,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     temFoco = await cmd(":Fa#", "1") === "1";
     document.querySelectorAll("[data-foco]").forEach((b) => b.disabled = !temFoco);
     placa.nome = nome;
+    taxa = null;
     $("modo").textContent = (simulando ? "Simulação: " : "Conectado: ") + nome;
     $("conexao").removeAttribute("open");
     atualizarPlaca();
@@ -594,6 +674,41 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     let s = Math.round(Math.abs(v) * 3600);
     return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(d2).join(":");
   }
+  var agora = () => {
+    const h = window.__agora;
+    return h ? new Date(h) : /* @__PURE__ */ new Date();
+  };
+  async function lstHoras() {
+    return (await cmd(":GS#")).split(":").reduce((a, v, i) => a + Number(v) / 60 ** i, 0);
+  }
+  async function coordsData(a) {
+    if (a[3] === "sol") {
+      const p = sol(agora());
+      return [p.ra, p.dec];
+    }
+    if (a[3] === "lua") {
+      const t = topocentrica(lua(agora()), cena.lat, await lstHoras());
+      return [t.ra, t.dec];
+    }
+    return hoje(a[1], a[2]);
+  }
+  function aJ2000(ra, dec) {
+    const [r2, d2h] = hoje(ra, dec);
+    let dr = r2 - ra;
+    if (dr > 12) dr -= 24;
+    if (dr < -12) dr += 24;
+    return [(ra - dr + 24) % 24, dec - (d2h - dec)];
+  }
+  async function j2000(a) {
+    return a[3] ? aJ2000(...await coordsData(a)) : [a[1], a[2]];
+  }
+  var TAXAS = { sideral: ":TQ#", lunar: ":TL#", solar: ":TS#" };
+  async function ajustarTaxa(a) {
+    const q = a[3] === "lua" ? "lunar" : a[3] === "sol" ? "solar" : "sideral";
+    if (taxa === q) return;
+    await cmd(TAXAS[q], "");
+    taxa = q;
+  }
   async function altura(ra, dec) {
     const lst = (await cmd(":GS#")).split(":").reduce((a, v, i) => a + Number(v) / 60 ** i, 0);
     const t = (await cmd(":Gt#")).match(/([+-]?)(\d+)\D(\d+)/);
@@ -602,23 +717,31 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   }
   ALVOS.forEach((a) => {
     const b = document.createElement("button");
-    b.textContent = a[0];
+    b.textContent = a[3] === "sol" ? "☀ Sol" : a[0];
+    if (a[3] === "sol") b.classList.add("sol");
     b.onclick = tenta(async () => {
       if ($("auto").disabled) return aviso("Espere a sequência terminar ou aperte Parar.");
       alvo = a;
       [...$("alvos").children].forEach((x) => x.classList.toggle("on", x === b));
       $("alvonome").textContent = a[0];
+      $("avisosol").hidden = a[3] !== "sol";
       if (!ligado()) {
         $("alvoinfo").textContent = "Conecte para ver a altura";
         return;
       }
-      const h = await altura(...hoje(a[1], a[2]));
-      $("alvoinfo").textContent = Math.round(h) + "° de altura" + (h < 10 ? " (baixo demais agora)" : "");
+      const h = await altura(...await coordsData(a));
+      let info = Math.round(h) + "° de altura" + (h < 10 ? " (baixo demais agora)" : "");
+      if (a[3] === "lua") {
+        const f = fase(agora());
+        info = Math.round(f.iluminada * 100) + "% iluminada, " + (f.crescente ? "crescente" : "minguante") + " · " + info;
+      }
+      if (a[3] === "sol") info += " · use filtro solar";
+      $("alvoinfo").textContent = info;
     });
     $("alvos").appendChild(b);
   });
   async function definirAlvo() {
-    const [ra, dec] = hoje(alvo[1], alvo[2]);
+    const [ra, dec] = await coordsData(alvo);
     const ok1 = await cmd(":Sr" + sexa(ra) + "#", "1");
     const g = sexa(dec).split(":");
     const ok2 = await cmd(":Sd" + (dec < 0 ? "-" : "+") + g[0] + "*" + g[1] + ":" + g[2] + "#", "1");
@@ -627,13 +750,20 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   var ERROS = ["", "abaixo do horizonte", "alto demais", "placa em espera", "montagem estacionada", "já há um movimento", "fora dos limites", "falha de hardware", "já em movimento", "erro não especificado"];
   $("ir").onclick = tenta(async () => {
     if (!alvo) return aviso("Escolha um alvo.");
-    if (!await confirmar("Apontar para " + alvo[0] + "? Confira se o caminho está livre.", "Apontar")) return;
+    const a = alvo, sol2 = a[3] === "sol";
+    if (a[3] && await altura(...await coordsData(a)) < 0) return aviso((sol2 ? "O Sol" : "A Lua") + " está abaixo do horizonte agora.");
+    const texto = sol2 ? "Apontar para o SOL? A luz do Sol sem filtro causa cegueira e queima a câmera. Só continue com filtro solar certificado no telescópio, na luneta guia e no buscador." : "Apontar para " + a[0] + "? Confira se o caminho está livre.";
+    const exige = sol2 ? "Confirmo que o telescópio, a luneta guia e o buscador têm filtro solar certificado, bem fixo, e que estou ao lado do telescópio." : "";
+    if (!await confirmar(texto, sol2 ? "Apontar ao Sol" : "Apontar", exige)) return;
+    alvo = a;
     await definirAlvo();
     const r = await cmd(":MS#", "1");
-    aviso(r === "0" ? "Indo para " + alvo[0] + "." : "Não foi: " + (ERROS[+r] || r) + ".");
+    if (r === "0") await ajustarTaxa(a);
+    aviso(r === "0" ? "Indo para " + a[0] + "." : "Não foi: " + (ERROS[+r] || r) + ".");
   });
   $("sync").onclick = tenta(async () => {
     if (!alvo) return aviso("Escolha na lista o objeto que está centralizado.");
+    if (alvo[3]) return aviso("Para sincronizar, use uma estrela ou objeto fixo da lista (não a Lua nem o Sol).");
     if (!await confirmar(alvo[0] + " está no centro da imagem? O Sync corrige a posição da montagem.", "Sincronizar")) return;
     await definirAlvo();
     await cmd(":CS#", "");
@@ -684,6 +814,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     conferirCancelado();
     const r = await cmd(":MS#", "1");
     if (r !== "0") throw new Error("Não foi: " + (ERROS[+r] || r) + ".");
+    await ajustarTaxa(alvo);
     const fim = Date.now() + 24e4;
     do {
       await espera(1e3);
@@ -699,7 +830,8 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   async function fotoResolvida(volta) {
     if (simulando) {
       await espera(1500);
-      return volta === 1 ? { ra: alvo[1] + 0.04, dec: alvo[2] - 0.3 } : { ra: alvo[1], dec: alvo[2] };
+      const [ra0, dec0] = await j2000(alvo);
+      return volta === 1 ? { ra: ra0 + 0.04, dec: dec0 - 0.3 } : { ra: ra0, dec: dec0 };
     }
     return servidor("/camera/foto", JSON.stringify({ segundos: $("expo").value, focal: focalMm() || "" }));
   }
@@ -710,6 +842,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   $("auto").onclick = tenta(async () => {
     if (!ligado()) return aviso("Conecte a placa ou use a simulação.");
     if (!alvo) return aviso("Escolha um alvo na aba Controle.");
+    if (alvo[3] === "sol") return passo("Por segurança, o OnStepBR não fotografa nem centraliza o Sol automaticamente.");
     if (!simulando && !camera) return aviso("Conecte a câmera.");
     if (!await confirmar("Apontar para " + alvo[0] + " e corrigir sozinho? Confira se o caminho está livre.", "Iniciar")) return;
     cancelado = false;
@@ -723,7 +856,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         passo("Fotografando e resolvendo...");
         const s = await fotoResolvida(volta);
         conferirCancelado();
-        const erro = distancia(s.ra, s.dec, destino[1], destino[2]);
+        const erro = distancia(s.ra, s.dec, ...await j2000(destino));
         if (erro < tol) {
           passo(destino[0] + " centralizado (erro de " + (erro * 60).toFixed(1) + "′)." + (simulando ? " Foto simulada." : ""));
           return;
@@ -832,7 +965,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   }
   function tubo(c, T, lado, s) {
     const u = uni(vet(T, lado)), w = vet(T, u), em = (d, x = 0, y = 0) => soma(c, vz(T, d), vz(u, x), vz(w, y));
-    const R = 0.28, cs = Math.cos, sn = Math.sin;
+    const R2 = 0.28, cs = Math.cos, sn = Math.sin;
     cilindro(em(-0.5), em(0.02), 0.265, PRETO, { n: 36, b: 0.35 });
     cilindro(em(-0.54), em(-0.5), 0.285, GRAFITE, { n: 36 });
     cilindro(em(0.02), em(0.07), 0.29, GRAFITE, { n: 36 });
@@ -842,18 +975,18 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     cilindro(em(-0.8), em(-0.67), 0.085, VERM, { n: 24, b: 0.7 });
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4, b = a + Math.PI / 4;
-      cilindro(em(0.07, R * cs(a), R * sn(a)), em(0.78, R * cs(b), R * sn(b)), 0.011, GRAFITE, { n: 6, b: 0.5, tampa: false });
-      cilindro(em(0.07, R * cs(b), R * sn(b)), em(0.78, R * cs(a), R * sn(a)), 0.011, GRAFITE, { n: 6, b: 0.5, tampa: false });
+      cilindro(em(0.07, R2 * cs(a), R2 * sn(a)), em(0.78, R2 * cs(b), R2 * sn(b)), 0.011, GRAFITE, { n: 6, b: 0.5, tampa: false });
+      cilindro(em(0.07, R2 * cs(b), R2 * sn(b)), em(0.78, R2 * cs(a), R2 * sn(a)), 0.011, GRAFITE, { n: 6, b: 0.5, tampa: false });
     }
     for (let i = 0; i < 24; i++) {
       const a = i * Math.PI / 12, b = a + Math.PI / 12;
-      cilindro(em(0.78, R * cs(a), R * sn(a)), em(0.78, R * cs(b), R * sn(b)), 0.017, PRETO, { n: 6, tampa: false });
+      cilindro(em(0.78, R2 * cs(a), R2 * sn(a)), em(0.78, R2 * cs(b), R2 * sn(b)), 0.017, PRETO, { n: 6, tampa: false });
     }
     cilindro(em(0.66), em(0.8), 0.1, PRETO, { n: 28 });
     cilindro(em(0.8), em(0.815), 0.1, GRAFITE, { n: 28 });
     [90, 210, 330].forEach((g) => {
       const a = g * G;
-      cilindro(em(0.78, R * cs(a), R * sn(a)), em(0.73, 0.1 * cs(a), 0.1 * sn(a)), 7e-3, GRAFITE, { n: 4, tampa: false });
+      cilindro(em(0.78, R2 * cs(a), R2 * sn(a)), em(0.73, 0.1 * cs(a), 0.1 * sn(a)), 7e-3, GRAFITE, { n: 4, tampa: false });
     });
     const fy = -s * 0.37;
     cilindro(em(-0.4, 0, fy), em(0.03, 0, fy), 0.05, PRETO, { n: 20, b: 0.6 });

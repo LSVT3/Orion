@@ -1,5 +1,6 @@
 // Testa o OnStepBR.exe (lançador sem janela preta). O navegador é suprimido; nada toca equipamento.
 import { spawn, execFileSync } from "node:child_process";
+import http from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -8,7 +9,14 @@ const checks = {};
 const ok = (nome, cond, extra = "") => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome + (cond ? "" : "  " + extra)); };
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const ps = comando => execFileSync("powershell", ["-NoProfile", "-Command", comando], { encoding: "utf8" }).trim();
-const get = () => fetch(`http://127.0.0.1:${PORTA}/`).then(r => r.text()).catch(() => null);
+/* uma conexão nova a cada chamada (sem reaproveitar), para não pegar conexão que o servidor derrubou ao encerrar */
+const chamar = (metodo, caminho) => new Promise(resolve => {
+  const r = http.request({ host: "127.0.0.1", port: PORTA, path: caminho, method: metodo, agent: false, headers: { "X-Tela": "1", "Content-Length": metodo === "POST" ? 2 : 0 } }, res => {
+    const partes = []; res.on("data", d => partes.push(d)); res.on("end", () => resolve({ status: res.statusCode, texto: Buffer.concat(partes).toString() }));
+  });
+  r.on("error", () => resolve(null)); if (metodo === "POST") r.write("{}"); r.end();
+});
+const get = async () => (await chamar("GET", "/"))?.texto ?? null;
 const rodar = (env = {}) => {
   const t0 = Date.now();
   const p = spawn(EXE, [], { env: { ...process.env, TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1", ...env }, stdio: "ignore" });
@@ -39,8 +47,8 @@ try {
   ok("registro em logs/servidor.log", /iniciado na porta 8797/.test(log) && /ja estava rodando/.test(log), log.slice(-200));
 
   // 3) Fechar encerra tudo
-  const sair = await fetch(`http://127.0.0.1:${PORTA}/sair`, { method: "POST", headers: { "X-Tela": "1" }, body: "{}" });
-  ok("/sair responde 200", sair.status === 200);
+  const sair = await chamar("POST", "/sair");
+  ok("/sair responde 200", sair?.status === 200, JSON.stringify(sair));
   let caiu = false; for (let i = 0; i < 20 && !caiu; i++) { await espera(250); caiu = (await get()) === null; }
   ok("o servidor encerra", caiu);
 
@@ -51,7 +59,7 @@ try {
   ok("sem Node.js aparece o aviso 'OnStepBR' e o lançador espera", sem.p.exitCode === null && titulo === "OnStepBR", `exit=${sem.p.exitCode} titulo=${titulo}`);
   sem.p.kill();
 } finally {
-  await fetch(`http://127.0.0.1:${PORTA}/sair`, { method: "POST", headers: { "X-Tela": "1" }, body: "{}" }).catch(() => {});
+  await chamar("POST", "/sair");
 }
 const falhas = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
 console.log(falhas.length ? "\nFALHAS: " + falhas.join(" | ") : "\nTudo certo (" + Object.keys(checks).length + " verificações).");

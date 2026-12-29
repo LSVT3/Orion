@@ -111,7 +111,7 @@ try {
   pag.on("dialog", d => d.dismiss());
   await pag.evaluateOnNewDocument(() => {   // confirma a janela da própria tela (flag __auto liga/desliga)
     window.__auto = true; window.__dialogos = [];
-    setInterval(() => { const m = document.getElementById("modal"); if (window.__auto && m && !m.hidden) { window.__dialogos.push(document.getElementById("modal-texto").textContent); document.getElementById("modal-ok").click(); } }, 50);
+    setInterval(() => { const m = document.getElementById("modal"); if (window.__auto && m && !m.hidden) { const c = document.getElementById("modal-check"); if (!document.getElementById("modal-exige").hidden && !c.checked) c.click(); window.__dialogos.push(document.getElementById("modal-texto").textContent); document.getElementById("modal-ok").click(); } }, 50);
   });
   const txt = id => pag.$eval("#" + id, e => e.textContent);
   await pag.goto(`http://127.0.0.1:${PORTA}/`);
@@ -157,6 +157,34 @@ try {
   ok("câmera conectada: pixel, tipo e binning", (await txt("c-pixel")) === "3,76 µm" && (await txt("c-tipo")) === "Colorida" && (await txt("c-bin")) === "4×", [await txt("c-pixel"), await txt("c-tipo"), await txt("c-bin")].join(" | "));
   ok("escala calculada com 1000 mm (206,265 x 3,76 / 1000)", (await txt("g-escala1")) === "0,78 ″/px" && (await txt("g-escala2")) === "1,55 ″/px", (await txt("g-escala1")) + " | " + (await txt("g-escala2")));
   ok("razão focal f/5,0 (1000/200)", (await txt("t-fnum")) === "f/5,0", await txt("t-fnum"));
+  // Lua e Sol com a placa falsa: o que chega à placa, e em que ordem
+  await pag.evaluate(() => { window.__agora = "2026-06-10T15:00:00Z"; });
+  await pag.click("[data-aba=controle]");
+  const chip = nome => pag.evaluateHandle(n => [...document.querySelectorAll("#alvos button")].find(b => b.textContent === n), nome);
+  const desde = n => placa.recebidos.slice(n).map(x => x.cmd);
+  let i0 = placa.recebidos.length;
+  await (await chip("Lua")).click(); await espera(500);
+  await pag.click("#ir"); await espera(1200);
+  let c = desde(i0);
+  ok("Lua: placa recebe :Sr, :Sd, :MS# e depois :TL# (taxa lunar)", c.some(x => x.startsWith(":Sr")) && c.some(x => x.startsWith(":Sd")) && c.indexOf(":MS#") > 0 && c.indexOf(":TL#") > c.indexOf(":MS#"), c.join(" "));
+  const sr = c.find(x => x.startsWith(":Sr")), sd = c.find(x => x.startsWith(":Sd"));
+  ok("Lua: coordenadas enviadas no formato LX200", /^:Sr\d\d:\d\d:\d\d#$/.test(sr) && /^:Sd[+-]\d\d\*\d\d:\d\d#$/.test(sd), sr + " " + sd);
+  await pag.evaluate(() => { window.__auto = false; });
+  i0 = placa.recebidos.length;
+  await (await chip("☀ Sol")).click(); await espera(500);
+  await pag.click("#ir"); await espera(600);
+  ok("Sol: nada vai para a placa antes da confirmação", !desde(i0).some(x => /^:(S[rd]|MS)/.test(x)), desde(i0).join(" "));
+  await pag.click("#modal-check"); await pag.click("#modal-ok"); await espera(1200);
+  c = desde(i0);
+  ok("Sol: depois de confirmar, placa recebe :MS# e :TS# (taxa solar)", c.indexOf(":MS#") > 0 && c.indexOf(":TS#") > c.indexOf(":MS#"), c.join(" "));
+  i0 = placa.recebidos.length;
+  await pag.evaluate(() => { window.__auto = true; });
+  await (await chip("M42")).click(); await pag.click("#ir"); await espera(1200);
+  c = desde(i0);
+  ok("depois do Sol, alvo fixo volta à taxa sideral (:TQ#)", c.indexOf(":MS#") > 0 && c.indexOf(":TQ#") > c.indexOf(":MS#"), c.join(" "));
+  i0 = placa.recebidos.length;
+  await (await chip("M41")).click(); await pag.click("#ir"); await espera(1000);
+  ok("alvo fixo seguido de outro fixo não repete :TQ#", !desde(i0).includes(":TQ#"), desde(i0).join(" "));
   ok("sem erros na tela", erros.length === 0, erros.join("|"));
 
   // --- /sair: encerra o servidor mandando parar antes ---

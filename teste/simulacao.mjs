@@ -20,6 +20,7 @@ try {
   await pag.setViewport({ width: 1200, height: 1000 });
   pag.on("pageerror", e => erros.push("pageerror: " + e.message));
   pag.on("console", m => { if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) erros.push("console: " + m.text() + " " + m.location().url); });
+  await pag.evaluateOnNewDocument(() => { window.__agora = "2026-06-10T15:00:00Z"; }); // Sol e Lua acima do horizonte na simulação
   const nativos = [];
   pag.on("dialog", d => { nativos.push(d.message()); d.dismiss(); });
   await pag.evaluateOnNewDocument(() => {   // confirma a janela da própria tela (flag __auto liga/desliga)
@@ -105,7 +106,7 @@ try {
   // alvo, Ir agora, Parar no meio
   const botoes = await pag.$$("#alvos button");
   const nomes = await Promise.all(botoes.map(b => b.evaluate(e => e.textContent)));
-  ok("11 alvos na lista", nomes.length === 11);
+  ok("13 alvos na lista (11 fixos, Lua e Sol)", nomes.length === 13 && nomes.includes("Lua") && nomes.includes("☀ Sol"), nomes.join(","));
   const i42 = nomes.indexOf("M42");
   await botoes[i42].click(); await espera(600);
   ok("alvo mostra nome", (await txt("alvonome")) === "M42");
@@ -171,6 +172,45 @@ try {
   const depois = await pag.screenshot({ clip: cv });
   ok("arrastar gira a vista 3D", Buffer.compare(antes, depois) !== 0);
   await pag.screenshot({ path: (saida || "teste/ultima").replace(/\.json$/, "") + ".png" });
+
+  // Lua e Sol (data fixa: 2026-06-10, Sol a 40° e Lua a 34° na simulação)
+  await pag.click("[data-aba=controle]");
+  const chip = nome => pag.evaluateHandle(n => [...document.querySelectorAll("#alvos button")].find(b => b.textContent === n), nome);
+  await (await chip("Lua")).click(); await espera(500);
+  ok("Lua: mostra fase e altura", /^\d+% iluminada, (crescente|minguante) · \d+° de altura$/.test(await txt("alvoinfo")), await txt("alvoinfo"));
+  ok("Lua: sem aviso do Sol", await pag.$eval("#avisosol", e => e.getBoundingClientRect().height === 0));
+  await pag.click("#ir"); await espera(1500);
+  ok("Lua: Ir agora manda o telescópio (sem exigir caixa de filtro)", (await txt("estado")) === "Indo ao alvo" || (await txt("estado")) === "Rastreando", await txt("estado"));
+  await pag.click("#parar"); await espera(500);
+  await pag.click("#sync"); await espera(500);
+  ok("Lua: Sync é recusado", /não a Lua nem o Sol/.test(await txt("aviso")), await txt("aviso"));
+
+  await pag.evaluate(() => { window.__auto = false; });
+  await (await chip("☀ Sol")).click(); await espera(500);
+  ok("Sol: aviso de filtro solar fica visível", await pag.$eval("#avisosol", e => e.getBoundingClientRect().height > 0) && /filtro solar/.test(await txt("avisosol")));
+  ok("Sol: altura mostrada com lembrete do filtro", /° de altura · use filtro solar$/.test(await txt("alvoinfo")), await txt("alvoinfo"));
+  await pag.click("#ir"); await espera(400);
+  ok("Sol: Ir agora abre a janela de segurança", (await modalVisivel()) && /SOL/.test(await txt("modal-texto")));
+  ok("Sol: pede a caixa de confirmação do filtro", await pag.$eval("#modal-exige", e => e.getBoundingClientRect().height > 0) && /filtro solar certificado/.test(await txt("modal-exige-texto")));
+  ok("Sol: botão começa desabilitado", await pag.$eval("#modal-ok", e => e.disabled));
+  await pag.click("#modal-ok", { delay: 20 }).catch(() => {}); await espera(200);
+  ok("Sol: clicar no botão desabilitado não confirma", await modalVisivel());
+  await pag.click("#modal-check"); await espera(100);
+  ok("Sol: marcar a caixa habilita o botão", await pag.$eval("#modal-ok", e => !e.disabled));
+  await pag.click("#modal-check"); await espera(100);
+  ok("Sol: desmarcar desabilita de novo", await pag.$eval("#modal-ok", e => e.disabled));
+  await pag.click("#modal-cancelar"); await espera(400);
+  ok("Sol: cancelar não move o telescópio", !(await modalVisivel()) && !/Indo para/.test(await txt("aviso")), await txt("aviso"));
+  await pag.click("#ir"); await espera(300); await pag.click("#parar"); await espera(300);
+  ok("Sol: Parar fecha a janela de segurança", !(await modalVisivel()));
+  await pag.click("[data-aba=camera]"); await pag.click("#auto"); await espera(400);
+  ok("Sol: não fotografa nem centraliza automaticamente", /não fotografa nem centraliza o Sol/.test(await txt("passos")) && !(await modalVisivel()), await txt("passos"));
+  await pag.click("[data-aba=controle]");
+  await pag.evaluate(() => { window.__agora = "2026-12-29T15:00:00Z"; });
+  await (await chip("☀ Sol")).click(); await pag.click("#ir"); await espera(500);
+  ok("Sol abaixo do horizonte: recusa antes de pedir confirmação", /O Sol está abaixo do horizonte/.test(await txt("aviso")) && !(await modalVisivel()), await txt("aviso"));
+  await pag.evaluate(() => { window.__agora = "2026-06-10T15:00:00Z"; window.__auto = true; });
+  await (await chip("M42")).click(); await espera(300);
 
   // botão de fechar o programa (cancelar não fecha nada)
   await pag.evaluate(() => { window.__auto = false; });
