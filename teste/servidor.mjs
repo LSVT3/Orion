@@ -144,6 +144,19 @@ try {
   await pag.click("#ir"); await espera(800);
   const ir = placa.recebidos.slice(ini3).map(x => x.cmd);
   ok("Ir agora manda coordenadas e :MS#", ir.some(c => c.startsWith(":Sr")) && ir.some(c => c.startsWith(":Sd")) && ir.includes(":MS#"), ir.join(" "));
+  // aba Telescópio: placa por Wi-Fi + câmera falsa pela interface
+  await pag.click("[data-aba=telescopio]");
+  ok("aba Telescópio mostra dados da placa (Wi-Fi)", (await txt("p-fw")) === "On-Step" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
+  await pag.$eval("#tfocal", e => { e.value = "1000"; e.dispatchEvent(new Event("input")); });
+  await pag.$eval("#tabertura", e => { e.value = "200"; e.dispatchEvent(new Event("input")); });
+  await pag.click("[data-aba=camera]"); await pag.click("#camconectar");
+  await pag.waitForFunction(() => document.getElementById("camnome").textContent.startsWith("Conectada"), { timeout: 15000 });
+  await pag.click("[data-aba=telescopio]");
+  ok("câmera conectada: modelo", (await txt("c-nome")) === "Camera falsa (teste)", await txt("c-nome"));
+  ok("câmera conectada: resolução lida sozinha", (await txt("c-res")).startsWith("64 × 48 px"), await txt("c-res"));
+  ok("câmera conectada: pixel, tipo e binning", (await txt("c-pixel")) === "3,76 µm" && (await txt("c-tipo")) === "Colorida" && (await txt("c-bin")) === "4×", [await txt("c-pixel"), await txt("c-tipo"), await txt("c-bin")].join(" | "));
+  ok("escala calculada com 1000 mm (206,265 x 3,76 / 1000)", (await txt("g-escala1")) === "0,78 ″/px" && (await txt("g-escala2")) === "1,55 ″/px", (await txt("g-escala1")) + " | " + (await txt("g-escala2")));
+  ok("razão focal f/5,0 (1000/200)", (await txt("t-fnum")) === "f/5,0", await txt("t-fnum"));
   ok("sem erros na tela", erros.length === 0, erros.join("|"));
 } finally {
   await navegador?.close(); srv.kill(); placa.fechar();

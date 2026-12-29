@@ -58,6 +58,11 @@ h1,h2{margin:0}
 input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px 0}
 .link{background:none;padding:6px 0;color:var(--soft);text-decoration:underline;font-weight:500;font-size:14px}
 .cam-dir{display:grid;gap:14px}
+.campos{display:grid;gap:12px;margin-top:6px}
+.campos label{display:grid;gap:5px;font-size:14px;color:var(--soft)}
+.campos input,.campos select{width:100%;color:var(--ink)}
+.dados{display:grid;grid-template-columns:1fr auto;gap:8px 14px;margin-top:10px;font-size:15px}
+.dados span{color:var(--soft)}.dados b{text-align:right;font-weight:600}
 .cam-dir .linha{margin:8px 0}
 
 /* botões de baixo: Parar sempre visível */
@@ -92,7 +97,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 </head>
 <body>
 <header class="topo">
-  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button></nav>
+  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button></nav>
   <div class="direita">
     <details class="conexao" id="conexao" open>
       <summary>Conexão</summary>
@@ -154,8 +159,8 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <h2>Câmera (USB)</h2>
         <button id="camconectar">Conectar câmera</button>
         <p id="camnome">Nenhuma câmera conectada.</p>
-        <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px">
-          Distância focal (mm) <input id="focal" type="number" placeholder="opcional" style="width:110px"></div>
+        <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px"></div>
+        <p style="margin:10px 0 0"><small>Distância focal: <b id="focalcam">—</b> (defina na aba Telescópio)</small></p>
       </section>
       <section class="card">
         <h2>Plate solve automático</h2>
@@ -165,6 +170,47 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <div class="linha">Tolerância (′) <input id="tol" type="number" value="3" min="0.5" max="30" step="0.5" style="width:80px">
           Tentativas <input id="tent" type="number" value="4" min="1" max="8" step="1" style="width:70px"></div>
         <p id="passos"></p>
+      </section>
+    </div>
+    <div id="painel-telescopio" class="cam-dir">
+      <section class="card">
+        <h2>Telescópio</h2>
+        <div class="campos">
+          <label>Nome<input id="tnome" type="text" placeholder="ex.: Ritchey-Chrétien 8 polegadas"></label>
+          <label>Abertura (mm)<input id="tabertura" type="number" min="0" step="1"></label>
+          <label>Distância focal (mm)<input id="tfocal" type="number" min="0" step="1"></label>
+          <label>Tipo de montagem<select id="tmontagem"><option value="">Não informado</option><option value="equatorial">Equatorial alemã</option><option value="altaz">Altazimutal</option></select></label>
+        </div>
+        <div class="dados"><span>Razão focal</span><b id="t-fnum">—</b></div>
+      </section>
+      <section class="card">
+        <h2>Câmera</h2>
+        <small id="c-aviso">Conecte a câmera na aba Câmera: os dados são lidos sozinhos.</small>
+        <div class="dados">
+          <span>Modelo</span><b id="c-nome">—</b>
+          <span>Resolução</span><b id="c-res">—</b>
+          <span>Tamanho do pixel</span><b id="c-pixel">—</b>
+          <span>Tamanho do sensor</span><b id="c-sensor">—</b>
+          <span>Tipo</span><b id="c-tipo">—</b>
+          <span>Binning máximo</span><b id="c-bin">—</b>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Com este conjunto</h2>
+        <small id="g-aviso">Preencha a distância focal e conecte a câmera.</small>
+        <div class="dados">
+          <span>Escala (sem binning)</span><b id="g-escala1">—</b>
+          <span>Escala (binning 2, plate solve)</span><b id="g-escala2">—</b>
+          <span>Campo de visão</span><b id="g-campo">—</b>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Lido da placa</h2>
+        <div class="dados">
+          <span>Firmware</span><b id="p-fw">—</b>
+          <span>Latitude</span><b id="p-lat">—</b>
+          <span>Montagem detectada</span><b id="p-montagem">—</b>
+        </div>
       </section>
     </div>
   </div>
@@ -226,6 +272,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") modalAtual?.(false);
   });
+  var placa = { nome: "" };
   var aviso = (t) => $("aviso").textContent = t;
   var ligado = () => port || wifi || simulando;
   async function servidor(rota, corpo) {
@@ -407,8 +454,10 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     cena.lat = angulo(await cmd(":Gt#"));
     temFoco = await cmd(":Fa#", "1") === "1";
     document.querySelectorAll("[data-foco]").forEach((b) => b.disabled = !temFoco);
+    placa.nome = nome;
     $("modo").textContent = (simulando ? "Simulação: " : "Conectado: ") + nome;
     $("conexao").removeAttribute("open");
+    atualizarPlaca();
     aviso(simulando ? "Nada é enviado ao telescópio." : "Conectado. Teste as setas em 1× primeiro.");
   }
   $("usb").onclick = async () => {
@@ -461,6 +510,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       cena.altaz = u.includes("A");
       cena.casa = u.includes("H");
       rastreando = !u.includes("n");
+      atualizarPlaca();
       $("estado").textContent = u.includes("h") ? "Indo ao home" : u.includes("I") ? "Estacionando" : !u.includes("N") ? "Indo ao alvo" : u.includes("P") ? "Estacionado" : rastreando ? "Rastreando" : "Parado";
       $("track").classList.toggle("on", rastreando);
       if (temFoco) $("foco").textContent = await cmd(":FG#") + " µm";
@@ -599,8 +649,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     aviso(r.every((x) => x === "1") ? "Data e hora enviadas. O local (latitude e longitude) não é alterado." : "A placa recusou a data ou a hora.");
   });
   function aba(nome) {
-    $("painel-controle").style.display = nome === "camera" ? "none" : "";
-    $("painel-camera").style.display = nome === "camera" ? "" : "none";
+    ["controle", "camera", "telescopio"].forEach((n) => $("painel-" + n).style.display = n === nome ? "" : "none");
     document.querySelectorAll("[data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === nome));
   }
   document.querySelectorAll("[data-aba]").forEach((b) => b.onclick = () => aba(b.dataset.aba));
@@ -611,6 +660,9 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       const r = await servidor("/camera/conectar", "{}");
       camera = true;
       $("camnome").textContent = "Conectada: " + r.nome;
+      camNome = r.nome;
+      camInfo = r.info || {};
+      atualizarTelescopio();
     } catch (e) {
       $("camnome").textContent = e.message;
     }
@@ -648,7 +700,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       await espera(1500);
       return volta === 1 ? { ra: alvo[1] + 0.04, dec: alvo[2] - 0.3 } : { ra: alvo[1], dec: alvo[2] };
     }
-    return servidor("/camera/foto", JSON.stringify({ segundos: $("expo").value, focal: $("focal").value }));
+    return servidor("/camera/foto", JSON.stringify({ segundos: $("expo").value, focal: focalMm() || "" }));
   }
   var tolerancia = () => Math.max(0.5, +$("tol").value || 3) / 60;
   var tentativas = () => Math.min(8, Math.max(1, Math.round(+$("tent").value || 4)));
@@ -897,6 +949,69 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     arr = [e.clientX, e.clientY];
   });
   ["pointerup", "pointercancel"].forEach((n) => tela.addEventListener(n, () => arr = null));
+  var camInfo = null;
+  var camNome = "";
+  var CHAVE = "meu-telescopio:equipamento";
+  var TIPOS_SENSOR = ["Monocromática", "Colorida", "Colorida (RGGB)", "Colorida (CMYG)", "Colorida (CMYG2)", "Colorida (LRGB)"];
+  var campoT = (id) => $(id);
+  function focalMm() {
+    return +campoT("tfocal").value || 0;
+  }
+  function montagemEscolhida() {
+    if (!ligado()) cena.altaz = $("tmontagem").value === "altaz";
+  }
+  function salvarTelescopio() {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify({ nome: campoT("tnome").value, abertura: campoT("tabertura").value, focal: campoT("tfocal").value, montagem: $("tmontagem").value }));
+    } catch (e) {
+    }
+  }
+  function carregarTelescopio() {
+    try {
+      const j = JSON.parse(localStorage.getItem(CHAVE) || "{}");
+      campoT("tnome").value = j.nome ?? "";
+      campoT("tabertura").value = j.abertura ?? "";
+      campoT("tfocal").value = j.focal ?? "";
+      $("tmontagem").value = j.montagem ?? "";
+    } catch (e) {
+    }
+  }
+  var num1 = (v, c = 1) => v.toFixed(c).replace(".", ",");
+  function atualizarTelescopio() {
+    const f = focalMm(), ab = +campoT("tabertura").value || 0, c = camInfo, pix = c?.pixX || 0;
+    $("focalcam").textContent = f ? f + " mm" : "não informada";
+    $("t-fnum").textContent = f && ab ? "f/" + num1(f / ab) : "—";
+    $("c-nome").textContent = camNome || "—";
+    $("c-aviso").textContent = c ? "Lido da câmera " + camNome + (c.descricao ? " (" + c.descricao + ")" : "") + "." : "Conecte a câmera na aba Câmera: os dados são lidos sozinhos.";
+    $("c-res").textContent = c?.resX && c.resY ? c.resX + " × " + c.resY + " px (" + num1(c.resX * c.resY / 1e6) + " MP)" : "—";
+    $("c-pixel").textContent = pix ? num1(pix, 2) + " µm" : "—";
+    $("c-sensor").textContent = pix && c?.resX && c.resY ? num1(c.resX * pix / 1e3) + " × " + num1(c.resY * (c.pixY || pix) / 1e3) + " mm" : "—";
+    $("c-tipo").textContent = c && c.tipo !== void 0 ? TIPOS_SENSOR[c.tipo] ?? "—" : "—";
+    $("c-bin").textContent = c?.maxBin ? c.maxBin + "×" : "—";
+    const ok = !!(f && pix);
+    $("g-aviso").textContent = ok ? "Calculado com a distância focal de " + f + " mm e o pixel da câmera." : !f ? "Preencha a distância focal acima." : "Conecte a câmera na aba Câmera.";
+    $("g-escala1").textContent = ok ? num1(206.265 * pix / f, 2) + " ″/px" : "—";
+    $("g-escala2").textContent = ok && (c?.maxBin || 1) >= 2 ? num1(206.265 * pix * 2 / f, 2) + " ″/px" : "—";
+    $("g-campo").textContent = ok && c?.resX && c.resY ? num1(c.resX * pix / 1e3 / f * 180 / Math.PI) + "° × " + num1(c.resY * (c.pixY || pix) / 1e3 / f * 180 / Math.PI) + "°" : "—";
+  }
+  function atualizarPlaca() {
+    const on = !!ligado();
+    $("p-fw").textContent = on && placa.nome ? placa.nome : "—";
+    $("p-lat").textContent = on ? num1(cena.lat, 2) + "°" : "—";
+    $("p-montagem").textContent = on ? cena.altaz ? "Altazimutal" : "Equatorial" : "—";
+  }
+  ["tnome", "tabertura", "tfocal"].forEach((id) => campoT(id).addEventListener("input", () => {
+    salvarTelescopio();
+    atualizarTelescopio();
+  }));
+  $("tmontagem").addEventListener("change", () => {
+    salvarTelescopio();
+    montagemEscolhida();
+  });
+  carregarTelescopio();
+  atualizarTelescopio();
+  atualizarPlaca();
+  montagemEscolhida();
   desenhar();
 })();
 </script>

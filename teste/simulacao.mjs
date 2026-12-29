@@ -172,6 +172,22 @@ try {
   ok("arrastar gira a vista 3D", Buffer.compare(antes, depois) !== 0);
   await pag.screenshot({ path: (saida || "teste/ultima").replace(/\.json$/, "") + ".png" });
 
+  // aba Telescópio
+  await pag.click("[data-aba=telescopio]");
+  ok("aba Telescópio mostra o painel e esconde os outros", await pag.$eval("#tfocal", e => e.getBoundingClientRect().height > 0) && await pag.$eval("#auto", e => e.getBoundingClientRect().height === 0));
+  ok("placa (simulada): firmware, latitude e montagem", (await txt("p-fw")) === "On-Step (simulado)" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
+  ok("sem câmera: pede para conectar", /Conecte a câmera/.test(await txt("c-aviso")) && (await txt("c-pixel")) === "—");
+  await pag.type("#tnome", "RC 8"); await pag.type("#tabertura", "200"); await pag.type("#tfocal", "1600");
+  ok("razão focal calculada (1600/200 = f/8,0)", (await txt("t-fnum")) === "f/8,0", await txt("t-fnum"));
+  ok("sem câmera não calcula escala", (await txt("g-escala1")) === "—" && /Conecte a câmera/.test(await txt("g-aviso")));
+  await pag.select("#tmontagem", "equatorial");
+  await pag.click("[data-aba=camera]");
+  ok("aba Câmera mostra a distância focal do telescópio", (await txt("focalcam")) === "1600 mm", await txt("focalcam"));
+  ok("campo de distância focal duplicado saiu da aba Câmera", (await pag.$("#focal")) === null);
+  await pag.reload(); await espera(500);
+  ok("dados do telescópio ficam salvos ao reabrir", await pag.evaluate(() => ["tnome", "tabertura", "tfocal", "tmontagem"].map(i => document.getElementById(i).value).join("|")) === "RC 8|200|1600|equatorial");
+  ok("razão focal recalculada ao reabrir", (await txt("t-fnum")) === "f/8,0");
+
   ok("nenhum alerta do navegador foi usado", nativos.length === 0, nativos.join("|"));
   ok("sem erros no console", erros.length === 0);
   bruto.erros = erros;

@@ -58,6 +58,11 @@ h1,h2{margin:0}
 input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px 0}
 .link{background:none;padding:6px 0;color:var(--soft);text-decoration:underline;font-weight:500;font-size:14px}
 .cam-dir{display:grid;gap:14px}
+.campos{display:grid;gap:12px;margin-top:6px}
+.campos label{display:grid;gap:5px;font-size:14px;color:var(--soft)}
+.campos input,.campos select{width:100%;color:var(--ink)}
+.dados{display:grid;grid-template-columns:1fr auto;gap:8px 14px;margin-top:10px;font-size:15px}
+.dados span{color:var(--soft)}.dados b{text-align:right;font-weight:600}
 .cam-dir .linha{margin:8px 0}
 
 /* botões de baixo: Parar sempre visível */
@@ -92,7 +97,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 </head>
 <body>
 <header class="topo">
-  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button></nav>
+  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button></nav>
   <div class="direita">
     <details class="conexao" id="conexao" open>
       <summary>Conexão</summary>
@@ -154,8 +159,8 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <h2>Câmera (USB)</h2>
         <button id="camconectar">Conectar câmera</button>
         <p id="camnome">Nenhuma câmera conectada.</p>
-        <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px">
-          Distância focal (mm) <input id="focal" type="number" placeholder="opcional" style="width:110px"></div>
+        <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px"></div>
+        <p style="margin:10px 0 0"><small>Distância focal: <b id="focalcam">—</b> (defina na aba Telescópio)</small></p>
       </section>
       <section class="card">
         <h2>Plate solve automático</h2>
@@ -165,6 +170,47 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <div class="linha">Tolerância (′) <input id="tol" type="number" value="3" min="0.5" max="30" step="0.5" style="width:80px">
           Tentativas <input id="tent" type="number" value="4" min="1" max="8" step="1" style="width:70px"></div>
         <p id="passos"></p>
+      </section>
+    </div>
+    <div id="painel-telescopio" class="cam-dir">
+      <section class="card">
+        <h2>Telescópio</h2>
+        <div class="campos">
+          <label>Nome<input id="tnome" type="text" placeholder="ex.: Ritchey-Chrétien 8 polegadas"></label>
+          <label>Abertura (mm)<input id="tabertura" type="number" min="0" step="1"></label>
+          <label>Distância focal (mm)<input id="tfocal" type="number" min="0" step="1"></label>
+          <label>Tipo de montagem<select id="tmontagem"><option value="">Não informado</option><option value="equatorial">Equatorial alemã</option><option value="altaz">Altazimutal</option></select></label>
+        </div>
+        <div class="dados"><span>Razão focal</span><b id="t-fnum">—</b></div>
+      </section>
+      <section class="card">
+        <h2>Câmera</h2>
+        <small id="c-aviso">Conecte a câmera na aba Câmera: os dados são lidos sozinhos.</small>
+        <div class="dados">
+          <span>Modelo</span><b id="c-nome">—</b>
+          <span>Resolução</span><b id="c-res">—</b>
+          <span>Tamanho do pixel</span><b id="c-pixel">—</b>
+          <span>Tamanho do sensor</span><b id="c-sensor">—</b>
+          <span>Tipo</span><b id="c-tipo">—</b>
+          <span>Binning máximo</span><b id="c-bin">—</b>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Com este conjunto</h2>
+        <small id="g-aviso">Preencha a distância focal e conecte a câmera.</small>
+        <div class="dados">
+          <span>Escala (sem binning)</span><b id="g-escala1">—</b>
+          <span>Escala (binning 2, plate solve)</span><b id="g-escala2">—</b>
+          <span>Campo de visão</span><b id="g-campo">—</b>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Lido da placa</h2>
+        <div class="dados">
+          <span>Firmware</span><b id="p-fw">—</b>
+          <span>Latitude</span><b id="p-lat">—</b>
+          <span>Montagem detectada</span><b id="p-montagem">—</b>
+        </div>
       </section>
     </div>
   </div>

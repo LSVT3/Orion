@@ -18,6 +18,7 @@ $("modal-ok").onclick=()=>modalAtual?.(true);
 $("modal-cancelar").onclick=()=>modalAtual?.(false);
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))modalAtual?.(false);});
 addEventListener("keydown",e=>{if(e.key==="Escape")modalAtual?.(false);});
+const placa={nome:""};
 const aviso=(t:string)=>$("aviso").textContent=t;
 const ligado=()=>port||wifi||simulando;
 async function servidor(rota:string,corpo:BodyInit):Promise<any>{
@@ -108,8 +109,10 @@ async function iniciar(){
   cena.lat=angulo(await cmd(":Gt#"));
   temFoco=(await cmd(":Fa#","1"))==="1";
   document.querySelectorAll<HTMLButtonElement>("[data-foco]").forEach(b=>b.disabled=!temFoco);
+  placa.nome=nome;
   $("modo").textContent=(simulando?"Simulação: ":"Conectado: ")+nome;
   $("conexao").removeAttribute("open");
+  atualizarPlaca();
   aviso(simulando?"Nada é enviado ao telescópio.":"Conectado. Teste as setas em 1× primeiro.");
 }
 $("usb").onclick=async()=>{
@@ -147,7 +150,7 @@ setInterval(async()=>{
     const u=await cmd(":GU#");
     cena.alt=angulo(await cmd(":GA#"));cena.az=angulo(await cmd(":GZ#"));
     cena.lado=await cmd(":Gm#");cena.altaz=u.includes("A");cena.casa=u.includes("H");
-    rastreando=!u.includes("n");
+    rastreando=!u.includes("n");atualizarPlaca();
     $("estado").textContent=u.includes("h")?"Indo ao home":u.includes("I")?"Estacionando":!u.includes("N")?"Indo ao alvo":u.includes("P")?"Estacionado":rastreando?"Rastreando":"Parado";
     $("track").classList.toggle("on",rastreando);
     if(temFoco)$("foco").textContent=(await cmd(":FG#"))+" µm";
@@ -237,8 +240,7 @@ $("hora").onclick=tenta(async()=>{
 });
 /* ---------- abas ---------- */
 function aba(nome:string){
-  $("painel-controle").style.display=nome==="camera"?"none":"";
-  $("painel-camera").style.display=nome==="camera"?"":"none";
+  ["controle","camera","telescopio"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
   document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.classList.toggle("on",b.dataset.aba===nome));
 }
 document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.onclick=()=>aba(b.dataset.aba!));
@@ -247,7 +249,7 @@ aba("controle");
 /* ---------- apontar, fotografar, resolver, corrigir ---------- */
 $("camconectar").onclick=tenta(async()=>{
   $("camnome").textContent="Escolha a câmera na janela do ASCOM (pode abrir atrás do navegador).";
-  try{const r=await servidor("/camera/conectar","{}");camera=true;$("camnome").textContent="Conectada: "+r.nome;}
+  try{const r=await servidor("/camera/conectar","{}");camera=true;$("camnome").textContent="Conectada: "+r.nome;camNome=r.nome;camInfo=r.info||{};atualizarTelescopio();}
   catch(e){$("camnome").textContent=e.message;}
 });
 /* distância em graus entre duas posições J2000 */
@@ -268,7 +270,7 @@ async function irEEsperar(){
 }
 async function fotoResolvida(volta:number){
   if(simulando){await espera(1500);return volta===1?{ra:alvo![1]+0.04,dec:alvo![2]-0.3}:{ra:alvo![1],dec:alvo![2]};}
-  return servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:$<HTMLInputElement>("focal").value}));
+  return servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:focalMm()||""}));
 }
 const tolerancia=()=>Math.max(0.5,+$<HTMLInputElement>("tol").value||3)/60; /* graus */
 const tentativas=()=>Math.min(8,Math.max(1,Math.round(+$<HTMLInputElement>("tent").value||4)));
@@ -465,4 +467,50 @@ let arr:[number,number]|null=null;
 tela.addEventListener("pointerdown",e=>{arr=[e.clientX,e.clientY];tela.setPointerCapture(e.pointerId);});
 tela.addEventListener("pointermove",e=>{if(!arr)return;cena.giro+=(e.clientX-arr[0])*0.008;cena.incl=Math.max(-0.1,Math.min(1.3,cena.incl+(e.clientY-arr[1])*0.006));arr=[e.clientX,e.clientY];});
 ["pointerup","pointercancel"].forEach(n=>tela.addEventListener(n,()=>arr=null));
+
+/* ---------- aba Telescópio ---------- */
+type InfoCamera={resX?:number,resY?:number,pixX?:number,pixY?:number,maxBin?:number,tipo?:number,descricao?:string};
+let camInfo:InfoCamera|null=null,camNome="";
+const CHAVE="meu-telescopio:equipamento";
+const TIPOS_SENSOR=["Monocromática","Colorida","Colorida (RGGB)","Colorida (CMYG)","Colorida (CMYG2)","Colorida (LRGB)"];
+const campoT=(id:string)=>$<HTMLInputElement>(id);
+function focalMm(){return +campoT("tfocal").value||0;}
+function montagemEscolhida(){if(!ligado())cena.altaz=$<HTMLSelectElement>("tmontagem").value==="altaz";} /* só vale sem a placa: com ela, vale o que a placa informa */
+function salvarTelescopio(){
+  try{localStorage.setItem(CHAVE,JSON.stringify({nome:campoT("tnome").value,abertura:campoT("tabertura").value,focal:campoT("tfocal").value,montagem:$<HTMLSelectElement>("tmontagem").value}));}catch(e){}
+}
+function carregarTelescopio(){
+  try{
+    const j=JSON.parse(localStorage.getItem(CHAVE)||"{}");
+    campoT("tnome").value=j.nome??"";campoT("tabertura").value=j.abertura??"";campoT("tfocal").value=j.focal??"";
+    $<HTMLSelectElement>("tmontagem").value=j.montagem??"";
+  }catch(e){}
+}
+const num1=(v:number,c=1)=>v.toFixed(c).replace(".",",");
+function atualizarTelescopio(){
+  const f=focalMm(),ab=+campoT("tabertura").value||0,c=camInfo,pix=c?.pixX||0;
+  $("focalcam").textContent=f?f+" mm":"não informada";
+  $("t-fnum").textContent=f&&ab?"f/"+num1(f/ab):"—";
+  $("c-nome").textContent=camNome||"—";
+  $("c-aviso").textContent=c?"Lido da câmera "+camNome+(c.descricao?" ("+c.descricao+")":"")+".":"Conecte a câmera na aba Câmera: os dados são lidos sozinhos.";
+  $("c-res").textContent=c?.resX&&c.resY?c.resX+" × "+c.resY+" px ("+num1(c.resX*c.resY/1e6)+" MP)":"—";
+  $("c-pixel").textContent=pix?num1(pix,2)+" µm":"—";
+  $("c-sensor").textContent=pix&&c?.resX&&c.resY?num1(c.resX*pix/1000)+" × "+num1(c.resY*(c.pixY||pix)/1000)+" mm":"—";
+  $("c-tipo").textContent=c&&c.tipo!==undefined?(TIPOS_SENSOR[c.tipo]??"—"):"—";
+  $("c-bin").textContent=c?.maxBin?c.maxBin+"×":"—";
+  const ok=!!(f&&pix);
+  $("g-aviso").textContent=ok?"Calculado com a distância focal de "+f+" mm e o pixel da câmera.":(!f?"Preencha a distância focal acima.":"Conecte a câmera na aba Câmera.");
+  $("g-escala1").textContent=ok?num1(206.265*pix/f,2)+" ″/px":"—";
+  $("g-escala2").textContent=ok&&(c?.maxBin||1)>=2?num1(206.265*pix*2/f,2)+" ″/px":"—";
+  $("g-campo").textContent=ok&&c?.resX&&c.resY?num1(c.resX*pix/1000/f*180/Math.PI)+"° × "+num1(c.resY*(c.pixY||pix)/1000/f*180/Math.PI)+"°":"—";
+}
+function atualizarPlaca(){
+  const on=!!ligado();
+  $("p-fw").textContent=on&&placa.nome?placa.nome:"—";
+  $("p-lat").textContent=on?num1(cena.lat,2)+"°":"—";
+  $("p-montagem").textContent=on?(cena.altaz?"Altazimutal":"Equatorial"):"—";
+}
+["tnome","tabertura","tfocal"].forEach(id=>campoT(id).addEventListener("input",()=>{salvarTelescopio();atualizarTelescopio();}));
+$("tmontagem").addEventListener("change",()=>{salvarTelescopio();montagemEscolhida();});
+carregarTelescopio();atualizarTelescopio();atualizarPlaca();montagemEscolhida();
 desenhar();
