@@ -239,6 +239,27 @@ try {
   await pag.waitForFunction(() => /sincronizada|ASTAP|Erro|erro/.test(document.getElementById("passos").textContent), { timeout: 30000 });
   ok("a foto da câmera aparece na prévia da tela (PNG)", await pag.$eval("#previa", e => !e.hidden) && await pag.$eval("#previa-img", e => e.src.startsWith("data:image/png;base64,iVBOR")), await txt("passos"));
   await pag.click("#previa-x");
+  // velocidade do Go-To e tipo de rastreio: o que chega na placa e a conferência da taxa em Hz
+  await pag.click("[data-aba=controle]");
+  ok("velocidade do Go-To começa em 'não mudar' e nada é enviado à placa", (await pag.$eval("#gotovel", e => e.value)) === "" && !placa.recebidos.some(x => x.cmd.startsWith(":SX93")));
+  await pag.select("#gotovel", "2");
+  await pag.waitForFunction(() => /confirmou/.test(document.getElementById("aviso").textContent), { timeout: 8000 }).catch(() => {});
+  ok("Go-To rápida: a placa recebeu :SX93,2# e confirmou a mudança do período", placa.recebidos.some(x => x.cmd === ":SX93,2#") && /2000 → 667 µs|1000 → 667 µs|667/.test(await txt("aviso")), await txt("aviso"));
+  await pag.select("#gotovel", "");
+  ok("voltar para 'não mudar' não manda nada à placa", placa.recebidos.filter(x => x.cmd.startsWith(":SX93")).length === 1);
+  await pag.evaluate(() => window.__cmd(":Te#", "1"));
+  const iTx = placa.recebidos.length, cmdsDesde = n => placa.recebidos.slice(n).map(x => x.cmd);
+  await pag.select("#taxasel", "lunar"); await espera(600);
+  ok("rastreio Lunar: a placa recebeu :TL#", cmdsDesde(iTx).includes(":TL#"), cmdsDesde(iTx).join(" "));
+  await pag.waitForFunction(() => /^Lunar · 57,900 Hz/.test(document.getElementById("taxainfo").textContent), { timeout: 12000 });
+  ok("a tela lê a taxa real (:GT#) e confere com o esperado para Lunar", /confere com o esperado para lunar/.test(await txt("taxaconf")), await txt("taxaconf"));
+  await pag.select("#taxasel", "king"); await espera(300); await pag.select("#taxasel", "solar"); await espera(300);
+  ok("Solar e King mandam :TS# e :TK#", cmdsDesde(iTx).includes(":TS#") && cmdsDesde(iTx).includes(":TK#"), cmdsDesde(iTx).join(" "));
+  await pag.select("#taxasel", "sideral"); await espera(300);
+  await pag.waitForFunction(() => /^Sideral · 60,164 Hz/.test(document.getElementById("taxainfo").textContent), { timeout: 12000 });
+  ok("de volta à Sideral: 60,164 Hz (15,041″/s) conferido", /15,041″\/s.*confere/.test(await txt("taxaconf")), await txt("taxaconf"));
+  await pag.select("#taxasel", "auto"); await espera(200);
+  ok("a escolha do rastreio fica lembrada", (await pag.evaluate(() => localStorage.getItem("orion-taxa"))) === "auto");
   // Lua e Sol com a placa falsa: o que chega à placa, e em que ordem
   await pag.evaluate(() => { window.__agora = "2026-06-10T15:00:00Z"; });
   await pag.click("[data-aba=controle]");

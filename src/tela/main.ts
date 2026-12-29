@@ -10,7 +10,7 @@ type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (
 const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"]];
 let cancelado=false,camera=false,wifi=false,buf="",simulando=false,fila:Promise<unknown>=Promise.resolve(),temFoco=false,rastreando=false,lendo=false;
 let port:SerialPort|null=null,reader:ReadableStreamDefaultReader<Uint8Array>|null=null,writer:WritableStreamDefaultWriter<Uint8Array>|null=null,alvo:Alvo|null=null;
-const sim={ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:23.5,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0};
+const sim={taxa:"sideral",vp:3,ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:23.5,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0};
 /* confirmação dentro da tela (no lugar do confirm do navegador) */
 let modalAtual:((v:boolean)=>void)|null=null;
 function confirmar(texto:string,rotulo="Confirmar",exigir="",entrada:string|null=null):Promise<boolean>{
@@ -95,7 +95,11 @@ function simCmd(c:string):string{
   if(k==="GVP")return "On-Step (simulado)";
   if(k==="GA")return Math.round(sim.alt)+"*00";
   if(k==="GZ")return Math.round((sim.az+360)%360)+"*00";
-  if(k==="GU")return (sim.track?"":"n")+(sim.est==="Parado"?"N":"")+(sim.park?"P":"p")+(sim.casa?"H":"")+(sim.est==="Indo ao home"?"h":"");
+  if(k==="GU")return (sim.track?"":"n")+(sim.est==="Parado"?"N":"")+(sim.park?"P":"p")+(sim.casa?"H":"")+(sim.est==="Indo ao home"?"h":"")+(sim.taxa==="lunar"?"(":sim.taxa==="solar"?"O":sim.taxa==="king"?"k":"");
+  if(k==="GT")return sim.track?REF_HZ[sim.taxa].toFixed(5):"0";
+  if(k==="GX92")return String(1000/[0,2,1.5,1,0.667,0.5][sim.vp]);
+  if(/^SX93,[1-5]$/.test(k)){sim.vp=+k.slice(5);return "";}
+  if(k==="TQ"||k==="TL"||k==="TS"||k==="TK"){sim.taxa=({TQ:"sideral",TL:"lunar",TS:"solar",TK:"king"} as Record<string,string>)[k];return "";}
   if(k==="Fa")return "1";
   if(k==="FG")return String(Math.round(sim.foco));
   if(k==="Gm")return sim.casa?"N":(((sim.az%360)+360)%360<180?"W":"E");
@@ -174,6 +178,7 @@ $("wifi").onclick=async()=>{
 
 /* ---------- leitura periódica ---------- */
 const graus=(s:string)=>s.split(/[*:']/)[0].replace("+","")+"°";
+let contaTaxa=0;
 setInterval(async()=>{
   if(lendo||!ligado())return; lendo=true;
   try{
@@ -183,6 +188,7 @@ setInterval(async()=>{
     cena.alt=angulo(await cmd(":GA#"));cena.az=angulo(await cmd(":GZ#"));
     cena.lado=await cmd(":Gm#");cena.altaz=u.includes("A");cena.casa=u.includes("H");
     rastreando=!u.includes("n");atualizarPlaca();
+    if(++contaTaxa%5===1)mostrarTaxa(u,rastreando?await cmd(":GT#"):"0"); /* a cada 5 s lê a taxa de rastreio real e confere */
     /* Go-To pedido e a montagem já parou: liga o rastreio (a placa pode ou não ligar sozinha) */
     if(rastrearAoChegar&&Date.now()-rastrearAoChegar>1500&&u.includes("N")){
       rastrearAoChegar=0;
@@ -244,13 +250,50 @@ function aJ2000(ra:number,dec:number):[number,number]{
 async function j2000(a:Alvo):Promise<[number,number]>{return a[3]?aJ2000(...await coordsData(a)):[a[1],a[2]];}
 /* liga o rastreio se estiver desligado (usado depois de apontar nos fluxos automáticos) */
 async function garantirRastreio(){if((await cmd(":GU#")).includes("n"))await cmd(":Te#","1");}
-const TAXAS:Record<string,string>={sideral:":TQ#",lunar:":TL#",solar:":TS#"};
-/* depois que a placa aceita o GoTo: rastreio na taxa do alvo (lunar, solar ou de volta à sideral) */
+const TAXAS:Record<string,string>={sideral:":TQ#",lunar:":TL#",solar:":TS#",king:":TK#"};
+const NOME_TAXA:Record<string,string>={sideral:"Sideral",lunar:"Lunar",solar:"Solar",king:"King"};
+const CHAVE_TAXA="orion-taxa";
+const modoTaxa=()=>$<HTMLSelectElement>("taxasel").value;
+/* taxa que vale para um alvo: a escolhida na tela ou, em "Automático", a do alvo (Lua, Sol ou sideral) */
+const taxaDoAlvo=(a:Alvo|null)=>modoTaxa()!=="auto"?modoTaxa():a&&a[3]==="lua"?"lunar":a&&a[3]==="sol"?"solar":"sideral";
+/* depois que a placa aceita o GoTo: rastreio na taxa certa */
 async function ajustarTaxa(a:Alvo){
-  const q=a[3]==="lua"?"lunar":a[3]==="sol"?"solar":"sideral";
+  const q=taxaDoAlvo(a);
   if(taxa===q)return;
   await cmd(TAXAS[q],"");taxa=q;
 }
+try{const t=localStorage.getItem(CHAVE_TAXA);if(t&&[...$<HTMLSelectElement>("taxasel").options].some(o=>o.value===t))$<HTMLSelectElement>("taxasel").value=t;}catch(e){}
+$("taxasel").onchange=tenta(async()=>{
+  try{localStorage.setItem(CHAVE_TAXA,modoTaxa());}catch(e){}
+  if(!ligado())return aviso("Rastreio: "+(modoTaxa()==="auto"?"automático (pelo alvo)":NOME_TAXA[modoTaxa()])+". Vale quando conectar e usar o Go-To.");
+  const q=taxaDoAlvo(alvo);
+  if(modoTaxa()==="auto"&&!alvo)return aviso("Rastreio automático: segue o alvo que você escolher.");
+  await cmd(TAXAS[q],"");taxa=q;aviso("Rastreio "+NOME_TAXA[q].toLowerCase()+" pedido à placa.");
+});
+/* taxas esperadas em Hz (sideral 15,041″/s = 60,164 Hz; solar 15,000″/s = 60,000 Hz; lunar e King são as da placa) */
+const REF_HZ:Record<string,number>={sideral:60.16427,solar:60.0,lunar:57.9,king:60.136};
+const hz=(v:number)=>v.toFixed(3).replace(".",",");
+function mostrarTaxa(u:string,gt:string){
+  taxa=u.includes("(")?"lunar":u.includes("O")?"solar":u.includes("k")?"king":"sideral"; /* a placa é quem manda: corrige o que o app achava */
+  const v=parseFloat(gt),rastr=!u.includes("n");
+  $("taxainfo").textContent=NOME_TAXA[taxa]+(rastr&&v>0?" · "+hz(v)+" Hz":rastr?"":" · rastreio desligado");
+  if(!rastr||!(v>0)){$("taxaconf").textContent="";return;}
+  const esp=REF_HZ[taxa],seg=v/REF_HZ.sideral*15.04107;
+  $("taxaconf").textContent=Math.abs(v-esp)<=0.3?"✓ "+hz(v)+" Hz = "+seg.toFixed(3).replace(".",",")+"″/s por segundo sideral: confere com o esperado para "+NOME_TAXA[taxa].toLowerCase()+" (≈"+hz(esp)+" Hz).":"⚠ A placa informa "+hz(v)+" Hz, mas para "+NOME_TAXA[taxa].toLowerCase()+" o esperado é ≈"+hz(esp)+" Hz.";
+}
+/* velocidade do Go-To (só muda a velocidade das viagens; não move nada) */
+const PRESETS_VEL:Record<string,[string,number]>={"5":["bem lenta (50%)",0.5],"4":["lenta (67%)",0.667],"3":["normal (100%)",1],"2":["rápida (150%)",1.5],"1":["muito rápida (200%)",2]};
+$("gotovel").onchange=tenta(async()=>{
+  const v=$<HTMLSelectElement>("gotovel").value;
+  if(!v){$("gotovelrot").textContent="como está na placa";return aviso("Velocidade do Go-To: nada foi mudado na placa.");}
+  if(!ligado()){$<HTMLSelectElement>("gotovel").value="";return aviso("Conecte a placa ou use a simulação.");}
+  const antes=parseFloat(await cmd(":GX92#"));
+  await cmd(":SX93,"+v+"#","");
+  const depois=parseFloat(await cmd(":GX92#")),[nome,fator]=PRESETS_VEL[v];
+  $("gotovelrot").textContent=nome.replace(/ \(.*/,"");
+  const conf=antes>0&&depois>0&&Math.abs(antes-depois)>1e-6;
+  aviso("Go-To "+nome+"."+(conf?" A placa confirmou: "+antes.toFixed(0)+" → "+depois.toFixed(0)+" µs por passo (menos tempo por passo = mais rápido; esperado ≈"+(100/(fator*100)).toFixed(2).replace(".",",")+" do período-base).":" Pedido enviado; a placa não informou mudança no período."));
+});
 async function altura(ra:number,dec:number){
   const lst=(await cmd(":GS#")).split(":").reduce((a:number,v:string,i:number)=>a+Number(v)/60**i,0);
   const t=(await cmd(":Gt#")).match(/([+-]?)(\d+)\D(\d+)/);

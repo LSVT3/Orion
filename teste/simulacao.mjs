@@ -154,6 +154,20 @@ try {
   await pag.click("#sync"); await espera(800);
   ok("Sync enviado", (await txt("aviso")) === "Sync enviado.");
 
+  // velocidade do Go-To e tipo de rastreio (simulação)
+  ok("Início tem 'Velocidade do Go-To' e 'Rastreio'", await pag.$eval("#gotovel", e => e.getBoundingClientRect().height > 0) && await pag.$eval("#taxasel", e => e.getBoundingClientRect().height > 0));
+  ok("começam em 'não mudar' e 'automático'", (await pag.$eval("#gotovel", e => e.value)) === "" && (await pag.$eval("#taxasel", e => e.value)) === "auto");
+  await pag.select("#gotovel", "1"); await espera(500);
+  ok("Go-To muito rápida: a placa confirma o período (1000 → 500 µs)", /Go-To muito rápida \(200%\)\. A placa confirmou: 1000 → 500 µs/.test(await txt("aviso")), await txt("aviso"));
+  await pag.evaluate(() => window.__cmd(":Te#", "1"));
+  await pag.select("#taxasel", "lunar");
+  await pag.waitForFunction(() => /^Lunar · 57,900 Hz/.test(document.getElementById("taxainfo").textContent), { timeout: 15000 });
+  ok("rastreio Lunar: 57,900 Hz e conferido", /confere com o esperado para lunar/.test(await txt("taxaconf")), await txt("taxaconf"));
+  await pag.select("#taxasel", "solar");
+  await pag.waitForFunction(() => /^Solar · 60,000 Hz/.test(document.getElementById("taxainfo").textContent), { timeout: 15000 });
+  ok("rastreio Solar: 60,000 Hz (15,000″/s) conferido", /confere com o esperado para solar/.test(await txt("taxaconf")), await txt("taxaconf"));
+  await pag.select("#taxasel", "auto"); await pag.select("#gotovel", "");
+
   // aba câmera: ajustes do plate solve; o Go-To é que faz a sequência automática (simulada)
   await botoes[i42].click();
   await pag.click("[data-aba=camera]");
@@ -165,7 +179,7 @@ try {
   ok("a prévia da foto começa escondida", await pag.$eval("#previa", e => e.hidden));
   await pag.click("[data-aba=controle]");
   await pag.click("#ir");
-  await pag.waitForFunction(() => /Apontar para M42 e corrigir sozinho com plate solve/.test(document.getElementById("modal-texto").textContent) || /centralizado/.test(document.getElementById("passos").textContent), { timeout: 20000 });
+  await pag.waitForFunction(() => window.__dialogos.some(m => /^Apontar para M42 e corrigir sozinho com plate solve/.test(m)), { timeout: 20000 });
   ok("Go-To avisa na confirmação que vai corrigir com plate solve", (await pag.evaluate(() => window.__dialogos)).some(m => /^Apontar para M42 e corrigir sozinho com plate solve/.test(m)));
   await pag.waitForFunction(() => /centralizado/.test(document.getElementById("passos").textContent), { timeout: 120000 });
   bruto.auto = await txt("passos");

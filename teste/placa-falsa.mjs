@@ -9,7 +9,7 @@ const RESPOSTAS = {
   ":Gm#": "N#", ":FG#": "0#", ":MS#": "0",
 };
 const IGNORA = [":ZZ#"];            // comando que a placa "não responde" (teste de tempo esgotado)
-const SEM_RESPOSTA = /^:(R\d|M[nsew]|Q[nsew]?|FQ|F[+-]|F3|hC|CS|T[QLS])#$/;
+const SEM_RESPOSTA = /^:(R\d|M[nsew]|Q[nsew]?|FQ|F[+-]|F3|hC|CS|T[QLSK]|SX93,[1-5])#$/;
 const d2 = n => String(n).padStart(2, "0");
 
 /** hora sideral de Greenwich em horas, para uma data em UT */
@@ -41,7 +41,11 @@ export function iniciarPlaca(opcoes = {}) {
       const v = (Number(m[1]) < 0 || m[1].startsWith("-") ? -1 : 1) * (Math.abs(Number(m[1])) + Number(m[2]) / 60);
       placa.lonTexto = m[1] + "*" + m[2]; placa.lonLeste = oeste ? -v : v; return "1";
     }
-    if (cmd === ":GU#") return (placa.rastreando ? "" : "n") + "N" + (placa.estacionada ? "P" : "p") + "H#";
+    if (cmd === ":GU#") return (placa.rastreando ? "" : "n") + "N" + (placa.estacionada ? "P" : "p") + "H" + ({ lunar: "(", solar: "O", king: "k" }[placa.taxa] ?? "") + "#";
+    if ((m = cmd.match(/^:T([QLSK])#$/))) { placa.taxa = { Q: "sideral", L: "lunar", S: "solar", K: "king" }[m[1]]; return ""; }
+    if ((m = cmd.match(/^:SX93,([1-5])#$/))) { placa.vp = Number(m[1]); return ""; }
+    if (cmd === ":GX92#") return String(1000 / [0, 2, 1.5, 1, 0.667, 0.5][placa.vp ?? 3]) + "#";
+    if (cmd === ":GT#") return placa.rastreando ? ({ sideral: 60.16427, lunar: 57.9, solar: 60.0, king: 60.136 }[placa.taxa ?? "sideral"]).toFixed(5) + "#" : "0#";
     if (cmd === ":Te#") { placa.rastreando = true; return "1"; }
     if (cmd === ":Td#") { placa.rastreando = false; return "1"; }
     if (cmd === ":hP#") { placa.estacionada = true; return "1"; }
@@ -67,7 +71,8 @@ export function iniciarPlaca(opcoes = {}) {
       while ((i = resto.indexOf("#")) >= 0) {
         const cmd = resto.slice(0, i + 1); resto = resto.slice(i + 1);
         recebidos.push({ cmd, t: Date.now() });
-        if (IGNORA.includes(cmd) || SEM_RESPOSTA.test(cmd)) continue;
+        if (IGNORA.includes(cmd)) continue;
+        if (SEM_RESPOSTA.test(cmd)) { responder(cmd); continue; } // muda o estado da placa, mas não responde
         s.write(responder(cmd));
       }
     });

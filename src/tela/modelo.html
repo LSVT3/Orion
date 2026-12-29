@@ -234,6 +234,19 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
         </div>
         <div class="rotulo"><span>Velocidade dos motores <small>(setas)</small></span><b id="velrot">1×</b></div>
         <input id="vel" type="range" min="0" max="3" step="1" value="0" aria-label="Velocidade dos motores ao segurar as setas">
+        <div class="rotulo"><span>Velocidade do Go-To</span><b id="gotovelrot">como está na placa</b></div>
+        <select id="gotovel" aria-label="Velocidade do Go-To" title="Só muda a velocidade das viagens do Go-To. Rápido demais pode fazer o motor perder passos.">
+          <option value="">Não mudar (como está na placa)</option>
+          <option value="5">Bem lenta (50%)</option><option value="4">Lenta (67%)</option><option value="3">Normal (100%)</option>
+          <option value="2">Rápida (150%)</option><option value="1">Muito rápida (200%)</option>
+        </select>
+        <div class="rotulo"><span>Rastreio</span><b id="taxainfo">—</b></div>
+        <select id="taxasel" aria-label="Tipo de rastreio" title="Sideral para estrelas e objetos de céu profundo. Lunar para a Lua. Solar para o Sol.">
+          <option value="auto">Automático (pelo alvo)</option>
+          <option value="sideral">Sideral (estrelas)</option><option value="lunar">Lunar (Lua)</option>
+          <option value="solar">Solar (Sol)</option><option value="king">King (compensa a refração)</option>
+        </select>
+        <small id="taxaconf"></small>
         <div class="rotulo"><span>Foco</span><b id="foco">—</b></div>
         <div class="linha" style="margin-top:8px"><button data-foco="+">Foco para dentro</button><button data-foco="-">Foco para fora</button></div>
       </section>
