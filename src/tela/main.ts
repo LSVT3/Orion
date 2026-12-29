@@ -471,7 +471,7 @@ tela.addEventListener("pointermove",e=>{if(!arr)return;cena.giro+=(e.clientX-arr
 /* ---------- aba Telescópio ---------- */
 type InfoCamera={resX?:number,resY?:number,pixX?:number,pixY?:number,maxBin?:number,tipo?:number,descricao?:string};
 let camInfo:InfoCamera|null=null,camNome="";
-const CHAVE="meu-telescopio:equipamento";
+const CHAVE="onstepbr:equipamento";
 const TIPOS_SENSOR=["Monocromática","Colorida","Colorida (RGGB)","Colorida (CMYG)","Colorida (CMYG2)","Colorida (LRGB)"];
 const campoT=(id:string)=>$<HTMLInputElement>(id);
 function focalMm(){return +campoT("tfocal").value||0;}

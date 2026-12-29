@@ -1,4 +1,4 @@
-MEU TELESCOPIO
+ONSTEPBR
 
 1. Instale o Node.js (nodejs.org, versao LTS). So isso; nao precisa de internet depois.
 2. Extraia o zip inteiro e de dois cliques em Abrir.bat.

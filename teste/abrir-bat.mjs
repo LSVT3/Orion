@@ -9,7 +9,7 @@ let ok = false, detalhe = "";
 try {
   const r = await fetch("http://127.0.0.1:8765/");
   const t = await r.text();
-  ok = r.status === 200 && t.includes("<title>Meu Telescópio</title>");
+  ok = r.status === 200 && t.includes("<title>OnStepBR</title>");
   detalhe = "GET / -> " + r.status;
 } catch (e) { detalhe = "sem resposta: " + e.message; }
 try { execSync(`taskkill /PID ${p.pid} /T /F`, { stdio: "ignore" }); } catch {}

@@ -1,4 +1,4 @@
-// Meu Telescópio: serve a tela no navegador, fala com a placa por Wi-Fi e chama o ASTAP.
+// OnStepBR: serve a tela no navegador, fala com a placa por Wi-Fi e chama o ASTAP.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -77,7 +77,7 @@ const servidor = http.createServer((req, res) => {
   tratar(req, res).catch(() => { try { responder(res, 500, "{}"); } catch { /* conexão já fechada */ } });
 });
 servidor.listen(PORTA, "127.0.0.1", () => {
-  console.log(`Meu Telescopio em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
+  console.log(`OnStepBR em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
   if (!process.env.TELESCOPIO_SEM_NAVEGADOR)
     setTimeout(() => abrirTela(`http://127.0.0.1:${PORTA}`), 500);
 });

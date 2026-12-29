@@ -384,7 +384,7 @@ var servidor = import_node_http.default.createServer((req, res) => {
   });
 });
 servidor.listen(PORTA, "127.0.0.1", () => {
-  console.log(`Meu Telescopio em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
+  console.log(`OnStepBR em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
   if (!process.env.TELESCOPIO_SEM_NAVEGADOR)
     setTimeout(() => abrirTela(`http://127.0.0.1:${PORTA}`), 500);
 });

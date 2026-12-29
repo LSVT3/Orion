@@ -40,7 +40,7 @@ try {
   };
 
   await pag.goto("http://127.0.0.1:8765/");
-  ok("tela abre e título certo", (await pag.title()) === "Meu Telescópio");
+  ok("tela abre e título certo", (await pag.title()) === "OnStepBR");
   ok("Parar visível antes de conectar", await pag.$eval("#parar", e => e.getBoundingClientRect().height > 0));
 
   await pag.click("#sim");
