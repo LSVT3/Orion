@@ -20,8 +20,12 @@ try {
   await pag.setViewport({ width: 1200, height: 1000 });
   pag.on("pageerror", e => erros.push("pageerror: " + e.message));
   pag.on("console", m => { if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) erros.push("console: " + m.text() + " " + m.location().url); });
-  const dialogos = [];
-  pag.on("dialog", d => { dialogos.push(d.message()); d.accept(); });
+  const nativos = [];
+  pag.on("dialog", d => { nativos.push(d.message()); d.dismiss(); });
+  await pag.evaluateOnNewDocument(() => {   // confirma a janela da própria tela (flag __auto liga/desliga)
+    window.__auto = true; window.__dialogos = [];
+    setInterval(() => { const m = document.getElementById("modal"); if (window.__auto && m && !m.hidden) { window.__dialogos.push(document.getElementById("modal-texto").textContent); document.getElementById("modal-ok").click(); } }, 50);
+  });
   const txt = id => pag.$eval("#" + id, e => e.textContent);
   const estadoIgual = async (valor, ms = 6000) => {
     try { await pag.waitForFunction(v => document.getElementById("estado").textContent === v, { timeout: ms }, valor); return true; }
@@ -48,6 +52,26 @@ try {
   ok("altura inicial 24°", bruto.inicio.alt === "24°");
   ok("azimute inicial 180°", bruto.inicio.az === "180°");
   ok("estado inicial Parado", bruto.inicio.estado === "Parado");
+
+  // janela de confirmação da tela: cancelar, Esc e Parar com a janela aberta
+  const modalVisivel = () => pag.$eval("#modal", e => !e.hidden);
+  await pag.evaluate(() => { window.__auto = false; });
+  await pag.click("#home"); await espera(300);
+  ok("Home abre a janela de confirmação", (await modalVisivel()) && (await txt("modal-texto")) === "Mover para o home?");
+  ok("janela abre com foco em Cancelar", await pag.evaluate(() => document.activeElement?.id === "modal-cancelar"));
+  ok("Parar fica clicável com a janela aberta", await pag.evaluate(() => { const b = document.getElementById("parar").getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest("#parar"); }));
+  await pag.keyboard.press("Escape"); await espera(300);
+  ok("Esc cancela e nada se move", !(await modalVisivel()) && (await txt("estado")) === "Parado");
+  await pag.click("#home"); await pag.click("#modal-cancelar"); await espera(300);
+  ok("Cancelar não move", !(await modalVisivel()) && (await txt("estado")) === "Parado");
+  await pag.click("#home"); await pag.keyboard.press("Enter"); await espera(300);
+  ok("Enter sem querer não confirma (foco em Cancelar)", !(await modalVisivel()) && (await txt("estado")) === "Parado");
+  await pag.click("#home"); await pag.click("#parar"); await espera(300);
+  ok("Parar fecha a janela e cancela", !(await modalVisivel()) && (await txt("estado")) === "Parado");
+  await pag.click("#home"); await pag.click("#modal-ok"); await espera(400);
+  ok("Confirmar envia o pedido de home (simulado)", (await txt("aviso")) === "Home solicitado.");
+  await pag.click("#parar"); await espera(600);
+  await pag.evaluate(() => { window.__auto = true; });
 
   // segurar seta N, soltar, conferir que parou
   const a0 = await num("alt");
@@ -87,7 +111,7 @@ try {
   ok("alvo mostra nome", (await txt("alvonome")) === "M42");
   ok("alvo mostra altura", /° de altura/.test(await txt("alvoinfo")));
   await pag.click("#ir"); await espera(1500);
-  ok("Ir agora pediu confirmação", dialogos.some(m => m.startsWith("Apontar para M42")));
+  ok("Ir agora pediu confirmação na tela", (await pag.evaluate(() => window.__dialogos)).some(m => m.startsWith("Apontar para M42")));
   ok("estado Indo ao alvo", (await txt("estado")) === "Indo ao alvo");
   await pag.click("#parar"); await espera(1800);
   const p1 = await num("alt"); await espera(1200); const p2 = await num("alt");
@@ -125,6 +149,12 @@ try {
   bruto.auto = await txt("passos");
   ok("sequência automática centraliza (simulada)", /M42 centralizado.*Foto simulada/.test(bruto.auto));
   ok("botão auto reabilitado", await pag.$eval("#auto", e => !e.disabled));
+  ok("cartão manual de arquivo não existe mais", (await pag.$("#foto")) === null && (await pag.$("#resolver")) === null);
+  await pag.click("#solveagora");
+  await pag.waitForFunction(() => /sincronizada/.test(document.getElementById("passos").textContent), { timeout: 20000 });
+  bruto.solveagora = await txt("passos");
+  ok("fotografar e sincronizar (simulado)", /Montagem sincronizada com a foto \(AR .*Foto simulada/.test(bruto.solveagora), bruto.solveagora);
+  ok("botões de solve reabilitados", await pag.$eval("#solveagora", e => !e.disabled) && await pag.$eval("#auto", e => !e.disabled));
   await pag.click("[data-aba=controle]");
   ok("aba controle esconde câmera", await pag.$eval("#auto", e => e.getBoundingClientRect().height === 0));
 
@@ -142,6 +172,7 @@ try {
   ok("arrastar gira a vista 3D", Buffer.compare(antes, depois) !== 0);
   await pag.screenshot({ path: (saida || "teste/ultima").replace(/\.json$/, "") + ".png" });
 
+  ok("nenhum alerta do navegador foi usado", nativos.length === 0, nativos.join("|"));
   ok("sem erros no console", erros.length === 0);
   bruto.erros = erros;
 } finally {

@@ -52,8 +52,6 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
       const seg = Number(j.segundos);
       if (!(seg > 0 && seg <= 60)) throw new Error("Exposicao deve ser de ate 60 s");
       r = await astap.resolver(await camera.fotografar(seg, j.focal), ".fits");
-    } else if (url.pathname === "/solve") {
-      r = await astap.resolver(corpo, (url.searchParams.get("ext") ?? "").toLowerCase());
     } else {
       const j = JSON.parse(corpo.toString() || "{}");
       if (url.pathname === "/wifi") {
@@ -65,6 +63,8 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
       } else if (url.pathname === "/parar") {
         camera.cancelar();
         if (wifi.conectado()) await wifi.parar();
+      } else {
+        return responder(res, 404, JSON.stringify({ erro: "Rota desconhecida" }));
       }
     }
     responder(res, 200, JSON.stringify(r));

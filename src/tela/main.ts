@@ -2,8 +2,22 @@ const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(
 type Alvo=[string,number,number];
 const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48]];
 let cancelado=false,camera=false,wifi=false,buf="",simulando=false,fila:Promise<unknown>=Promise.resolve(),temFoco=false,rastreando=false,lendo=false;
-let solucao:{ra:number,dec:number}|null=null,port:SerialPort|null=null,reader:ReadableStreamDefaultReader<Uint8Array>|null=null,writer:WritableStreamDefaultWriter<Uint8Array>|null=null,alvo:Alvo|null=null;
+let port:SerialPort|null=null,reader:ReadableStreamDefaultReader<Uint8Array>|null=null,writer:WritableStreamDefaultWriter<Uint8Array>|null=null,alvo:Alvo|null=null;
 const sim={ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:23.5,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0};
+/* confirmação dentro da tela (no lugar do confirm do navegador) */
+let modalAtual:((v:boolean)=>void)|null=null;
+function confirmar(texto:string,rotulo="Confirmar"):Promise<boolean>{
+  modalAtual?.(false);
+  return new Promise(res=>{
+    $("modal-texto").textContent=texto;$("modal-ok").textContent=rotulo;$("modal").hidden=false;
+    modalAtual=v=>{$("modal").hidden=true;modalAtual=null;res(v);};
+    $("modal-cancelar").focus(); /* Enter sem querer cancela, não confirma */
+  });
+}
+$("modal-ok").onclick=()=>modalAtual?.(true);
+$("modal-cancelar").onclick=()=>modalAtual?.(false);
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))modalAtual?.(false);});
+addEventListener("keydown",e=>{if(e.key==="Escape")modalAtual?.(false);});
 const aviso=(t:string)=>$("aviso").textContent=t;
 const ligado=()=>port||wifi||simulando;
 async function servidor(rota:string,corpo:BodyInit):Promise<any>{
@@ -40,7 +54,7 @@ function cmd(c:string,tipo="#"):Promise<string>{
 }
 /* Parar fura a fila */
 async function parar(){
-  cancelado=true;
+  cancelado=true;modalAtual?.(false);
   if(!wifi&&location.protocol.startsWith("http"))servidor("/parar","{}").catch(()=>{}); /* cancela a foto */
   sim.move=null; sim.fm=0; sim.alvo=null;
   if(simulando){sim.est="Parado";return aviso("Parado (simulação).");}
@@ -148,8 +162,8 @@ $("vel").oninput=()=>{$("velrot").textContent=VELROT[+$<HTMLInputElement>("vel")
 const tenta=(f:()=>Promise<unknown>)=>async()=>{try{await f();}catch(e){aviso(e.message);}};
 const conferir=(r:string,ok:string)=>aviso(r==="1"?ok:"A placa recusou o comando.");
 $("parar").onclick=parar;
-$("home").onclick=tenta(async()=>{if(confirm("Mover para o home?")){await cmd(":hC#","");aviso("Home solicitado.");}});
-$("park").onclick=tenta(async()=>{if(confirm("Estacionar o telescópio?"))conferir(await cmd(":hP#","1"),"Estacionando.");});
+$("home").onclick=tenta(async()=>{if(await confirmar("Mover para o home?","Mover")){await cmd(":hC#","");aviso("Home solicitado.");}});
+$("park").onclick=tenta(async()=>{if(await confirmar("Estacionar o telescópio?","Estacionar"))conferir(await cmd(":hP#","1"),"Estacionando.");});
 $("unpark").onclick=tenta(async()=>conferir(await cmd(":hR#","1"),"Montagem liberada."));
 $("track").onclick=tenta(async()=>conferir(await cmd(rastreando?":Td#":":Te#","1"),"Rastreio alterado."));
 
@@ -203,40 +217,23 @@ async function definirAlvo(){
 const ERROS=["","abaixo do horizonte","alto demais","placa em espera","montagem estacionada","já há um movimento","fora dos limites","falha de hardware","já em movimento","erro não especificado"];
 $("ir").onclick=tenta(async()=>{
   if(!alvo)return aviso("Escolha um alvo.");
-  if(!confirm("Apontar para "+alvo[0]+"? Confira se o caminho está livre."))return;
+  if(!await confirmar("Apontar para "+alvo[0]+"? Confira se o caminho está livre.","Apontar"))return;
   await definirAlvo();
   const r=await cmd(":MS#","1");
   aviso(r==="0"?"Indo para "+alvo[0]+".":"Não foi: "+(ERROS[+r]||r)+".");
 });
 $("sync").onclick=tenta(async()=>{
   if(!alvo)return aviso("Escolha na lista o objeto que está centralizado.");
-  if(!confirm(alvo[0]+" está no centro da imagem? O Sync corrige a posição da montagem."))return;
+  if(!await confirmar(alvo[0]+" está no centro da imagem? O Sync corrige a posição da montagem.","Sincronizar"))return;
   await definirAlvo();await cmd(":CS#","");aviso("Sync enviado.");
 });
 $("hora").onclick=tenta(async()=>{
-  if(!confirm("Enviar data, hora e fuso deste computador para a placa?"))return;
+  if(!await confirmar("Enviar data, hora e fuso deste computador para a placa?","Enviar"))return;
   const n=new Date(), min=n.getTimezoneOffset(), m=Math.abs(min);
   const r=[await cmd(":SG"+(min<0?"-":"+")+d2(Math.floor(m/60))+":"+d2(m%60)+"#","1"),
     await cmd(":SC"+d2(n.getMonth()+1)+"/"+d2(n.getDate())+"/"+d2(n.getFullYear()%100)+"#","1"),
     await cmd(":SL"+[n.getHours(),n.getMinutes(),n.getSeconds()].map(d2).join(":")+"#","1")];
   aviso(r.every(x=>x==="1")?"Data e hora enviadas. O local (latitude e longitude) não é alterado.":"A placa recusou a data ou a hora.");
-});
-$("resolver").onclick=tenta(async()=>{
-  const f=$<HTMLInputElement>("foto").files![0];
-  if(!f)return aviso("Escolha uma foto.");
-  solucao=null;$<HTMLButtonElement>("syncfoto").disabled=true;$<HTMLButtonElement>("resolver").disabled=true;$("solve").textContent="Resolvendo...";
-  try{
-    const s=await servidor("/solve?ext="+encodeURIComponent(f.name.slice(f.name.lastIndexOf("."))),f);
-    solucao=s;$<HTMLButtonElement>("syncfoto").disabled=false;
-    $("solve").textContent="Centro da foto (J2000): AR "+sexa(s.ra)+", Dec "+(s.dec<0?"-":"+")+sexa(s.dec);
-  }catch(e){$("solve").textContent=e.message;}
-  finally{$<HTMLButtonElement>("resolver").disabled=false;}
-});
-$("syncfoto").onclick=tenta(async()=>{
-  if(!ligado())return aviso("Conecte a placa primeiro.");
-  if(!solucao||!confirm("Sincronizar? Só confirme se o telescópio não se moveu desde a foto."))return;
-  const anterior=alvo;alvo=["foto",solucao.ra,solucao.dec];
-  try{await definirAlvo();await cmd(":CS#","");aviso("Sync enviado.");}finally{alvo=anterior;}
 });
 /* ---------- abas ---------- */
 function aba(nome:string){
@@ -273,26 +270,46 @@ async function fotoResolvida(volta:number){
   if(simulando){await espera(1500);return volta===1?{ra:alvo![1]+0.04,dec:alvo![2]-0.3}:{ra:alvo![1],dec:alvo![2]};}
   return servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:$<HTMLInputElement>("focal").value}));
 }
+const tolerancia=()=>Math.max(0.5,+$<HTMLInputElement>("tol").value||3)/60; /* graus */
+const tentativas=()=>Math.min(8,Math.max(1,Math.round(+$<HTMLInputElement>("tent").value||4)));
+const botoesSolve=(desligar:boolean)=>["auto","solveagora"].forEach(id=>$<HTMLButtonElement>(id).disabled=desligar);
+const coord=(ra:number,dec:number)=>"AR "+sexa(ra)+", Dec "+(dec<0?"-":"+")+sexa(dec);
 $("auto").onclick=tenta(async()=>{
   if(!ligado())return aviso("Conecte a placa ou use a simulação.");
   if(!alvo)return aviso("Escolha um alvo na aba Controle.");
   if(!simulando&&!camera)return aviso("Conecte a câmera.");
-  if(!confirm("Apontar para "+alvo[0]+" e corrigir sozinho? Confira se o caminho está livre."))return;
-  cancelado=false;$<HTMLButtonElement>("auto").disabled=true;
-  const destino=alvo;
+  if(!await confirmar("Apontar para "+alvo[0]+" e corrigir sozinho? Confira se o caminho está livre.","Iniciar"))return;
+  cancelado=false;botoesSolve(true);
+  const destino=alvo,max=tentativas(),tol=tolerancia();
   try{
-    for(let volta=1;volta<=4;volta++){
+    for(let volta=1;volta<=max;volta++){
       alvo=destino;passo("Apontando ("+volta+")...");await irEEsperar();
       passo("Fotografando e resolvendo...");const s=await fotoResolvida(volta);conferirCancelado();
       const erro=distancia(s.ra,s.dec,destino[1],destino[2]);
-      if(erro<0.05){passo(destino[0]+" centralizado (erro de "+(erro*60).toFixed(1)+"′)."+(simulando?" Foto simulada.":""));return;}
+      if(erro<tol){passo(destino[0]+" centralizado (erro de "+(erro*60).toFixed(1)+"′)."+(simulando?" Foto simulada.":""));return;}
       if(erro>20)throw new Error("Erro de "+erro.toFixed(0)+"°, grande demais. Confira local, hora e posição inicial.");
-      if(volta===4)throw new Error("Não centralizou. Último erro: "+(erro*60).toFixed(1)+"′.");
+      if(volta===max)throw new Error("Não centralizou. Último erro: "+(erro*60).toFixed(1)+"′.");
       passo("Erro de "+(erro*60).toFixed(1)+"′. Corrigindo...");
       alvo=["foto",s.ra,s.dec];await definirAlvo();await cmd(":CS#","");
     }
   }catch(e){passo(e.message);}
-  finally{alvo=destino;$<HTMLButtonElement>("auto").disabled=false;}
+  finally{alvo=destino;botoesSolve(false);}
+});
+/* só fotografar, resolver e sincronizar (não move o telescópio) */
+$("solveagora").onclick=tenta(async()=>{
+  if(!ligado())return aviso("Conecte a placa ou use a simulação.");
+  if(!simulando&&!camera)return aviso("Conecte a câmera.");
+  if(simulando&&!alvo)return aviso("Na simulação a foto é fingida: escolha um alvo na aba Início.");
+  if(!await confirmar("Fotografar e sincronizar a montagem com a posição da foto? Só confirme se o telescópio está parado.","Sincronizar"))return;
+  cancelado=false;botoesSolve(true);
+  const anterior=alvo;
+  try{
+    passo("Fotografando e resolvendo...");const s=await fotoResolvida(2);conferirCancelado();
+    passo("Posição da foto (J2000): "+coord(s.ra,s.dec)+". Sincronizando...");
+    alvo=["foto",s.ra,s.dec];await definirAlvo();await cmd(":CS#","");
+    passo("Montagem sincronizada com a foto ("+coord(s.ra,s.dec)+")."+(simulando?" Foto simulada.":""));
+  }catch(e){passo(e.message);}
+  finally{alvo=anterior;botoesSolve(false);}
 });
 $("noite").onclick=()=>document.body.classList.toggle("noite");
 /* ---------- telescópio em 3D (x=leste, y=norte, z=cima) ---------- */

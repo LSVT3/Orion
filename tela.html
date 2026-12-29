@@ -70,6 +70,14 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 #parar i{background:var(--stop);color:#200}
 #parar svg{fill:currentColor;stroke:none}
 
+/* janela de confirmação (fica abaixo dos botões de baixo: Parar continua clicável) */
+.modal{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(2,16,20,.62);backdrop-filter:blur(3px)}
+.modal[hidden]{display:none}
+.caixa{background:var(--card);border-radius:24px;padding:26px;width:min(440px,calc(100% - 32px));box-shadow:0 20px 60px #000a}
+.caixa p{margin:0 0 22px;font-size:19px;line-height:1.35}
+.caixa .linha{justify-content:flex-end}
+.caixa button{padding:12px 22px}
+
 @media (max-width:980px){
   .palco{height:auto;min-height:0;padding-bottom:110px}
   .fundo{height:420px;bottom:auto}
@@ -148,21 +156,24 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <p id="camnome">Nenhuma câmera conectada.</p>
         <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px">
           Distância focal (mm) <input id="focal" type="number" placeholder="opcional" style="width:110px"></div>
-        <h2 style="margin-top:14px">Apontar e centralizar</h2>
-        <small>Escolha o alvo na aba Início.</small>
-        <p class="linha"><button id="auto" class="pri">Ir, fotografar e corrigir</button></p>
-        <p id="passos"></p>
       </section>
       <section class="card">
-        <h2>Plate solve de um arquivo</h2>
-        <small>Escolha uma foto tirada agora, com o telescópio parado nessa posição.</small>
-        <p><input type="file" id="foto" accept=".fits,.fit,.tif,.tiff,.png,.jpg,.jpeg" style="max-width:100%"></p>
-        <div class="linha"><button id="resolver" class="pri">Resolver foto</button><button id="syncfoto" disabled>Sincronizar montagem</button></div>
-        <p id="solve"></p>
+        <h2>Plate solve automático</h2>
+        <small>O programa fotografa, resolve com o ASTAP e corrige sozinho. Escolha o alvo na aba Início.</small>
+        <p class="linha"><button id="auto" class="pri">Ir, fotografar e corrigir</button></p>
+        <p class="linha"><button id="solveagora">Só fotografar e sincronizar</button></p>
+        <div class="linha">Tolerância (′) <input id="tol" type="number" value="3" min="0.5" max="30" step="0.5" style="width:80px">
+          Tentativas <input id="tent" type="number" value="4" min="1" max="8" step="1" style="width:70px"></div>
+        <p id="passos"></p>
       </section>
     </div>
   </div>
 </main>
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-texto">
+  <div class="caixa"><p id="modal-texto"></p>
+    <div class="linha"><button id="modal-cancelar">Cancelar</button><button id="modal-ok" class="pri">Confirmar</button></div></div>
+</div>
 
 <div class="acoes">
   <button class="acao" id="home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></i>Home</button>
@@ -187,12 +198,34 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   var temFoco = false;
   var rastreando = false;
   var lendo = false;
-  var solucao = null;
   var port = null;
   var reader = null;
   var writer = null;
   var alvo = null;
   var sim = { ra: 0, dec: 0, alvo: null, casa: true, alt: 23.5, az: 180, est: "Parado", track: false, park: false, move: null, foco: 0, fm: 0 };
+  var modalAtual = null;
+  function confirmar(texto, rotulo = "Confirmar") {
+    modalAtual?.(false);
+    return new Promise((res) => {
+      $("modal-texto").textContent = texto;
+      $("modal-ok").textContent = rotulo;
+      $("modal").hidden = false;
+      modalAtual = (v) => {
+        $("modal").hidden = true;
+        modalAtual = null;
+        res(v);
+      };
+      $("modal-cancelar").focus();
+    });
+  }
+  $("modal-ok").onclick = () => modalAtual?.(true);
+  $("modal-cancelar").onclick = () => modalAtual?.(false);
+  $("modal").addEventListener("click", (e) => {
+    if (e.target === $("modal")) modalAtual?.(false);
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape") modalAtual?.(false);
+  });
   var aviso = (t) => $("aviso").textContent = t;
   var ligado = () => port || wifi || simulando;
   async function servidor(rota, corpo) {
@@ -243,6 +276,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   }
   async function parar() {
     cancelado = true;
+    modalAtual?.(false);
     if (!wifi && location.protocol.startsWith("http")) servidor("/parar", "{}").catch(() => {
     });
     sim.move = null;
@@ -450,13 +484,13 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   var conferir = (r, ok) => aviso(r === "1" ? ok : "A placa recusou o comando.");
   $("parar").onclick = parar;
   $("home").onclick = tenta(async () => {
-    if (confirm("Mover para o home?")) {
+    if (await confirmar("Mover para o home?", "Mover")) {
       await cmd(":hC#", "");
       aviso("Home solicitado.");
     }
   });
   $("park").onclick = tenta(async () => {
-    if (confirm("Estacionar o telescópio?")) conferir(await cmd(":hP#", "1"), "Estacionando.");
+    if (await confirmar("Estacionar o telescópio?", "Estacionar")) conferir(await cmd(":hP#", "1"), "Estacionando.");
   });
   $("unpark").onclick = tenta(async () => conferir(await cmd(":hR#", "1"), "Montagem liberada."));
   $("track").onclick = tenta(async () => conferir(await cmd(rastreando ? ":Td#" : ":Te#", "1"), "Rastreio alterado."));
@@ -542,20 +576,20 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   var ERROS = ["", "abaixo do horizonte", "alto demais", "placa em espera", "montagem estacionada", "já há um movimento", "fora dos limites", "falha de hardware", "já em movimento", "erro não especificado"];
   $("ir").onclick = tenta(async () => {
     if (!alvo) return aviso("Escolha um alvo.");
-    if (!confirm("Apontar para " + alvo[0] + "? Confira se o caminho está livre.")) return;
+    if (!await confirmar("Apontar para " + alvo[0] + "? Confira se o caminho está livre.", "Apontar")) return;
     await definirAlvo();
     const r = await cmd(":MS#", "1");
     aviso(r === "0" ? "Indo para " + alvo[0] + "." : "Não foi: " + (ERROS[+r] || r) + ".");
   });
   $("sync").onclick = tenta(async () => {
     if (!alvo) return aviso("Escolha na lista o objeto que está centralizado.");
-    if (!confirm(alvo[0] + " está no centro da imagem? O Sync corrige a posição da montagem.")) return;
+    if (!await confirmar(alvo[0] + " está no centro da imagem? O Sync corrige a posição da montagem.", "Sincronizar")) return;
     await definirAlvo();
     await cmd(":CS#", "");
     aviso("Sync enviado.");
   });
   $("hora").onclick = tenta(async () => {
-    if (!confirm("Enviar data, hora e fuso deste computador para a placa?")) return;
+    if (!await confirmar("Enviar data, hora e fuso deste computador para a placa?", "Enviar")) return;
     const n = /* @__PURE__ */ new Date(), min = n.getTimezoneOffset(), m = Math.abs(min);
     const r = [
       await cmd(":SG" + (min < 0 ? "-" : "+") + d2(Math.floor(m / 60)) + ":" + d2(m % 60) + "#", "1"),
@@ -563,37 +597,6 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       await cmd(":SL" + [n.getHours(), n.getMinutes(), n.getSeconds()].map(d2).join(":") + "#", "1")
     ];
     aviso(r.every((x) => x === "1") ? "Data e hora enviadas. O local (latitude e longitude) não é alterado." : "A placa recusou a data ou a hora.");
-  });
-  $("resolver").onclick = tenta(async () => {
-    const f = $("foto").files[0];
-    if (!f) return aviso("Escolha uma foto.");
-    solucao = null;
-    $("syncfoto").disabled = true;
-    $("resolver").disabled = true;
-    $("solve").textContent = "Resolvendo...";
-    try {
-      const s = await servidor("/solve?ext=" + encodeURIComponent(f.name.slice(f.name.lastIndexOf("."))), f);
-      solucao = s;
-      $("syncfoto").disabled = false;
-      $("solve").textContent = "Centro da foto (J2000): AR " + sexa(s.ra) + ", Dec " + (s.dec < 0 ? "-" : "+") + sexa(s.dec);
-    } catch (e) {
-      $("solve").textContent = e.message;
-    } finally {
-      $("resolver").disabled = false;
-    }
-  });
-  $("syncfoto").onclick = tenta(async () => {
-    if (!ligado()) return aviso("Conecte a placa primeiro.");
-    if (!solucao || !confirm("Sincronizar? Só confirme se o telescópio não se moveu desde a foto.")) return;
-    const anterior = alvo;
-    alvo = ["foto", solucao.ra, solucao.dec];
-    try {
-      await definirAlvo();
-      await cmd(":CS#", "");
-      aviso("Sync enviado.");
-    } finally {
-      alvo = anterior;
-    }
   });
   function aba(nome) {
     $("painel-controle").style.display = nome === "camera" ? "none" : "";
@@ -647,16 +650,20 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     }
     return servidor("/camera/foto", JSON.stringify({ segundos: $("expo").value, focal: $("focal").value }));
   }
+  var tolerancia = () => Math.max(0.5, +$("tol").value || 3) / 60;
+  var tentativas = () => Math.min(8, Math.max(1, Math.round(+$("tent").value || 4)));
+  var botoesSolve = (desligar) => ["auto", "solveagora"].forEach((id) => $(id).disabled = desligar);
+  var coord = (ra, dec) => "AR " + sexa(ra) + ", Dec " + (dec < 0 ? "-" : "+") + sexa(dec);
   $("auto").onclick = tenta(async () => {
     if (!ligado()) return aviso("Conecte a placa ou use a simulação.");
     if (!alvo) return aviso("Escolha um alvo na aba Controle.");
     if (!simulando && !camera) return aviso("Conecte a câmera.");
-    if (!confirm("Apontar para " + alvo[0] + " e corrigir sozinho? Confira se o caminho está livre.")) return;
+    if (!await confirmar("Apontar para " + alvo[0] + " e corrigir sozinho? Confira se o caminho está livre.", "Iniciar")) return;
     cancelado = false;
-    $("auto").disabled = true;
-    const destino = alvo;
+    botoesSolve(true);
+    const destino = alvo, max = tentativas(), tol = tolerancia();
     try {
-      for (let volta = 1; volta <= 4; volta++) {
+      for (let volta = 1; volta <= max; volta++) {
         alvo = destino;
         passo("Apontando (" + volta + ")...");
         await irEEsperar();
@@ -664,12 +671,12 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         const s = await fotoResolvida(volta);
         conferirCancelado();
         const erro = distancia(s.ra, s.dec, destino[1], destino[2]);
-        if (erro < 0.05) {
+        if (erro < tol) {
           passo(destino[0] + " centralizado (erro de " + (erro * 60).toFixed(1) + "′)." + (simulando ? " Foto simulada." : ""));
           return;
         }
         if (erro > 20) throw new Error("Erro de " + erro.toFixed(0) + "°, grande demais. Confira local, hora e posição inicial.");
-        if (volta === 4) throw new Error("Não centralizou. Último erro: " + (erro * 60).toFixed(1) + "′.");
+        if (volta === max) throw new Error("Não centralizou. Último erro: " + (erro * 60).toFixed(1) + "′.");
         passo("Erro de " + (erro * 60).toFixed(1) + "′. Corrigindo...");
         alvo = ["foto", s.ra, s.dec];
         await definirAlvo();
@@ -679,7 +686,31 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       passo(e.message);
     } finally {
       alvo = destino;
-      $("auto").disabled = false;
+      botoesSolve(false);
+    }
+  });
+  $("solveagora").onclick = tenta(async () => {
+    if (!ligado()) return aviso("Conecte a placa ou use a simulação.");
+    if (!simulando && !camera) return aviso("Conecte a câmera.");
+    if (simulando && !alvo) return aviso("Na simulação a foto é fingida: escolha um alvo na aba Início.");
+    if (!await confirmar("Fotografar e sincronizar a montagem com a posição da foto? Só confirme se o telescópio está parado.", "Sincronizar")) return;
+    cancelado = false;
+    botoesSolve(true);
+    const anterior = alvo;
+    try {
+      passo("Fotografando e resolvendo...");
+      const s = await fotoResolvida(2);
+      conferirCancelado();
+      passo("Posição da foto (J2000): " + coord(s.ra, s.dec) + ". Sincronizando...");
+      alvo = ["foto", s.ra, s.dec];
+      await definirAlvo();
+      await cmd(":CS#", "");
+      passo("Montagem sincronizada com a foto (" + coord(s.ra, s.dec) + ")." + (simulando ? " Foto simulada." : ""));
+    } catch (e) {
+      passo(e.message);
+    } finally {
+      alvo = anterior;
+      botoesSolve(false);
     }
   });
   $("noite").onclick = () => document.body.classList.toggle("noite");

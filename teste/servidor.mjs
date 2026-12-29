@@ -76,12 +76,9 @@ try {
   placa.conexoes(); r = await req("POST", "/parar", { corpo: "{}" });
   ok("Parar repetido continua funcionando", r.status === 200);
 
-  // --- ASTAP falso ---
-  r = await req("POST", "/solve?ext=.fits", { corpo: "FOTO" });
-  ok("plate solve devolve AR (h) e Dec", r.status === 200 && Math.abs(r.json.ra - 5.588) < 1e-6 && r.json.dec === -5.39, r.texto);
-  r = await req("POST", "/solve?ext=.FITS", { corpo: "FOTO" }); ok("extensão em maiúsculas aceita", r.status === 200, r.texto);
-  r = await req("POST", "/solve?ext=.exe", { corpo: "FOTO" }); ok("extensão proibida", r.status === 500 && /FITS, TIFF, PNG ou JPG/.test(r.json.erro), r.texto);
-  r = await req("POST", "/solve?ext=.png", { corpo: "FALHA" }); ok("ASTAP não resolveu: mostra o motivo", r.status === 500 && /Sem estrelas/.test(r.json.erro), r.texto);
+  r = await req("POST", "/solve?ext=.fits", { corpo: "{}" });
+  ok("rota /solve (upload de arquivo) não existe mais", r.status === 404, r.texto);
+  ok("rota desconhecida dá 404", (await req("POST", "/qualquer", { corpo: "{}" })).status === 404);
 
   // --- câmera ---
   r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 61 }) });
@@ -96,6 +93,8 @@ try {
   t0 = Date.now(); r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 1, focal: "530" }) });
   ok("foto -> FITS -> ASTAP falso devolve a posição", r.status === 200 && Math.abs(r.json.ra - 5.588) < 1e-6 && r.json.dec === -5.39, r.texto);
   ok("a foto levou pelo menos a exposição (1 s)", Date.now() - t0 >= 1000, `${Date.now() - t0} ms`);
+  r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 1, focal: "999" }) });
+  ok("ASTAP não resolveu: mostra o motivo", r.status === 500 && /nao resolveu a foto.*Sem estrelas/.test(r.json.erro), r.texto);
   const foto = req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 20 }) });
   await espera(800); t0 = Date.now();
   await req("POST", "/parar", { corpo: "{}" });
@@ -108,7 +107,11 @@ try {
   navegador = await puppeteer.launch({ executablePath: EDGE, headless: true });
   const pag = await navegador.newPage(); await pag.setViewport({ width: 1200, height: 1000 });
   const erros = []; pag.on("pageerror", e => erros.push(e.message));
-  pag.on("dialog", d => d.accept());
+  pag.on("dialog", d => d.dismiss());
+  await pag.evaluateOnNewDocument(() => {   // confirma a janela da própria tela (flag __auto liga/desliga)
+    window.__auto = true; window.__dialogos = [];
+    setInterval(() => { const m = document.getElementById("modal"); if (window.__auto && m && !m.hidden) { window.__dialogos.push(document.getElementById("modal-texto").textContent); document.getElementById("modal-ok").click(); } }, 50);
+  });
   const txt = id => pag.$eval("#" + id, e => e.textContent);
   await pag.goto(`http://127.0.0.1:${PORTA}/`);
   await pag.$eval("#ip", e => { e.value = "127.0.0.1"; });

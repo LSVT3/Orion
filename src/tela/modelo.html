@@ -70,6 +70,14 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 #parar i{background:var(--stop);color:#200}
 #parar svg{fill:currentColor;stroke:none}
 
+/* janela de confirmação (fica abaixo dos botões de baixo: Parar continua clicável) */
+.modal{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(2,16,20,.62);backdrop-filter:blur(3px)}
+.modal[hidden]{display:none}
+.caixa{background:var(--card);border-radius:24px;padding:26px;width:min(440px,calc(100% - 32px));box-shadow:0 20px 60px #000a}
+.caixa p{margin:0 0 22px;font-size:19px;line-height:1.35}
+.caixa .linha{justify-content:flex-end}
+.caixa button{padding:12px 22px}
+
 @media (max-width:980px){
   .palco{height:auto;min-height:0;padding-bottom:110px}
   .fundo{height:420px;bottom:auto}
@@ -148,21 +156,24 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <p id="camnome">Nenhuma câmera conectada.</p>
         <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px">
           Distância focal (mm) <input id="focal" type="number" placeholder="opcional" style="width:110px"></div>
-        <h2 style="margin-top:14px">Apontar e centralizar</h2>
-        <small>Escolha o alvo na aba Início.</small>
-        <p class="linha"><button id="auto" class="pri">Ir, fotografar e corrigir</button></p>
-        <p id="passos"></p>
       </section>
       <section class="card">
-        <h2>Plate solve de um arquivo</h2>
-        <small>Escolha uma foto tirada agora, com o telescópio parado nessa posição.</small>
-        <p><input type="file" id="foto" accept=".fits,.fit,.tif,.tiff,.png,.jpg,.jpeg" style="max-width:100%"></p>
-        <div class="linha"><button id="resolver" class="pri">Resolver foto</button><button id="syncfoto" disabled>Sincronizar montagem</button></div>
-        <p id="solve"></p>
+        <h2>Plate solve automático</h2>
+        <small>O programa fotografa, resolve com o ASTAP e corrige sozinho. Escolha o alvo na aba Início.</small>
+        <p class="linha"><button id="auto" class="pri">Ir, fotografar e corrigir</button></p>
+        <p class="linha"><button id="solveagora">Só fotografar e sincronizar</button></p>
+        <div class="linha">Tolerância (′) <input id="tol" type="number" value="3" min="0.5" max="30" step="0.5" style="width:80px">
+          Tentativas <input id="tent" type="number" value="4" min="1" max="8" step="1" style="width:70px"></div>
+        <p id="passos"></p>
       </section>
     </div>
   </div>
 </main>
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-texto">
+  <div class="caixa"><p id="modal-texto"></p>
+    <div class="linha"><button id="modal-cancelar">Cancelar</button><button id="modal-ok" class="pri">Confirmar</button></div></div>
+</div>
 
 <div class="acoes">
   <button class="acao" id="home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></i>Home</button>
