@@ -300,7 +300,9 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   const vidro = cil(0.0128, 0.0128, 0.001, M.espelho, 32); vidro.position.set(0, yGuia, zGuia + 0.065); raiz.add(vidro);
   const camGuia = cil(0.0175, 0.0175, 0.04, M.tinta, 40); camGuia.position.set(0, yGuia, zGuia - 0.145); raiz.add(camGuia);
   const aneloVerm = cil(0.0182, 0.0182, 0.011, M.vermelho, 40); aneloVerm.position.set(0, yGuia, zGuia - 0.118); raiz.add(aneloVerm);
-  const rabicho = entre([0, yGuia, zGuia - 0.185], [0, yGuia + 0.012, zGuia - 0.215], 0.0022, M.fosco, 8); raiz.add(rabicho);
+  /* cabinho da câmera de guiagem: sai do fundo da câmera (que termina em zGuia - 0.165) e cai para baixo, sem ficar solto no ar */
+  raiz.add(entre([0, yGuia, zGuia - 0.163], [0, yGuia, zGuia - 0.188], 0.0022, M.fosco, 8));
+  raiz.add(entre([0, yGuia, zGuia - 0.188], [0, yGuia - 0.022, zGuia - 0.2], 0.0022, M.fosco, 8));
 
   // --- altazimutal (se a placa informar) ---
   const azGrupo = new THREE.Group(); cena.add(azGrupo);
