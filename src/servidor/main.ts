@@ -6,6 +6,7 @@ import path from "node:path";
 import * as wifi from "./wifi";
 import * as astap from "./astap";
 import * as camera from "./camera";
+import * as phd2 from "./phd2";
 import { abrirTela } from "./navegador";
 import type { ChildProcess } from "node:child_process";
 
@@ -82,7 +83,16 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
         const c = String(j.c ?? ""), t = String(j.t ?? "");
         if (!COMANDO.test(c) || !["", "1", "#"].includes(t)) throw new Error("Comando invalido");
         r = { r: await wifi.enviar(c, t as wifi.Tipo) };
+      } else if (url.pathname === "/phd2/conectar") {
+        phd2.conectar(String(j.host ?? "127.0.0.1"), Number(j.porta ?? 4400));
+      } else if (url.pathname === "/phd2/desconectar") {
+        phd2.desconectar();
+      } else if (url.pathname === "/phd2/estado") {
+        r = phd2.snapshot(Number(j.desde ?? 0));
+      } else if (url.pathname === "/phd2/comando") {
+        r = { resultado: await phd2.comando(String(j.metodo ?? ""), j.params ?? []) };
       } else if (url.pathname === "/parar") {
+        phd2.pararGuiagem(); /* o PHD2 também para de mandar pulsos à montagem */
         camera.cancelar();
         if (wifi.conectado()) await wifi.parar();
       } else if (url.pathname === "/sair") {

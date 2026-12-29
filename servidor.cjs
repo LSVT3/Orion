@@ -283,6 +283,258 @@ process.on("exit", () => {
   proc?.kill();
 });
 
+// src/servidor/phd2.ts
+var import_node_net2 = __toESM(require("node:net"), 1);
+var MAX_PASSOS = 1500;
+var MAX_ALERTAS = 30;
+var sock2 = null;
+var alvo = null;
+var reconectar = null;
+var conectado2 = false;
+var versao = "";
+var estado = "Desconectado";
+var escala = null;
+var erro = "";
+var passos = [];
+var seq2 = 0;
+var alertas = [];
+var assentando = null;
+var proximoId = 1;
+var pendentes2 = /* @__PURE__ */ new Map();
+var settleOk = (s) => s && typeof s === "object" && s.pixels >= 0.1 && s.pixels <= 10 && s.time >= 1 && s.time <= 300 && s.timeout >= 5 && s.timeout <= 600;
+var PERMITIDOS = {
+  get_app_state: (p) => p.length === 0,
+  get_pixel_scale: (p) => p.length === 0,
+  get_exposure: (p) => p.length === 0,
+  get_exposure_durations: (p) => p.length === 0,
+  loop: (p) => p.length === 0,
+  stop_capture: (p) => p.length === 0,
+  find_star: (p) => p.length === 0,
+  guide: (p) => p.length === 2 && settleOk(p[0]) && typeof p[1] === "boolean",
+  dither: (p) => p.length === 3 && typeof p[0] === "number" && p[0] >= 0.1 && p[0] <= 30 && typeof p[1] === "boolean" && settleOk(p[2]),
+  set_paused: (p) => p.length === 1 && typeof p[0] === "boolean",
+  set_exposure: (p) => p.length === 1 && Number.isInteger(p[0]) && p[0] >= 50 && p[0] <= 15e3,
+  clear_calibration: (p) => p.length === 1 && ["mount", "ao", "both"].includes(p[0]),
+  flip_calibration: (p) => p.length === 0
+};
+var alertar = (tipo, msg) => {
+  alertas.push({ t: Date.now(), tipo, msg });
+  if (alertas.length > MAX_ALERTAS) alertas.shift();
+};
+function tratarEvento(e) {
+  switch (e.Event) {
+    case "Version":
+      versao = String(e.PHDVersion ?? "");
+      break;
+    case "AppState":
+      estado = String(e.State);
+      break;
+    case "GuideStep": {
+      const sinal = (dir, positivo) => String(dir ?? "") === positivo ? 1 : -1;
+      passos.push({
+        n: ++seq2,
+        t: Number(e.Time ?? 0),
+        raPx: Number(e.RADistanceRaw ?? 0),
+        decPx: Number(e.DECDistanceRaw ?? 0),
+        raMs: Number(e.RADuration ?? 0) * sinal(e.RADirection, "East"),
+        decMs: Number(e.DECDuration ?? 0) * sinal(e.DECDirection, "North"),
+        snr: Number(e.SNR ?? 0),
+        hfd: Number(e.HFD ?? 0),
+        massa: Number(e.StarMass ?? 0),
+        raLimitado: !!e.RALimited,
+        decLimitado: !!e.DecLimited
+      });
+      if (passos.length > MAX_PASSOS) passos.shift();
+      estado = "Guiding";
+      break;
+    }
+    case "StartCalibration":
+    case "Calibrating":
+      estado = "Calibrating";
+      break;
+    case "CalibrationComplete":
+      estado = "Selected";
+      atualizarEscala();
+      break;
+    case "CalibrationFailed":
+      estado = "Stopped";
+      alertar("erro", "Calibração falhou: " + String(e.Reason ?? ""));
+      break;
+    case "StarSelected":
+      estado = "Selected";
+      break;
+    case "StartGuiding":
+      estado = "Guiding";
+      passos = [];
+      atualizarEscala();
+      break;
+    case "GuidingStopped":
+      estado = "Stopped";
+      assentando = null;
+      break;
+    case "LoopingExposures":
+      estado = "Looping";
+      break;
+    case "LoopingExposuresStopped":
+      estado = "Stopped";
+      break;
+    case "Paused":
+      estado = "Paused";
+      break;
+    case "Resumed":
+      estado = "Guiding";
+      break;
+    case "StarLost":
+    case "LockPositionLost":
+      estado = "LostLock";
+      alertar("aviso", "Estrela perdida");
+      break;
+    case "Settling":
+      assentando = { distancia: Number(e.Distance ?? 0), tempo: Number(e.Time ?? 0), tempoMax: Number(e.SettleTime ?? 0) };
+      break;
+    case "SettleDone":
+      assentando = null;
+      if (Number(e.Status ?? 0) !== 0) alertar("aviso", "Não assentou: " + String(e.Error ?? ""));
+      break;
+    case "Alert":
+      alertar(String(e.Type ?? "info"), String(e.Msg ?? ""));
+      break;
+  }
+}
+function lerLinhas(dados) {
+  for (const linha of dados.split("\n")) {
+    const t = linha.trim();
+    if (!t) continue;
+    let m;
+    try {
+      m = JSON.parse(t);
+    } catch {
+      continue;
+    }
+    if (m.Event) tratarEvento(m);
+    else if (m.id !== void 0 && pendentes2.has(m.id)) {
+      const p = pendentes2.get(m.id);
+      pendentes2.delete(m.id);
+      clearTimeout(p.timer);
+      m.error ? p.falha(new Error(String(m.error.message ?? "erro do PHD2"))) : p.ok(m.result);
+    }
+  }
+}
+function chamar2(metodo, params = [], limiteMs = 15e3) {
+  return new Promise((ok, falha) => {
+    if (!sock2 || !conectado2) return falha(new Error("PHD2 não conectado"));
+    const id = proximoId++;
+    const timer = setTimeout(() => {
+      pendentes2.delete(id);
+      falha(new Error("O PHD2 não respondeu"));
+    }, limiteMs);
+    pendentes2.set(id, { ok, falha, timer });
+    sock2.write(JSON.stringify({ method: metodo, params, id }) + "\r\n");
+  });
+}
+function atualizarEscala() {
+  chamar2("get_pixel_scale").then((r) => {
+    escala = typeof r === "number" && r > 0 ? r : null;
+  }).catch(() => {
+  });
+}
+function ligar() {
+  if (!alvo) return;
+  const s = import_node_net2.default.createConnection({ host: alvo.host, port: alvo.porta });
+  let resto = "";
+  s.setEncoding("utf8");
+  s.on("connect", () => {
+    sock2 = s;
+    conectado2 = true;
+    erro = "";
+    passos = [];
+    assentando = null;
+    escala = null;
+    estado = "Conectado";
+    chamar2("get_app_state").then((r) => {
+      if (typeof r === "string") estado = r;
+    }).catch(() => {
+    });
+    atualizarEscala();
+  });
+  s.on("data", (d) => {
+    resto += d;
+    const i = resto.lastIndexOf("\n");
+    if (i >= 0) {
+      lerLinhas(resto.slice(0, i));
+      resto = resto.slice(i + 1);
+    }
+  });
+  s.on("error", (e) => {
+    erro = e.code === "ECONNREFUSED" ? "PHD2 não está aberto ou o servidor dele está desligado (Tools > Enable Server)." : e.message;
+  });
+  s.on("close", () => {
+    if (sock2 === s) {
+      sock2 = null;
+      conectado2 = false;
+      estado = "Desconectado";
+    }
+    pendentes2.forEach((p) => {
+      clearTimeout(p.timer);
+      p.falha(new Error("Conexão com o PHD2 fechada"));
+    });
+    pendentes2.clear();
+    if (alvo) reconectar = setTimeout(ligar, 3e3);
+  });
+}
+function conectar3(host, porta) {
+  if (!host.trim() || !Number.isInteger(porta) || porta < 1 || porta > 65535) throw new Error("Endereço do PHD2 inválido");
+  desconectar();
+  alvo = { host: host.trim(), porta };
+  erro = "";
+  estado = "Conectando";
+  ligar();
+}
+function desconectar() {
+  alvo = null;
+  if (reconectar) {
+    clearTimeout(reconectar);
+    reconectar = null;
+  }
+  if (sock2) {
+    sock2.destroy();
+    sock2 = null;
+  }
+  conectado2 = false;
+  estado = "Desconectado";
+  passos = [];
+  assentando = null;
+}
+function snapshot(desde) {
+  return {
+    conectado: conectado2,
+    host: alvo?.host ?? "",
+    porta: alvo?.porta ?? 0,
+    versao,
+    estado,
+    escala,
+    passos: passos.filter((p) => p.n > desde),
+    seq: seq2,
+    alertas,
+    assentando,
+    erro
+  };
+}
+async function comando(metodo, params) {
+  const valida = PERMITIDOS[metodo];
+  if (!valida) throw new Error("Comando não permitido");
+  if (!Array.isArray(params) || !valida(params)) throw new Error("Parâmetros inválidos para " + metodo);
+  return chamar2(metodo, params);
+}
+function pararGuiagem() {
+  if (conectado2 && sock2) {
+    try {
+      sock2.write(JSON.stringify({ method: "stop_capture", params: [], id: proximoId++ }) + "\r\n");
+    } catch {
+    }
+  }
+}
+
 // src/servidor/navegador.ts
 var import_node_child_process3 = require("node:child_process");
 var import_node_fs2 = require("node:fs");
@@ -393,7 +645,16 @@ async function tratar(req, res) {
         const c = String(j.c ?? ""), t = String(j.t ?? "");
         if (!COMANDO.test(c) || !["", "1", "#"].includes(t)) throw new Error("Comando invalido");
         r = { r: await enviar(c, t) };
+      } else if (url.pathname === "/phd2/conectar") {
+        conectar3(String(j.host ?? "127.0.0.1"), Number(j.porta ?? 4400));
+      } else if (url.pathname === "/phd2/desconectar") {
+        desconectar();
+      } else if (url.pathname === "/phd2/estado") {
+        r = snapshot(Number(j.desde ?? 0));
+      } else if (url.pathname === "/phd2/comando") {
+        r = { resultado: await comando(String(j.metodo ?? ""), j.params ?? []) };
       } else if (url.pathname === "/parar") {
+        pararGuiagem();
         cancelar();
         if (conectado()) await parar();
       } else if (url.pathname === "/sair") {
