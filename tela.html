@@ -95,6 +95,7 @@ small{color:var(--soft);font-size:14px}
   </section>
 </main>
 <script>
+"use strict";
 (() => {
   // src/main.ts
   var $ = (id) => document.getElementById(id);
@@ -102,17 +103,17 @@ small{color:var(--soft);font-size:14px}
   var cancelado = false;
   var camera = false;
   var wifi = false;
+  var buf = "";
+  var simulando = false;
+  var fila = Promise.resolve();
+  var temFoco = false;
+  var rastreando = false;
+  var lendo = false;
   var solucao = null;
   var port = null;
   var reader = null;
   var writer = null;
-  var buf = "";
-  var simulando = false;
-  var fila = Promise.resolve();
   var alvo = null;
-  var temFoco = false;
-  var rastreando = false;
-  var lendo = false;
   var sim = { ra: 0, dec: 0, alvo: null, casa: true, alt: 23.5, az: 180, est: "Parado", track: false, park: false, move: null, foco: 0, fm: 0 };
   var aviso = (t) => $("aviso").textContent = t;
   var ligado = () => port || wifi || simulando;
