@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu Telescópio</title>
+<style>
+:root{--bg:#06232a;--card:#0d343a;--btn:#174a50;--ink:#f1fffa;--soft:#a9cbc5;--acc:#7df0c1;--accink:#05261d;--stop:#ff8468}
+body.noite{--bg:#0d0000;--card:#1b0303;--btn:#300707;--ink:#ff6b5a;--soft:#b0453a;--acc:#d83a2a;--accink:#160000;--stop:#ff3b25}
+*{box-sizing:border-box;font-family:Segoe UI,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);padding:20px;min-height:100vh}
+header,.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between}
+input{border:0;border-radius:12px;background:var(--btn);color:var(--ink);padding:11px;font-size:15px}
+button,select{border:0;border-radius:12px;background:var(--btn);color:var(--ink);padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer}
+button.on,button.pri{background:var(--acc);color:var(--accink)}
+button:disabled{opacity:.4;cursor:default}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:20px;align-items:start}
+.card{background:var(--card);border-radius:20px;padding:18px}
+h1{font-size:40px;margin:4px 0 18px}
+small{color:var(--soft);font-size:14px}
+.num{font-size:30px;font-weight:700;margin-top:12px}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:8px;justify-content:center;margin:16px 0}
+.pad button{height:64px;touch-action:none;user-select:none}
+#parar{background:var(--stop);color:#200;margin-left:auto;font-size:20px;padding:14px 48px}
+#cena{width:100%;height:440px;display:block;touch-action:none;cursor:grab}
+#vista{grid-column:1/-1}
+#aviso{min-height:22px;color:var(--soft);margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="linha">
+    <button id="usb" class="pri">Conectar USB</button>
+    <select id="baud" aria-label="Velocidade da porta"><option>9600</option><option>19200</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option></select>
+    <input id="ip" value="192.168.0.1" size="13" aria-label="IP da placa"><input id="porta" value="9999" size="5" aria-label="Porta"><button id="wifi">Conectar Wi-Fi</button>
+    <button id="sim">Simulação</button>
+  </div>
+  <button id="noite">Modo noturno</button>
+</header>
+<div id="aviso">Conecte a placa ou use a simulação.</div>
+<div class="linha" style="margin-top:14px"><button data-aba="controle" class="on">Controle</button><button data-aba="camera">Câmera</button><button id="parar">■ PARAR</button></div>
+<main>
+  <section class="card" id="vista">
+    <small>Posição informada pela placa. Arraste para girar a vista.</small>
+    <canvas id="cena"></canvas>
+  </section>
+  <section class="card">
+    <small id="modo">Desconectado</small>
+    <h1 id="estado">—</h1>
+    <small>Altura</small><div class="num" id="alt">—</div>
+    <small>Azimute</small><div class="num" id="az">—</div>
+    <div class="linha" style="margin-top:18px">
+      <button id="home">Home</button><button id="park">Estacionar</button><button id="unpark">Liberar</button><button id="track">Rastrear</button>
+    </div>
+  </section>
+  <section class="card">
+    <small>Segure a seta para mover</small>
+    <div class="pad">
+      <span></span><button data-dir="n">▲ N</button><span></span>
+      <button data-dir="e">◀ L</button><button id="sync">Sync</button><button data-dir="w">O ▶</button>
+      <span></span><button data-dir="s">▼ S</button><span></span>
+    </div>
+    <div class="linha">Velocidade
+      <select id="vel"><option value="2" selected>1×</option><option value="5">8×</option><option value="6">20×</option><option value="7">48×</option></select>
+    </div>
+    <p>Foco: <b id="foco">—</b></p>
+    <div class="linha"><button data-foco="+">Foco para dentro</button><button data-foco="-">Foco para fora</button></div>
+  </section>
+  <section class="card">
+    <small id="alvoinfo">Escolha um alvo</small>
+    <h2 id="alvonome">—</h2>
+    <div class="linha" id="alvos"></div>
+    <p><button id="ir" class="pri">Ir agora</button></p>
+    <small>Antes de usar "Ir agora", confira local, data e hora.</small>
+    <p><button id="hora">Enviar hora do computador</button></p>
+  </section>
+  <section class="card aba-camera">
+    <h2>Câmera (USB)</h2>
+    <button id="camconectar">Conectar câmera</button>
+    <p id="camnome">Nenhuma câmera conectada.</p>
+    <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px">
+      Distância focal (mm) <input id="focal" type="number" placeholder="opcional" style="width:110px"></div>
+    <h2>Apontar e centralizar</h2>
+    <small>Escolha o alvo na lista da aba Controle.</small>
+    <p class="linha"><button id="auto" class="pri">Ir, fotografar e corrigir</button></p>
+    <p id="passos"></p>
+  </section>
+  <section class="card aba-camera">
+    <h2>Plate solve de um arquivo</h2>
+    <small>Escolha uma foto tirada agora, com o telescópio parado nessa posição.</small>
+    <p><input type="file" id="foto" accept=".fits,.fit,.tif,.tiff,.png,.jpg,.jpeg"></p>
+    <div class="linha"><button id="resolver" class="pri">Resolver foto</button><button id="syncfoto" disabled>Sincronizar montagem</button></div>
+    <p id="solve"></p>
+  </section>
+</main>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>
