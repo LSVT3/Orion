@@ -1,4 +1,4 @@
-// OnStepBR: serve a tela no navegador, fala com a placa por Wi-Fi e chama o ASTAP.
+// Orion: serve a tela no navegador, fala com a placa por Wi-Fi e chama o ASTAP.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { appendFileSync, mkdirSync, statSync, truncateSync } from "node:fs";
@@ -121,7 +121,7 @@ servidor.on("error", async (e: NodeJS.ErrnoException) => {
     /* já está rodando? então só abre a janela de novo */
     try {
       const t = await (await fetch(ENDERECO + "/")).text();
-      if (t.includes("<title>OnStepBR</title>")) {
+      if (t.includes("<title>Orion</title>")) {
         registrar("ja estava rodando: so abri a janela");
         if (!SEM_NAVEGADOR) abrirTela(ENDERECO, true);
         setTimeout(() => process.exit(0), 1500);
@@ -144,7 +144,7 @@ for (const sinal of ["SIGINT", "SIGBREAK", "SIGHUP", "SIGTERM"] as const)
 servidor.listen(PORTA, "127.0.0.1", () => {
   try { if (statSync(LOG).size > 1_000_000) truncateSync(LOG, 0); } catch { /* ainda não existe */ }
   registrar(`iniciado na porta ${PORTA} (node ${process.version})`);
-  console.log(`OnStepBR em ${ENDERECO}  (feche esta janela para sair)`);
+  console.log(`Orion em ${ENDERECO}  (feche esta janela para sair)`);
   if (SEM_NAVEGADOR) return;
   setTimeout(() => {
     const t0 = Date.now();

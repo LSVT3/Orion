@@ -1,6 +1,6 @@
 // Abre a tela numa janela de aplicativo (Edge ou Chrome em modo --app: sem barra de endereço nem abas).
 // O USB (Web Serial) continua funcionando porque é o mesmo navegador. Sem Edge/Chrome, usa o navegador padrão.
-// A janela usa um perfil só do OnStepBR: assim o processo dela vive até a janela fechar e o servidor sabe quando encerrar.
+// A janela usa um perfil só do Orion: assim o processo dela vive até a janela fechar e o servidor sabe quando encerrar.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";

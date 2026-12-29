@@ -414,7 +414,7 @@ const coord=(ra:number,dec:number)=>"AR "+sexa(ra)+", Dec "+(dec<0?"-":"+")+sexa
 $("auto").onclick=tenta(async()=>{
   if(!ligado())return aviso("Conecte a placa ou use a simulação.");
   if(!alvo)return aviso("Escolha um alvo na aba Controle.");
-  if(alvo[3]==="sol")return passo("Por segurança, o OnStepBR não fotografa nem centraliza o Sol automaticamente.");
+  if(alvo[3]==="sol")return passo("Por segurança, o Orion não fotografa nem centraliza o Sol automaticamente.");
   if(!simulando&&!camera)return aviso("Conecte a câmera.");
   if(!await confirmar("Apontar para "+alvo[0]+" e corrigir sozinho? Confira se o caminho está livre.","Iniciar"))return;
   cancelado=false;botoesSolve(true);
@@ -450,10 +450,10 @@ $("solveagora").onclick=tenta(async()=>{
   finally{alvo=anterior;botoesSolve(false);}
 });
 $("sair").onclick=tenta(async()=>{
-  if(!await confirmar("Fechar o OnStepBR? Será enviado um comando de parar antes de fechar.","Fechar"))return;
+  if(!await confirmar("Fechar o Orion? Será enviado um comando de parar antes de fechar.","Fechar"))return;
   await parar();
   try{await servidor("/sair","{}");}catch(e){}
-  document.body.innerHTML='<p style="padding:40px;font:20px Segoe UI,sans-serif">OnStepBR encerrado. Pode fechar esta janela.</p>';
+  document.body.innerHTML='<p style="padding:40px;font:20px Segoe UI,sans-serif">Orion encerrado. Pode fechar esta janela.</p>';
   window.close();
 });
 /* ao fechar a janela com a placa no USB: tenta mandar parar (no Wi-Fi o servidor já faz isso) */
@@ -599,13 +599,28 @@ function montar(a:number,b:number){
 const tela=$<HTMLCanvasElement>("cena");
 /* WebGL (telescópio realista); sem WebGL, cai para o desenho simples em 2D */
 const sem3d=!!(window as any).__sem3d; /* interruptor dos testes que não tratam do 3D: não desenha nada (nem 3D, nem 2D) */
-let r3d:Cena3D|null=null;
-if(!sem3d&&webglDisponivel()){try{r3d=criarCena3D(tela);}catch(e){r3d=null;}}
-const ctx=(r3d?document.createElement("canvas"):tela).getContext("2d")!;
-(window as any).__3d={modo:r3d?"webgl":"simples",quadros:0,pixels:()=>r3d?r3d.pixelsDesenhados():-1};
+let r3d:Cena3D|null=null,carregando3d=true,ctx:CanvasRenderingContext2D=document.createElement("canvas").getContext("2d")!;
+/* o 3D é montado depois que o logo de carregamento já apareceu (montar o telescópio leva um instante) */
+function iniciar3D(){
+  setTimeout(()=>{
+    if(!sem3d&&webglDisponivel()){try{r3d=criarCena3D(tela);}catch(e){r3d=null;}}
+    if(!r3d)ctx=tela.getContext("2d")!;
+    (window as any).__3d.modo=r3d?"webgl":"simples";
+    carregando3d=false;
+  },30);
+}
+requestAnimationFrame(iniciar3D);
+/* some com o logo de carregamento (depois de pelo menos 0,8 s, para não piscar) */
+let carregandoVisivel=true;
+function fimCarregamento(){
+  if(!carregandoVisivel)return;carregandoVisivel=false;
+  setTimeout(()=>{const c=$("carregando");c.classList.add("saindo");setTimeout(()=>c.remove(),450);},Math.max(0,800-performance.now()));
+}
+(window as any).__3d={modo:"carregando",quadros:0,pixels:()=>r3d?r3d.pixelsDesenhados():-1};
 let ultimoQuadro=0;
 function desenhar(){
-  if(sem3d){requestAnimationFrame(desenhar);return;}
+  if(carregando3d){requestAnimationFrame(desenhar);return;}
+  if(sem3d){fimCarregamento();requestAnimationFrame(desenhar);return;}
   if(r3d){const t=performance.now();if(t-ultimoQuadro<33){requestAnimationFrame(desenhar);return;}ultimoQuadro=t;} /* o 3D realista não precisa de 60 quadros por segundo: 30 já é fluido e poupa a placa de vídeo */
   const [a,b]=eixos();
   if(cena.a===null){cena.a=a;cena.b=b;}
@@ -615,7 +630,7 @@ function desenhar(){
     const e=alin.ativo?alin.erro:null;
     r3d.render({lat:cena.lat,a:cena.a,b:cena.b!,altaz:cena.altaz,giro:cena.giro,incl:cena.incl,zoom:cena.zoom,noite:document.body.classList.contains("noite"),
       seta:e&&Math.hypot(...e.mover)>0?{mover:e.mover,total:e.total}:null});
-    alin.faces=r3d.facesSeta();(window as any).__3d.quadros++;
+    alin.faces=r3d.facesSeta();(window as any).__3d.quadros++;fimCarregamento();
     requestAnimationFrame(desenhar);return;
   }
   montar(cena.a,cena.b!);
@@ -643,7 +658,7 @@ function desenhar(){
   });
   ctx.fillStyle=noite?"#b0453a":"#9cc3bd";ctx.font="bold 14px Segoe UI,sans-serif";ctx.textAlign="center";
   ([["N",[0,1,0]],["S",[0,-1,0]],["L",[1,0,0]],["O",[-1,0,0]]] as [string,V3][]).forEach(([t,v])=>ctx.fillText(t,...ponto(soma(vz(v,0.85),[0,0,-1.45]))));
-  requestAnimationFrame(desenhar);
+  fimCarregamento();requestAnimationFrame(desenhar);
 }
 let arr:[number,number]|null=null;
 tela.addEventListener("pointerdown",e=>{arr=[e.clientX,e.clientY];tela.setPointerCapture(e.pointerId);});

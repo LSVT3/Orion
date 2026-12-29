@@ -1,10 +1,10 @@
-// Testa o OnStepBR.exe (lançador sem janela preta). O navegador é suprimido; nada toca equipamento.
+// Testa o Orion.exe (lançador sem janela preta). O navegador é suprimido; nada toca equipamento.
 import { spawn, execFileSync } from "node:child_process";
 import http from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-const PORTA = 8797, EXE = path.resolve("OnStepBR.exe"), LOG = path.resolve("logs", "servidor.log");
+const PORTA = 8797, EXE = path.resolve("Orion.exe"), LOG = path.resolve("logs", "servidor.log");
 const checks = {};
 const ok = (nome, cond, extra = "") => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome + (cond ? "" : "  " + extra)); };
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -24,7 +24,7 @@ const rodar = (env = {}) => {
   return { p, fim };
 };
 
-ok("OnStepBR.exe existe", existsSync(EXE));
+ok("Orion.exe existe", existsSync(EXE));
 let l1;
 try {
   // 1) abre o servidor escondido
@@ -33,7 +33,7 @@ try {
   const r1 = await l1.fim;
   ok("o lançador termina sozinho sem erro (código 0)", r1.codigo === 0 && r1.ms < 8000, JSON.stringify(r1));
   const html = await get();
-  ok("o servidor ficou rodando depois que o lançador saiu", !!html && html.includes("<title>OnStepBR</title>"));
+  ok("o servidor ficou rodando depois que o lançador saiu", !!html && html.includes("<title>Orion</title>"));
   const pid = ps(`(Get-NetTCPConnection -LocalPort ${PORTA} -State Listen).OwningProcess`);
   ok("quem escuta a porta é o node.exe", /node/i.test(ps(`(Get-Process -Id ${pid}).ProcessName`)), pid);
   ok("sem janela: o servidor não tem janela própria", ps(`(Get-Process -Id ${pid}).MainWindowHandle`) === "0");
@@ -56,7 +56,7 @@ try {
   const sem = rodar({ PATH: "C:\\Windows\\System32", ProgramFiles: "C:\\nao-existe", "ProgramFiles(x86)": "C:\\nao-existe", LOCALAPPDATA: "C:\\nao-existe" });
   await espera(2500);
   const titulo = ps(`(Get-Process -Id ${sem.p.pid} -ErrorAction SilentlyContinue).MainWindowTitle`);
-  ok("sem Node.js aparece o aviso 'OnStepBR' e o lançador espera", sem.p.exitCode === null && titulo === "OnStepBR", `exit=${sem.p.exitCode} titulo=${titulo}`);
+  ok("sem Node.js aparece o aviso 'Orion' e o lançador espera", sem.p.exitCode === null && titulo === "Orion", `exit=${sem.p.exitCode} titulo=${titulo}`);
   sem.p.kill();
 } finally {
   await chamar("POST", "/sair");

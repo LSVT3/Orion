@@ -736,7 +736,7 @@ servidor.on("error", async (e) => {
   if (e.code === "EADDRINUSE") {
     try {
       const t = await (await fetch(ENDERECO + "/")).text();
-      if (t.includes("<title>OnStepBR</title>")) {
+      if (t.includes("<title>Orion</title>")) {
         registrar("ja estava rodando: so abri a janela");
         if (!SEM_NAVEGADOR) abrirTela(ENDERECO, true);
         setTimeout(() => process.exit(0), 1500);
@@ -768,7 +768,7 @@ servidor.listen(PORTA, "127.0.0.1", () => {
   } catch {
   }
   registrar(`iniciado na porta ${PORTA} (node ${process.version})`);
-  console.log(`OnStepBR em ${ENDERECO}  (feche esta janela para sair)`);
+  console.log(`Orion em ${ENDERECO}  (feche esta janela para sair)`);
   if (SEM_NAVEGADOR) return;
   setTimeout(() => {
     const t0 = Date.now();

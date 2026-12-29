@@ -34,7 +34,7 @@ try {
   let pag;
   for (let i = 0; i < 20 && !pag; i++) { pag = (await nav1.pages()).find(p => p.url().startsWith("http://127.0.0.1:" + PORTA)); if (!pag) await espera(250); }
   if (pag) await pag.waitForFunction(() => document.readyState === "complete", { timeout: 8000 }).catch(() => {});
-  ok("a tela carregou (título OnStepBR)", pag && (await pag.title()) === "OnStepBR");
+  ok("a tela carregou (título Orion)", pag && (await pag.title()) === "Orion");
   ok("Web Serial (USB) disponível nessa janela", pag && (await pag.evaluate(() => !!navigator.serial)));
   const consulta = "(Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -like '*--app=http://127.0.0.1:" + PORTA + "*' } | Select-Object -First 1).CommandLine";
   const linha = execFileSync("powershell", ["-NoProfile", "-Command", consulta], { encoding: "utf8" });

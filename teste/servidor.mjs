@@ -30,7 +30,7 @@ try {
 
   // --- segurança e rotas ---
   let r = await req("GET", "/");
-  ok("GET / entrega a tela", r.status === 200 && r.texto.includes("<title>OnStepBR</title>"));
+  ok("GET / entrega a tela", r.status === 200 && r.texto.includes("<title>Orion</title>"));
   ok("GET em outro caminho dá 404", (await req("GET", "/tela.html")).status === 404);
   ok("GET com Host de outro site dá 404", (await req("GET", "/", { host: "evil.com" })).status === 404);
   ok("POST sem X-Tela dá 403", (await req("POST", "/cmd", { tela: false, corpo: "{}" })).status === 403);

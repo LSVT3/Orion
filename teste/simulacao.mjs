@@ -41,7 +41,7 @@ try {
   };
 
   await pag.goto("http://127.0.0.1:8765/");
-  ok("tela abre e título certo", (await pag.title()) === "OnStepBR");
+  ok("tela abre e título certo", (await pag.title()) === "Orion");
   ok("Parar visível antes de conectar", await pag.$eval("#parar", e => e.getBoundingClientRect().height > 0));
 
   await pag.click("#sim");
@@ -328,7 +328,7 @@ try {
   // botão de fechar o programa (cancelar não fecha nada)
   await pag.evaluate(() => { window.__auto = false; });
   await pag.click("[data-aba=conexao]"); await pag.click("#sair"); await espera(300);
-  ok("Fechar o OnStepBR pede confirmação na tela", (await modalVisivel()) && /^Fechar o OnStepBR\?/.test(await txt("modal-texto")));
+  ok("Fechar o Orion pede confirmação na tela", (await modalVisivel()) && /^Fechar o Orion\?/.test(await txt("modal-texto")));
   await pag.click("#modal-cancelar"); await espera(300);
   ok("cancelar mantém o programa aberto", !(await modalVisivel()) && (await pag.$eval("#cena", e => e.getBoundingClientRect().height > 0)));
   ok("Conexão é uma aba (do lado esquerdo, depois de Guiagem) e não um menu suspenso", (await pag.$$eval(".abas [data-aba]", bs => bs.map(b => b.dataset.aba).join())).endsWith("guiagem,conexao") && (await pag.$("#conexao")) === null);
