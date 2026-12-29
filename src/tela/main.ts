@@ -2,6 +2,7 @@ import * as Efem from "./efemerides";
 import * as Al from "./alinhamento";
 import { iniciarLayout } from "./layout";
 import { iniciarGuiagem } from "./guiagem";
+import { criarCena3D, webglDisponivel, type Cena3D } from "./modelo3d";
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (posição calculada na hora) */
 const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"]];
@@ -446,7 +447,7 @@ $("sair").onclick=tenta(async()=>{
 addEventListener("pagehide",()=>{if(writer)writer.write(new TextEncoder().encode(":Q#"+(temFoco?":FQ#":""))).catch(()=>{});});
 $("noite").onclick=()=>document.body.classList.toggle("noite");
 /* ---------- telescópio em 3D (x=leste, y=norte, z=cima) ---------- */
-const cena={lat:-23.5,alt:23.5,az:180,lado:"N",altaz:false,casa:true,giro:0.9,incl:0.22,a:null as number|null,b:null as number|null};
+const cena={lat:-23.5,alt:23.5,az:180,lado:"N",altaz:false,casa:true,giro:0.9,incl:0.22,zoom:1,a:null as number|null,b:null as number|null};
 function angulo(t:string){const p=t.split(/[^0-9]+/).filter(Boolean).map(Number);return (t.trim()[0]==="-"?-1:1)*(p[0]+(p[1]||0)/60+(p[2]||0)/3600);}
 const G=Math.PI/180;
 type V3=[number,number,number];
@@ -582,12 +583,24 @@ function montar(a:number,b:number){
   }
 }
 
-const tela=$<HTMLCanvasElement>("cena"),ctx=tela.getContext("2d")!;
+const tela=$<HTMLCanvasElement>("cena");
+/* WebGL (telescópio realista); sem WebGL, cai para o desenho simples em 2D */
+let r3d:Cena3D|null=null;
+if(webglDisponivel()){try{r3d=criarCena3D(tela);}catch(e){r3d=null;}}
+const ctx=(r3d?document.createElement("canvas"):tela).getContext("2d")!;
+(window as any).__3d={modo:r3d?"webgl":"simples",quadros:0,pixels:()=>r3d?r3d.pixelsDesenhados():-1};
 function desenhar(){
   const [a,b]=eixos();
   if(cena.a===null){cena.a=a;cena.b=b;}
   let da=a-cena.a; if(cena.altaz)da=((da%360)+540)%360-180;
   cena.a+=da*0.08; cena.b!+=(b-cena.b!)*0.08;
+  if(r3d){
+    const e=alin.ativo?alin.erro:null;
+    r3d.render({lat:cena.lat,a:cena.a,b:cena.b!,altaz:cena.altaz,giro:cena.giro,incl:cena.incl,zoom:cena.zoom,noite:document.body.classList.contains("noite"),
+      seta:e&&Math.hypot(...e.mover)>0?{mover:e.mover,total:e.total}:null});
+    alin.faces=r3d.facesSeta();(window as any).__3d.quadros++;
+    requestAnimationFrame(desenhar);return;
+  }
   montar(cena.a,cena.b!);
   const L=tela.clientWidth,A=tela.clientHeight,dpr=devicePixelRatio||1;
   if(tela.width!==Math.round(L*dpr)||tela.height!==Math.round(A*dpr)){tela.width=L*dpr;tela.height=A*dpr;}
@@ -619,6 +632,7 @@ let arr:[number,number]|null=null;
 tela.addEventListener("pointerdown",e=>{arr=[e.clientX,e.clientY];tela.setPointerCapture(e.pointerId);});
 tela.addEventListener("pointermove",e=>{if(!arr)return;cena.giro+=(e.clientX-arr[0])*0.008;cena.incl=Math.max(-0.1,Math.min(1.3,cena.incl+(e.clientY-arr[1])*0.006));arr=[e.clientX,e.clientY];});
 ["pointerup","pointercancel"].forEach(n=>tela.addEventListener(n,()=>arr=null));
+tela.addEventListener("wheel",e=>{e.preventDefault();cena.zoom=Math.max(0.6,Math.min(3.2,cena.zoom*(e.deltaY<0?1.1:1/1.1)));},{passive:false}); /* roda do mouse: aproxima e afasta */
 
 /* ---------- aba Telescópio ---------- */
 type InfoCamera={resX?:number,resY?:number,pixX?:number,pixY?:number,maxBin?:number,tipo?:number,descricao?:string};

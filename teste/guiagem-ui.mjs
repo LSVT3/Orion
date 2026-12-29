@@ -12,7 +12,7 @@ const comSinal = v => (v >= 0 ? "+" : "−") + nf(Math.abs(v));
 
 const phd2 = await iniciarPhd2Falso();
 const srv = spawn("node", ["servidor.cjs"], { stdio: "ignore", env: { ...process.env, TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1" } });
-const nav = await puppeteer.launch({ executablePath: EDGE, headless: true });
+const nav = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 try {
   await espera(1200);
   const pag = await nav.newPage(); await pag.setViewport({ width: 1500, height: 1000 });

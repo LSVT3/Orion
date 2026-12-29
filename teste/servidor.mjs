@@ -105,7 +105,7 @@ try {
   ok("nova foto funciona depois de cancelar", r.status === 200, r.texto);
 
   // --- tela conversando com a placa falsa por Wi-Fi ---
-  navegador = await puppeteer.launch({ executablePath: EDGE, headless: true });
+  navegador = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const pag = await navegador.newPage(); await pag.setViewport({ width: 1200, height: 1000 });
   const erros = []; pag.on("pageerror", e => erros.push(e.message));
   pag.on("dialog", d => d.dismiss());

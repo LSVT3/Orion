@@ -10,7 +10,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 
 // sobe o servidor sem abrir o navegador
 const py = spawn("node", ["servidor.cjs"], { stdio: "ignore", env: { ...process.env, TELESCOPIO_SEM_NAVEGADOR: "1" } });
-const navegador = await puppeteer.launch({ executablePath: EDGE, headless: true });
+const navegador = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const checks = {}, bruto = {}, erros = [];
 const ok = (nome, cond, extra = "") => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome + (cond ? "" : "  " + extra)); };
 
@@ -177,8 +177,13 @@ try {
   await pag.click("#noite");
   ok("modo noturno liga", await pag.$eval("body", e => e.classList.contains("noite")));
   await pag.click("#noite");
-  bruto.pixels3d = await pag.$eval("#cena", c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
-  ok("3D desenhado no canvas", bruto.pixels3d > 5000);
+  bruto.modo3d = await pag.evaluate(() => window.__3d.modo);
+  ok("3D realista em WebGL", bruto.modo3d === "webgl", bruto.modo3d);
+  const q0 = await pag.evaluate(() => window.__3d.quadros);
+  const vivo = await pag.waitForFunction(q => window.__3d.quadros > q + 3, { timeout: 4000 }, q0).then(() => true).catch(() => false);
+  ok("o laço do 3D segue vivo (quadros novos)", vivo, `${q0} -> ${await pag.evaluate(() => window.__3d.quadros)}`);
+  bruto.pixels3d = await pag.evaluate(() => window.__3d.pixels());
+  ok("3D desenhado no canvas", bruto.pixels3d > 20000, String(bruto.pixels3d));
   const cv = await (await pag.$("#cena")).boundingBox();
   const antes = await pag.screenshot({ clip: cv });
   await pag.mouse.move(cv.x + 300, cv.y + 200); await pag.mouse.down();
