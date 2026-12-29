@@ -25,22 +25,33 @@ function fimCarregamento(){
 }
 (window as any).__3d={modo:"carregando",quadros:0,pixels:()=>r3d?r3d.pixelsDesenhados():-1};
 let ultimoQuadro=0;
+/* Movimento contínuo: a cada posição nova, o desenho vai até ela em velocidade constante, no tempo que costuma levar até a próxima
+   leitura. Assim a velocidade na tela é a que a placa informa (a do motor), com um atraso de uma leitura. */
+const trecho={de:[0,0],para:[0,0],inicio:0,dura:1,mudou:0};
+function seguir(a:number,b:number){
+  const t=performance.now();
+  if(cena.a===null){cena.a=a;cena.b=b;trecho.de=[a,b];trecho.para=[a,b];trecho.mudou=t;return;}
+  if(Math.abs(a-trecho.para[0])>1e-6||Math.abs(b-trecho.para[1])>1e-6){
+    trecho.de=[cena.a!,cena.b!];trecho.para=[a,b];trecho.inicio=t;
+    trecho.dura=Math.max(100,Math.min(1200,t-trecho.mudou))*1.15;trecho.mudou=t;
+  }
+  const f=Math.min(1,(t-trecho.inicio)/trecho.dura);
+  let da=trecho.para[0]-trecho.de[0]; if(cena.altaz)da=((da%360)+540)%360-180; /* azimute: pelo caminho curto */
+  cena.a=trecho.de[0]+da*f;cena.b=trecho.de[1]+(trecho.para[1]-trecho.de[1])*f;
+}
 export function desenhar(){
   if(carregando3d){requestAnimationFrame(desenhar);return;}
   if(sem3d){fimCarregamento();requestAnimationFrame(desenhar);return;}
   if(r3d){const t=performance.now();if(t-ultimoQuadro<33){requestAnimationFrame(desenhar);return;}ultimoQuadro=t;} /* o 3D realista não precisa de 60 quadros por segundo: 30 já é fluido e poupa a placa de vídeo */
-  const [a,b]=eixos();
-  if(cena.a===null){cena.a=a;cena.b=b;}
-  let da=a-cena.a; if(cena.altaz)da=((da%360)+540)%360-180;
-  cena.a+=da*0.08; cena.b!+=(b-cena.b!)*0.08;
+  seguir(...eixos() as [number,number]);
   if(r3d){
     const e=alin.ativo?alin.erro:null;
-    r3d.render({lat:cena.lat,a:cena.a,b:cena.b!,altaz:cena.altaz,giro:cena.giro,incl:cena.incl,zoom:cena.zoom,noite:document.body.classList.contains("noite"),
+    r3d.render({lat:cena.lat,a:cena.a!,b:cena.b!,altaz:cena.altaz,giro:cena.giro,incl:cena.incl,zoom:cena.zoom,noite:document.body.classList.contains("noite"),
       seta:e&&Math.hypot(...e.mover)>0?{mover:e.mover,total:e.total}:null});
     alin.faces=r3d.facesSeta();(window as any).__3d.quadros++;fimCarregamento();
     requestAnimationFrame(desenhar);return;
   }
-  montar(cena.a,cena.b!);
+  montar(cena.a!,cena.b!);
   const L=tela.clientWidth,A=tela.clientHeight,dpr=devicePixelRatio||1;
   if(tela.width!==Math.round(L*dpr)||tela.height!==Math.round(A*dpr)){tela.width=L*dpr;tela.height=A*dpr;}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,L,A);

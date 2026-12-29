@@ -18,7 +18,16 @@ export async function iniciar(){
   atualizarPlaca();lerRelogio();
   aviso(simulando?"Nada é enviado ao telescópio.":"Conectado. Teste as setas em 1× primeiro.");
 }
-let lendo=false;
+const graus=(s:string)=>s.split(/[*:']/)[0].replace("+","")+"°";
+let lendo=false,lendoRapido=false,movendoAte=0,ultimaPosicao="";
+/* enquanto a montagem se mexe, a posição é lida várias vezes por segundo (o desenho fica contínuo) */
+export const marcarMovimento=()=>{movendoAte=Date.now()+2000;};
+async function lerPosicao(){
+  const alt=await cmd(":GA#"),az=await cmd(":GZ#"),lado=await cmd(":Gm#");
+  $("alt").textContent=graus(alt);$("az").textContent=graus(az);
+  cena.alt=angulo(alt);cena.az=angulo(az);cena.lado=lado; /* tudo junto, para o desenho nunca ver uma posição pela metade */
+  if(alt+az+lado!==ultimaPosicao){if(ultimaPosicao)marcarMovimento();ultimaPosicao=alt+az+lado;}
+}
 export function iniciarConexao(){
   $("usb").onclick=async()=>{
     if(!navigator.serial)return aviso("Abra este arquivo no Chrome ou no Edge do computador.");
@@ -46,16 +55,14 @@ export function iniciarConexao(){
   };
 
   /* ---------- leitura periódica ---------- */
-  const graus=(s:string)=>s.split(/[*:']/)[0].replace("+","")+"°";
   let contaTaxa=0;
   setInterval(async()=>{
     if(lendo||!ligado())return; lendo=true;
     try{
-      $("alt").textContent=graus(await cmd(":GA#"));
-      $("az").textContent=graus(await cmd(":GZ#"));
+      await lerPosicao();
       const u=await cmd(":GU#");
-      cena.alt=angulo(await cmd(":GA#"));cena.az=angulo(await cmd(":GZ#"));
-      cena.lado=await cmd(":Gm#");cena.altaz=u.includes("A");cena.casa=u.includes("H");
+      if(!u.includes("N"))marcarMovimento();
+      cena.altaz=u.includes("A");cena.casa=u.includes("H");
       setRastreando(!u.includes("n"));atualizarPlaca();
       if(++contaTaxa%5===1)mostrarTaxa(u,rastreando?await cmd(":GT#"):"0"); /* a cada 5 s lê a taxa de rastreio real e confere */
       /* Go-To pedido e a montagem já parou: liga o rastreio (a placa pode ou não ligar sozinha) */
@@ -69,4 +76,9 @@ export function iniciarConexao(){
     }catch(e){aviso(e.message);}
     lendo=false;
   },1000);
+  setInterval(async()=>{
+    if(lendoRapido||!ligado()||Date.now()>movendoAte)return; lendoRapido=true;
+    try{await lerPosicao();}catch(e){} /* a leitura de 1 s avisa se houver erro */
+    lendoRapido=false;
+  },250);
 }

@@ -75,12 +75,15 @@ try {
   await pag.click("#parar"); await espera(600);
   await pag.evaluate(() => { window.__auto = true; });
 
-  // segurar seta N, soltar, conferir que parou
-  const a0 = await num("alt");
+  // segurar seta N, soltar, conferir que parou (48×: a simulação anda na velocidade real, então lê com minutos de arco)
+  const fino = async id => { const [g, m] = (await pag.evaluate(c => window.__cmd(c), id === "alt" ? ":GA#" : ":GZ#")).split("*"); return Math.abs(+g) * (g.startsWith("-") ? -1 : 1) + +m / 60 * (g.startsWith("-") ? -1 : 1); };
+  const velocidade = v => pag.$eval("#vel", (e, x) => { e.value = x; e.dispatchEvent(new Event("input")); }, v);
+  await velocidade("3");
+  const a0 = await fino("alt");
   const soltaN = await segurar("[data-dir=n]", 2200);
-  const a1 = await num("alt");
+  const a1 = await fino("alt");
   await soltaN(); await espera(1500);
-  const a2 = await num("alt"); await espera(1500); const a3 = await num("alt");
+  const a2 = await fino("alt"); await espera(1500); const a3 = await fino("alt");
   bruto.setaN = [a0, a1, a2, a3];
   ok("seta N sobe a altura enquanto segura", a1 > a0);
   ok("seta N para ao soltar", a2 === a3);
@@ -88,9 +91,9 @@ try {
   // setas S/L/O
   for (const d of ["s", "e", "w"]) {
     const campo = d === "s" ? "alt" : "az";
-    const antes = await num(campo);
+    const antes = await fino(campo);
     const solta = await segurar(`[data-dir=${d}]`, 1800); await solta(); await espera(1500);
-    const depois = await num(campo);
+    const depois = await fino(campo);
     bruto["seta_" + d] = [antes, depois];
     ok("seta " + d + " move no sentido certo", d === "w" ? depois > antes : depois < antes);
   }
@@ -98,10 +101,10 @@ try {
   // velocidade 48x
   await pag.$eval("#vel", e => { e.value = "3"; e.dispatchEvent(new Event("input")); });
   ok("rótulo de velocidade 48×", (await txt("velrot")) === "48×");
-  const v0 = await num("alt");
+  const v0 = await fino("alt");
   const soltaV = await segurar("[data-dir=n]", 1500); await soltaV(); await espera(1200);
-  bruto.vel = [v0, await num("alt")];
-  ok("velocidade selecionável e seta ainda move", bruto.vel[1] > v0);
+  bruto.vel = [v0, await fino("alt")];
+  ok("48× anda na velocidade real (cerca de 0,2°/s)", bruto.vel[1] - v0 > 0.2 && bruto.vel[1] - v0 < 0.45, String(bruto.vel));
   await pag.$eval("#vel", e => { e.value = "0"; e.dispatchEvent(new Event("input")); });
 
   // alvo, Ir agora, Parar no meio
@@ -305,6 +308,7 @@ try {
   await pag.click("[data-aba=controle]"); await (await chip("Canopus")).click(); await pag.click("#ir");
   await pag.waitForFunction(() => /^Indo para Canopus/.test(document.getElementById("aviso").textContent), { timeout: 8000 });
   await esperarArrival();
+  await espera(2500); // o app ainda liga o rastreio até ~2,5 s depois de o Go-To ser aceito
   await pag.evaluate(() => window.__cmd(":Td#", "1"));   // rastreio desligado: o alinhamento deve ligar sozinho
   await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 8000 });
 

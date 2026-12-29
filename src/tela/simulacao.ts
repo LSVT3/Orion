@@ -2,20 +2,28 @@
 import * as Al from "./alinhamento";
 import { d2, sexa } from "./base";
 
-export const sim={taxa:"sideral",vp:3,ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:23.5,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0};
+export const sim={taxa:"sideral",vp:3,mult:1,ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:24,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0};
 /* taxas esperadas em Hz (sideral 15,041″/s = 60,164 Hz; solar 15,000″/s = 60,000 Hz; lunar e King são as da placa) */
 export const REF_HZ:Record<string,number>={sideral:60.16427,solar:60.0,lunar:57.9,king:60.136};
+const SIDERAL=15.041/3600; /* graus por segundo */
+const MULT:Record<string,number>={R2:1,R5:8,R6:20,R7:48};
+/* Go-To a 3°/s na velocidade "normal" (na placa real, depende do firmware e da mecânica) */
+const GOTO_GRAUS_S=3,FATOR=[0,2,1.5,1,0.667,0.5];
+/* resposta no formato da placa: graus*minutos */
+function grausMin(v:number){const t=Math.round(Math.abs(v)*60);return (v<0&&t?"-":"")+Math.floor(t/60)+"*"+d2(t%60);}
+
 /* ---------- simulação ---------- */
 export function simCmd(c:string):string{
   const k=c.slice(1,-1);
   if(k==="GVP")return "On-Step (simulado)";
-  if(k==="GA")return Math.round(sim.alt)+"*00";
-  if(k==="GZ")return Math.round((sim.az+360)%360)+"*00";
+  if(k==="GA")return grausMin(sim.alt);
+  if(k==="GZ")return grausMin(Math.round((((sim.az%360)+360)%360)*60)%21600/60);
   if(k==="GU")return (sim.track?"":"n")+(sim.est==="Parado"?"N":"")+(sim.park?"P":"p")+(sim.casa?"H":"")+(sim.est==="Indo ao home"?"h":"")+(sim.taxa==="lunar"?"(":sim.taxa==="solar"?"O":sim.taxa==="king"?"k":"");
   if(k==="GT")return sim.track?REF_HZ[sim.taxa].toFixed(5):"0";
-  if(k==="GX92")return String(1000/[0,2,1.5,1,0.667,0.5][sim.vp]);
+  if(k==="GX92")return String(1000/FATOR[sim.vp]);
   if(/^SX93,[1-5]$/.test(k)){sim.vp=+k.slice(5);return "";}
   if(k==="TQ"||k==="TL"||k==="TS"||k==="TK"){sim.taxa=({TQ:"sideral",TL:"lunar",TS:"solar",TK:"king"} as Record<string,string>)[k];return "";}
+  if(k in MULT){sim.mult=MULT[k];return "";}
   if(k==="Fa")return "1";
   if(k==="FG")return String(Math.round(sim.foco));
   if(k==="Gm")return sim.casa?"N":(((sim.az%360)+360)%360<180?"W":"E");
@@ -40,7 +48,7 @@ export function simCmd(c:string):string{
   if(k==="Td"){sim.track=false;return "1";}
   if(k==="hP"){sim.park=true;sim.track=false;return "1";}
   if(k==="hR"){sim.park=false;return "1";}
-  if(k==="hC"){sim.est="Indo ao home";sim.track=false;sim.alvo=[23.5,180];return "";}
+  if(k==="hC"){sim.est="Indo ao home";sim.track=false;sim.alvo=[24,180];return "";}
   if(k==="MS"){if(sim.park)return "4";const R=Math.PI/180,f=-23.5*R,d=sim.dec*R,H=(4-sim.ra)*15*R;
     const h=Math.asin(Math.sin(f)*Math.sin(d)+Math.cos(f)*Math.cos(d)*Math.cos(H));
     const z=Math.atan2(-Math.cos(d)*Math.sin(H),Math.sin(d)*Math.cos(f)-Math.cos(d)*Math.cos(H)*Math.sin(f));
@@ -48,11 +56,14 @@ export function simCmd(c:string):string{
   return "1";
 }
 export function iniciarSimulacao(){
+  let antes=performance.now();
   setInterval(()=>{
-    if(sim.move){const v=0.3;if(sim.move==="n")sim.alt=Math.min(90,sim.alt+v);if(sim.move==="s")sim.alt=Math.max(0,sim.alt-v);if(sim.move==="e")sim.az-=v;if(sim.move==="w")sim.az+=v;}
+    const agora=performance.now(),dt=Math.min(1,(agora-antes)/1000);antes=agora; /* segundos reais desde a última volta */
+    if(sim.move){const v=SIDERAL*sim.mult*dt;if(sim.move==="n")sim.alt=Math.min(90,sim.alt+v);if(sim.move==="s")sim.alt=Math.max(0,sim.alt-v);if(sim.move==="e")sim.az-=v;if(sim.move==="w")sim.az+=v;}
     sim.foco+=sim.fm*5;
     if(sim.alvo){const da=sim.alvo[0]-sim.alt,dz=((sim.alvo[1]-sim.az)%360+540)%360-180,m=Math.max(Math.abs(da),Math.abs(dz));
-      if(m<2){sim.alt=sim.alvo[0];sim.az=sim.alvo[1];sim.alvo=null;sim.casa=sim.est==="Indo ao home";sim.est="Parado";}
-      else{sim.alt+=da*2/m;sim.az+=dz*2/m;}}
+      const passo=GOTO_GRAUS_S*FATOR[sim.vp]*dt;
+      if(m<=passo){sim.alt=sim.alvo[0];sim.az=sim.alvo[1];sim.alvo=null;sim.casa=sim.est==="Indo ao home";sim.est="Parado";}
+      else{sim.alt+=da*passo/m;sim.az+=dz*passo/m;}}
   },100);
 }
