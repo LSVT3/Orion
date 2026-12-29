@@ -368,7 +368,7 @@ try {
   ok("Fechar o Orion pede confirmação na tela", (await modalVisivel()) && /^Fechar o Orion\?/.test(await txt("modal-texto")));
   await pag.click("#modal-cancelar"); await espera(300);
   ok("cancelar mantém o programa aberto", !(await modalVisivel()) && (await pag.$eval("#cena", e => e.getBoundingClientRect().height > 0)));
-  ok("Conexão é uma aba (do lado esquerdo, depois de Guiagem) e não um menu suspenso", (await pag.$$eval(".abas [data-aba]", bs => bs.map(b => b.dataset.aba).join())).endsWith("guiagem,conexao") && (await pag.$("#conexao")) === null);
+  ok("Conexão é uma aba (do lado esquerdo, depois de Guiagem e Clima) e não um menu suspenso", (await pag.$$eval(".abas [data-aba]", bs => bs.map(b => b.dataset.aba).join())).endsWith("guiagem,clima,conexao") && (await pag.$("#conexao")) === null);
   await pag.evaluate(() => { window.__auto = true; });
 
   // aba Telescópio

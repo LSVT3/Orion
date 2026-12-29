@@ -24,9 +24,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 
 // src/servidor/main.ts
 var import_node_http = __toESM(require("node:http"), 1);
-var import_promises4 = require("node:fs/promises");
+var import_promises5 = require("node:fs/promises");
 var import_node_fs4 = require("node:fs");
-var import_node_path5 = __toESM(require("node:path"), 1);
+var import_node_path6 = __toESM(require("node:path"), 1);
 
 // src/servidor/wifi.ts
 var import_node_net = __toESM(require("node:net"), 1);
@@ -673,11 +673,49 @@ function guardar(fits) {
 }
 var ler = (desde) => seq3 > desde ? { seq: seq3, previa: ultima } : { seq: seq3 };
 
+// src/servidor/clima.ts
+var import_promises4 = require("node:fs/promises");
+var import_node_os3 = require("node:os");
+var import_node_path4 = __toESM(require("node:path"), 1);
+var URL_BASE = process.env.CLIMA_URL || "https://api.open-meteo.com/v1/forecast";
+var CACHE = process.env.TELESCOPIO_CLIMA_CACHE || import_node_path4.default.join(process.env.LOCALAPPDATA || (0, import_node_os3.tmpdir)(), "OnStepBR", "clima.json");
+async function lerCache(lat, lon) {
+  try {
+    const g = JSON.parse(await (0, import_promises4.readFile)(CACHE, "utf8"));
+    return g.lat === lat && g.lon === lon ? g : null;
+  } catch {
+    return null;
+  }
+}
+async function buscar2(latitude, longitude) {
+  if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) throw new Error("Local invalido");
+  if (process.env.TELESCOPIO_SEM_NAVEGADOR && !process.env.CLIMA_URL) return { indisponivel: true, erro: "Clima desligado no modo de teste" };
+  const lat = latitude.toFixed(2), lon = longitude.toFixed(2);
+  const consulta = `?latitude=${lat}&longitude=${lon}&timezone=auto&wind_speed_unit=kmh&forecast_days=2&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m,is_day&hourly=temperature_2m,dew_point_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,precipitation_probability`;
+  try {
+    const r = await fetch(URL_BASE + consulta, { signal: AbortSignal.timeout(8e3) });
+    if (!r.ok) throw new Error("O servico de clima respondeu " + r.status);
+    const dados = await r.json();
+    if (!dados?.current || !dados?.hourly) throw new Error("Resposta de clima inesperada");
+    const g = { atualizado: Date.now(), lat, lon, dados };
+    try {
+      await (0, import_promises4.mkdir)(import_node_path4.default.dirname(CACHE), { recursive: true });
+      await (0, import_promises4.writeFile)(CACHE, JSON.stringify(g));
+    } catch {
+    }
+    return { ...g, offline: false };
+  } catch (e) {
+    const g = await lerCache(lat, lon);
+    if (g) return { ...g, offline: true, erro: String(e?.message ?? e) };
+    return { indisponivel: true, erro: "Sem internet e ainda nao ha clima guardado para este local" };
+  }
+}
+
 // src/servidor/navegador.ts
 var import_node_child_process3 = require("node:child_process");
 var import_node_fs3 = require("node:fs");
-var import_node_os3 = require("node:os");
-var import_node_path4 = __toESM(require("node:path"), 1);
+var import_node_os4 = require("node:os");
+var import_node_path5 = __toESM(require("node:path"), 1);
 var CANDIDATOS = [
   ["Microsoft", "Edge", "Application", "msedge.exe"],
   ["Google", "Chrome", "Application", "chrome.exe"]
@@ -686,7 +724,7 @@ function acharNavegador() {
   const pastas = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA];
   for (const c of CANDIDATOS)
     for (const pasta of pastas) {
-      const exe = pasta && import_node_path4.default.join(pasta, ...c);
+      const exe = pasta && import_node_path5.default.join(pasta, ...c);
       if (exe && (0, import_node_fs3.existsSync)(exe)) return exe;
     }
   return null;
@@ -697,7 +735,7 @@ function abrirTela(url, desanexar = false) {
     (0, import_node_child_process3.spawn)("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
     return null;
   }
-  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path4.default.join(process.env.LOCALAPPDATA || (0, import_node_os3.tmpdir)(), "OnStepBR", "perfil");
+  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path5.default.join(process.env.LOCALAPPDATA || (0, import_node_os4.tmpdir)(), "OnStepBR", "perfil");
   const extra = (process.env.TELESCOPIO_NAVEGADOR_EXTRA ?? "").split(" ").filter(Boolean);
   const filho = (0, import_node_child_process3.spawn)(
     exe,
@@ -712,12 +750,12 @@ function abrirTela(url, desanexar = false) {
 var PORTA = Number(process.env.TELESCOPIO_PORTA ?? 8765);
 var AQUI = __dirname;
 var MAX_CORPO = 200 * 1024 * 1024;
-var LOG = import_node_path5.default.join(AQUI, "logs", "servidor.log");
+var LOG = import_node_path6.default.join(AQUI, "logs", "servidor.log");
 var SEM_NAVEGADOR = !!process.env.TELESCOPIO_SEM_NAVEGADOR;
 var COMANDO = /^:[ -"$-~]{1,38}#$/;
 function registrar(msg) {
   try {
-    (0, import_node_fs4.mkdirSync)(import_node_path5.default.dirname(LOG), { recursive: true });
+    (0, import_node_fs4.mkdirSync)(import_node_path6.default.dirname(LOG), { recursive: true });
     (0, import_node_fs4.appendFileSync)(LOG, `${(/* @__PURE__ */ new Date()).toISOString()} ${msg}
 `);
   } catch {
@@ -761,7 +799,7 @@ async function tratar(req, res) {
   const local = host === `127.0.0.1:${PORTA}` || host === `localhost:${PORTA}`;
   if (req.method === "GET") {
     if (!local || req.url !== "/") return responder(res, 404, "", "text/plain");
-    return responder(res, 200, await (0, import_promises4.readFile)(import_node_path5.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
+    return responder(res, 200, await (0, import_promises5.readFile)(import_node_path6.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
   }
   if (req.method !== "POST" || !local || req.headers["x-tela"] !== "1") return responder(res, 403, "", "text/plain");
   const url = new URL(req.url ?? "/", "http://x");
@@ -777,6 +815,9 @@ async function tratar(req, res) {
       const foto = await fotografar(seg, j.focal);
       guardar(foto);
       r = await resolver(foto, ".fits");
+    } else if (url.pathname === "/clima") {
+      const j = JSON.parse(corpo.toString() || "{}");
+      r = await buscar2(Number(j.lat), Number(j.lon));
     } else if (url.pathname === "/camera/previa") {
       r = ler(Number(JSON.parse(corpo.toString() || "{}").desde ?? 0));
     } else {

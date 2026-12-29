@@ -9,6 +9,7 @@ import * as camera from "./camera";
 import * as phd2 from "./phd2";
 import * as catalogo from "./catalogo";
 import * as previa from "./previa";
+import * as clima from "./clima";
 import { abrirTela } from "./navegador";
 import type { ChildProcess } from "node:child_process";
 
@@ -79,6 +80,9 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
       const foto = await camera.fotografar(seg, j.focal);
       previa.guardar(foto); /* a tela já pode mostrar a imagem enquanto o ASTAP resolve */
       r = await astap.resolver(foto, ".fits");
+    } else if (url.pathname === "/clima") {
+      const j = JSON.parse(corpo.toString() || "{}");
+      r = await clima.buscar(Number(j.lat), Number(j.lon));
     } else if (url.pathname === "/camera/previa") {
       r = previa.ler(Number(JSON.parse(corpo.toString() || "{}").desde ?? 0));
     } else {
