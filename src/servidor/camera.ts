@@ -66,11 +66,13 @@ const naFila = <T>(f: () => Promise<T>): Promise<T> => { const p = fila.then(f);
 
 export const cancelar = () => { cancelando = true; };
 
-export function conectar(): Promise<string> {
+export type InfoCamera = { resX?: number; resY?: number; pixX?: number; pixY?: number; maxBin?: number; tipo?: number; descricao?: string };
+
+export function conectar(): Promise<{ nome: string; info: InfoCamera }> {
   return naFila(async () => {
     const r = await chamar("conectar", {}, 0);
     conectada = true;
-    return String(r.nome);
+    return { nome: String(r.nome), info: (r.info ?? {}) as InfoCamera };
   });
 }
 

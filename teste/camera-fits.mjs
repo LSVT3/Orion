@@ -20,6 +20,9 @@ const arq = path.join(tmpdir(), "teste-fits-" + process.pid + ".fits");
 try {
   let r = await chamar("pronto"); ok("sem câmera conectada dá erro", !r.ok && /Conecte a camera/.test(r.erro), JSON.stringify(r));
   r = await chamar("conectar"); ok("conecta na câmera falsa", r.ok && r.r.nome === "Camera falsa (teste)", JSON.stringify(r));
+  const i = r.r.info ?? {};
+  ok("lê resolução e pixel da câmera", i.resX === 64 && i.resY === 48 && i.pixX === 3.76 && i.pixY === 3.76, JSON.stringify(i));
+  ok("lê binning máximo, tipo de sensor e descrição", i.maxBin === 4 && i.tipo === 1 && i.descricao === "Camera falsa para testes", JSON.stringify(i));
 
   r = await chamar("expor", { segundos: 0.8 }); ok("inicia exposição", r.ok, JSON.stringify(r));
   r = await chamar("pronto"); ok("ainda não está pronta no início", r.ok && r.r.pronto === false, JSON.stringify(r));

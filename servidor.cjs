@@ -251,7 +251,7 @@ function conectar2() {
   return naFila(async () => {
     const r = await chamar("conectar", {}, 0);
     conectada = true;
-    return String(r.nome);
+    return { nome: String(r.nome), info: r.info ?? {} };
   });
 }
 function fotografar(segundos, focal) {
@@ -349,7 +349,7 @@ async function tratar(req, res) {
     const corpo = await lerCorpo(req);
     let r = {};
     if (url.pathname === "/camera/conectar") {
-      r = { nome: await conectar2() };
+      r = await conectar2();
     } else if (url.pathname === "/camera/foto") {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);

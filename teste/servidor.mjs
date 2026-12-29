@@ -90,6 +90,7 @@ try {
   ok("foto sem conectar a câmera dá erro", r.status === 500 && /Conecte a camera/.test(r.json.erro), r.texto);
   r = await req("POST", "/camera/conectar", { corpo: "{}" });
   ok("conecta na câmera falsa", r.status === 200 && r.json.nome === "Camera falsa (teste)", r.texto);
+  ok("conexão devolve as informações da câmera", r.json.info?.resX === 64 && r.json.info?.pixX === 3.76 && r.json.info?.maxBin === 4, r.texto);
   t0 = Date.now(); r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 1, focal: "530" }) });
   ok("foto -> FITS -> ASTAP falso devolve a posição", r.status === 200 && Math.abs(r.json.ra - 5.588) < 1e-6 && r.json.dec === -5.39, r.texto);
   ok("a foto levou pelo menos a exposição (1 s)", Date.now() - t0 >= 1000, `${Date.now() - t0} ms`);

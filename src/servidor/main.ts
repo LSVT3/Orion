@@ -46,7 +46,7 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
     const corpo = await lerCorpo(req);
     let r: unknown = {};
     if (url.pathname === "/camera/conectar") {
-      r = { nome: await camera.conectar() };
+      r = await camera.conectar();
     } else if (url.pathname === "/camera/foto") {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);

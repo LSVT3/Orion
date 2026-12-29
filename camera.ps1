@@ -64,6 +64,8 @@ public class CameraFalsa {
     public bool Connected;
     public int CameraXSize = 64, CameraYSize = 48, BinX = 1, BinY = 1, StartX, StartY, NumX, NumY;
     public double PixelSizeX = 3.76, PixelSizeY = 3.76;
+    public int MaxBinX = 4, SensorType = 1;
+    public string Description = "Camera falsa para testes";
     DateTime fim = DateTime.MinValue; bool abortada;
     public void StartExposure(double s, bool luz) { fim = DateTime.UtcNow.AddSeconds(s); abortada = false; }
     public bool ImageReady { get { return !abortada && DateTime.UtcNow >= fim; } }
@@ -98,7 +100,12 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
                 }
                 $c.Connected = $true
                 $cam = $c
-                $r = @{ nome = [string]$cam.Name }
+                # informações da câmera (cada uma pode não existir em drivers antigos)
+                $info = @{}
+                foreach ($par in @(@("resX", "CameraXSize"), @("resY", "CameraYSize"), @("pixX", "PixelSizeX"), @("pixY", "PixelSizeY"), @("maxBin", "MaxBinX"), @("tipo", "SensorType"), @("descricao", "Description"))) {
+                    try { $v = $cam.($par[1]); if ($null -ne $v) { $info[$par[0]] = $v } } catch { }
+                }
+                $r = @{ nome = [string]$cam.Name; info = $info }
             }
             "expor" {
                 if ($null -eq $cam) { throw "Conecte a camera primeiro" }
