@@ -89,6 +89,21 @@ try {
   r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 0 }) });
   ok("exposição zero recusada", r.status === 500 && /ate 60 s/.test(r.json.erro), r.texto);
 
+  r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 1 }) });
+  ok("foto sem conectar a câmera dá erro", r.status === 500 && /Conecte a camera/.test(r.json.erro), r.texto);
+  r = await req("POST", "/camera/conectar", { corpo: "{}" });
+  ok("conecta na câmera falsa", r.status === 200 && r.json.nome === "Camera falsa (teste)", r.texto);
+  t0 = Date.now(); r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 1, focal: "530" }) });
+  ok("foto -> FITS -> ASTAP falso devolve a posição", r.status === 200 && Math.abs(r.json.ra - 5.588) < 1e-6 && r.json.dec === -5.39, r.texto);
+  ok("a foto levou pelo menos a exposição (1 s)", Date.now() - t0 >= 1000, `${Date.now() - t0} ms`);
+  const foto = req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 20 }) });
+  await espera(800); t0 = Date.now();
+  await req("POST", "/parar", { corpo: "{}" });
+  r = await foto;
+  ok("Parar cancela a exposição em andamento", r.status === 500 && /Foto cancelada/.test(r.json.erro) && Date.now() - t0 < 1500, `${r.texto} ${Date.now() - t0} ms`);
+  r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 1 }) });
+  ok("nova foto funciona depois de cancelar", r.status === 200, r.texto);
+
   // --- tela conversando com a placa falsa por Wi-Fi ---
   navegador = await puppeteer.launch({ executablePath: EDGE, headless: true });
   const pag = await navegador.newPage(); await pag.setViewport({ width: 1200, height: 1000 });

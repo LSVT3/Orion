@@ -24,9 +24,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 
 // src/servidor/main.ts
 var import_node_http = __toESM(require("node:http"), 1);
-var import_promises2 = require("node:fs/promises");
-var import_node_child_process2 = require("node:child_process");
-var import_node_path2 = __toESM(require("node:path"), 1);
+var import_promises3 = require("node:fs/promises");
+var import_node_child_process3 = require("node:child_process");
+var import_node_path3 = __toESM(require("node:path"), 1);
 
 // src/servidor/wifi.ts
 var import_node_net = __toESM(require("node:net"), 1);
@@ -169,14 +169,119 @@ async function resolver(dados, ext) {
 }
 
 // src/servidor/camera.ts
-var cancelar = () => {
+var import_node_child_process2 = require("node:child_process");
+var import_promises2 = require("node:fs/promises");
+var import_node_os2 = require("node:os");
+var import_node_path2 = __toESM(require("node:path"), 1);
+var proc = null;
+var pendentes = /* @__PURE__ */ new Map();
+var seq = 0;
+var conectada = false;
+var cancelando = false;
+var fila2 = Promise.resolve();
+var espera2 = (ms) => new Promise((r) => setTimeout(r, ms));
+function iniciar() {
+  if (proc) return;
+  const script = import_node_path2.default.join(__dirname, "camera.ps1");
+  const ps32 = process.env.TELESCOPIO_PS32 && process.env.SystemRoot ? import_node_path2.default.join(process.env.SystemRoot, "SysWOW64", "WindowsPowerShell", "v1.0", "powershell.exe") : "powershell.exe";
+  const args = ["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-File", script];
+  if (process.env.TELESCOPIO_CAMERA_FALSA) args.push("-Falsa");
+  const p = (0, import_node_child_process2.spawn)(ps32, args, { windowsHide: true });
+  proc = p;
+  let resto = "";
+  p.stdout.setEncoding("utf8");
+  p.stdout.on("data", (d) => {
+    resto += d;
+    let i;
+    while ((i = resto.indexOf("\n")) >= 0) {
+      const linha = resto.slice(0, i).trim();
+      resto = resto.slice(i + 1);
+      let m;
+      try {
+        m = JSON.parse(linha);
+      } catch {
+        continue;
+      }
+      const pend = pendentes.get(m.id);
+      if (!pend) continue;
+      pendentes.delete(m.id);
+      clearTimeout(pend.timer);
+      m.ok ? pend.ok(m.r ?? {}) : pend.falha(new Error(m.erro || "Erro na camera"));
+    }
+  });
+  p.stderr.resume();
+  const encerrar = (motivo) => {
+    if (proc === p) {
+      proc = null;
+      conectada = false;
+    }
+    const todos = [...pendentes.values()];
+    pendentes = /* @__PURE__ */ new Map();
+    todos.forEach((x) => {
+      clearTimeout(x.timer);
+      x.falha(new Error(motivo));
+    });
+  };
+  p.on("error", (e) => encerrar("Nao foi possivel abrir o PowerShell (" + e.message + ")"));
+  p.on("exit", () => encerrar("A ponte da camera fechou. Conecte a camera de novo."));
+}
+function chamar(cmd, dados = {}, limite = 3e4) {
+  iniciar();
+  const id = ++seq;
+  return new Promise((ok, falha) => {
+    const pend = { ok, falha };
+    if (limite) pend.timer = setTimeout(() => {
+      pendentes.delete(id);
+      falha(new Error("A camera nao respondeu"));
+      proc?.kill();
+    }, limite);
+    pendentes.set(id, pend);
+    proc.stdin.write(JSON.stringify({ id, cmd, ...dados }) + "\n");
+  });
+}
+var naFila = (f) => {
+  const p = fila2.then(f);
+  fila2 = p.catch(() => {
+  });
+  return p;
 };
-async function conectar2() {
-  throw new Error("Câmera ainda não disponível neste servidor");
+var cancelar = () => {
+  cancelando = true;
+};
+function conectar2() {
+  return naFila(async () => {
+    const r = await chamar("conectar", {}, 0);
+    conectada = true;
+    return String(r.nome);
+  });
 }
-async function fotografar(_segundos, _focal) {
-  throw new Error("Câmera ainda não disponível neste servidor");
+function fotografar(segundos, focal) {
+  return naFila(async () => {
+    if (!conectada) throw new Error("Conecte a camera primeiro");
+    cancelando = false;
+    await chamar("expor", { segundos });
+    const limite = Date.now() + (segundos + 60) * 1e3;
+    while (!(await chamar("pronto")).pronto) {
+      if (cancelando || Date.now() > limite) {
+        await chamar("abortar").catch(() => {
+        });
+        throw new Error(cancelando ? "Foto cancelada" : "A camera nao entregou a foto");
+      }
+      await espera2(200);
+    }
+    const f = Number(focal);
+    const caminho = import_node_path2.default.join((0, import_node_os2.tmpdir)(), `telescopio-foto-${process.pid}-${Date.now()}.fits`);
+    try {
+      await chamar("salvar", { caminho, focal: f > 0 ? f : 0 }, 12e4);
+      return await (0, import_promises2.readFile)(caminho);
+    } finally {
+      await (0, import_promises2.rm)(caminho, { force: true });
+    }
+  });
 }
+process.on("exit", () => {
+  proc?.kill();
+});
 
 // src/servidor/main.ts
 var PORTA = Number(process.env.TELESCOPIO_PORTA ?? 8765);
@@ -210,7 +315,7 @@ async function tratar(req, res) {
   const local = host === `127.0.0.1:${PORTA}` || host === `localhost:${PORTA}`;
   if (req.method === "GET") {
     if (!local || req.url !== "/") return responder(res, 404, "", "text/plain");
-    return responder(res, 200, await (0, import_promises2.readFile)(import_node_path2.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
+    return responder(res, 200, await (0, import_promises3.readFile)(import_node_path3.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
   }
   if (req.method !== "POST" || !local || req.headers["x-tela"] !== "1") return responder(res, 403, "", "text/plain");
   const url = new URL(req.url ?? "/", "http://x");
@@ -255,5 +360,5 @@ var servidor = import_node_http.default.createServer((req, res) => {
 servidor.listen(PORTA, "127.0.0.1", () => {
   console.log(`Meu Telescopio em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
   if (!process.env.TELESCOPIO_SEM_NAVEGADOR)
-    setTimeout(() => (0, import_node_child_process2.spawn)("cmd", ["/c", "start", "", `http://127.0.0.1:${PORTA}`], { detached: true, stdio: "ignore" }).unref(), 500);
+    setTimeout(() => (0, import_node_child_process3.spawn)("cmd", ["/c", "start", "", `http://127.0.0.1:${PORTA}`], { detached: true, stdio: "ignore" }).unref(), 500);
 });
