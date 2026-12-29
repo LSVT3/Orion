@@ -37,6 +37,7 @@ export function iniciarGuiagem(dep: Dep) {
   let snap: Snap | null = null;
   let passos: Passo[] = [], ultima = 0, janela = 120, idxHover = -1, pausadoLocal = false;
   /* mensagem escrita pelo app: um alerta do PHD2 só a substitui se for mais novo */
+  let sobre = false; /* o mouse ou o foco estão no gráfico: não redesenha, senão a mira e a dica somem a cada segundo */
   let manual = { texto: "", t: 0 };
   const avisoG = (texto: string) => { manual = { texto, t: Date.now() }; el("g-aviso").textContent = texto; };
   const CHAVE = "onstepbr:phd2";
@@ -137,12 +138,14 @@ export function iniciarGuiagem(dep: Dep) {
     const esconder = () => { mira.setAttribute("visibility", "hidden"); pts.forEach(q => q.setAttribute("visibility", "hidden")); tip().hidden = true; idxHover = -1; };
     const maisPerto = (cx: number) => { const r = svg.getBoundingClientRect(), tv = tMin + ((cx - r.left) * (W / r.width) - m.e) / (W - m.e - m.d) * dt; let b = 0; j.forEach((p, i) => { if (Math.abs(p.t - tv) < Math.abs(j[b].t - tv)) b = i; }); return b; };
     svg.addEventListener("pointermove", e => mostrar(maisPerto(e.clientX)));
-    svg.addEventListener("pointerleave", esconder);
+    svg.addEventListener("pointerenter", () => { sobre = true; });
+    svg.addEventListener("pointerleave", () => { esconder(); sobre = false; desenharGrafico(); });
+    svg.addEventListener("focus", () => { sobre = true; });
     svg.addEventListener("keydown", e => {
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); mostrar(Math.max(0, Math.min(j.length - 1, (idxHover < 0 ? j.length - 1 : idxHover) + (e.key === "ArrowLeft" ? -1 : 1)))); }
-      if (e.key === "Escape") esconder();
+      if (e.key === "Escape") { esconder(); sobre = false; svg.blur(); desenharGrafico(); }
     });
-    svg.addEventListener("blur", esconder);
+    svg.addEventListener("blur", () => { esconder(); sobre = false; desenharGrafico(); });
   }
 
   /* ---------- gráfico do alvo (cada ponto = um passo; o mais novo é maior) ---------- */
@@ -193,7 +196,7 @@ export function iniciarGuiagem(dep: Dep) {
     const agora = Date.now(), recente = s?.alertas.filter(a => agora - a.t < 30000).pop();
     if (s && !conectado && s.erro) el("g-aviso").textContent = s.erro; else if (recente && recente.t > manual.t) el("g-aviso").textContent = recente.msg;
   }
-  function renderTudo() { atualizarEstado(); atualizarTiles(); desenharGrafico(); desenharAlvo(); desenharTabela(); }
+  function renderTudo() { atualizarEstado(); atualizarTiles(); if (!sobre) desenharGrafico(); desenharAlvo(); desenharTabela(); }
 
   async function consultar() {
     try {
@@ -207,7 +210,7 @@ export function iniciarGuiagem(dep: Dep) {
     } catch (e) { /* o programa fechou: o resto da tela já avisa */ }
   }
   setInterval(consultar, 1000); consultar();
-  new ResizeObserver(() => { if (el("painel-guiagem").offsetParent) desenharGrafico(); }).observe(el("g-grafico"));
+  new ResizeObserver(() => { if (!sobre && el("painel-guiagem").offsetParent) desenharGrafico(); }).observe(el("g-grafico"));
 
   const cmd = async (metodo: string, params: unknown[] = []) => (await dep.servidor("/phd2/comando", JSON.stringify({ metodo, params }))).resultado;
   const tenta = (f: () => Promise<unknown>) => async () => { try { await f(); } catch (e: any) { avisoG(e.message); dep.aviso(e.message); } await consultar(); };

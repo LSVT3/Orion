@@ -18,6 +18,7 @@ try {
   const pag = await nav.newPage(); await pag.setViewport({ width: 1500, height: 1000 });
   const erros = []; pag.on("pageerror", e => erros.push(e.message)); pag.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text() + m.location().url)) erros.push(m.text()); });
   await pag.evaluateOnNewDocument(() => {
+    window.__sem3d = true;
     window.__auto = true;
     setInterval(() => { const m = document.getElementById("modal"); if (window.__auto && m && !m.hidden) { const c = document.getElementById("modal-check"); if (!document.getElementById("modal-exige").hidden && !c.checked) c.click(); document.getElementById("modal-ok").click(); } }, 50);
   });
@@ -94,49 +95,49 @@ try {
   const cor = (sel, prop = "stroke") => pag.$eval(sel, (e, p) => getComputedStyle(e)[p], prop);
   ok("de dia: RA azul (#3987e5) e Dec laranja (#d95926)", (await cor("#g-grafico .g-linha.g-ra")) === "rgb(57, 135, 229)" && (await cor("#g-grafico .g-linha.g-dec")) === "rgb(217, 89, 38)", `${await cor("#g-grafico .g-linha.g-ra")} ${await cor("#g-grafico .g-linha.g-dec")}`);
   ok("de dia: as duas linhas são contínuas", (await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")) === "none");
-  await pag.click("#noite"); await espera(150);
+  await pag.click("#noite"); await pag.waitForFunction(() => document.body.classList.contains("noite"), { timeout: 5000 }); await espera(700);
   ok("modo noturno: tons de vermelho e Dec tracejado (não depende só da cor)", /^rgb\(255, 107, 90\)$/.test(await cor("#g-grafico .g-linha.g-ra")) && (await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")) !== "none", `${await cor("#g-grafico .g-linha.g-ra")} ${await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")}`);
   await pag.screenshot({ path: "teste/guiagem.png" });
   await pag.click("#noite");
 
   // botões
   ok("guiando: Pausar e Dither ligados, Iniciar desligado", !(await desabilitado("g-pausar")) && !(await desabilitado("g-dither")) && await desabilitado("g-guiar"));
-  await pag.click("#g-pausar"); await espera(300);
+  await pag.click("#g-pausar"); await espera(1800);
   ok("Pausar manda set_paused true", pedidos("set_paused").pop()?.params[0] === true);
   phd2.emitir({ Event: "Paused" }); await aguardar(() => document.getElementById("g-pausar").textContent === "Continuar");
   ok("pausado: estado e botão Continuar", (await txt("g-estado")) === "⏸ Pausado");
-  await pag.click("#g-pausar"); await espera(300);
+  await pag.click("#g-pausar"); await espera(1800);
   ok("Continuar manda set_paused false", pedidos("set_paused").pop()?.params[0] === false);
   phd2.emitir({ Event: "Resumed" }); await aguardar(() => document.getElementById("g-estado").textContent === "● Guiando");
 
-  await pag.click("#g-dither"); await espera(300);
+  await pag.click("#g-dither"); await espera(1800);
   ok("Dither pede confirmação na tela e manda dither 5 px com settle", pedidos("dither").length === 1 && pedidos("dither")[0].params[0] === 5 && pedidos("dither")[0].params[1] === false && pedidos("dither")[0].params[2].pixels === 1.5);
   phd2.emitir({ Event: "Settling", Distance: 0.8, Time: 3, SettleTime: 10, StarLocked: true });
   await aguardar(() => /assentando/.test(document.getElementById("g-estado").textContent));
   ok("durante o dither mostra 'assentando' com distância e tempo", (await txt("g-estado")).includes("assentando (0,8 px, 3 de 10 s)"), await txt("g-estado"));
   phd2.emitir({ Event: "SettleDone", Status: 0 });
 
-  await pag.click("#g-parar"); await espera(300);
+  await pag.click("#g-parar"); await espera(1800);
   ok("Parar guiagem manda stop_capture", pedidos("stop_capture").length >= 1);
   phd2.emitir({ Event: "GuidingStopped" }); await aguardar(() => document.getElementById("g-estado").textContent === "■ Parado");
 
   await pag.evaluate(() => { window.__auto = false; });
-  await pag.click("#g-guiar"); await espera(300);
+  await pag.click("#g-guiar"); await espera(1800);
   ok("Iniciar guiagem abre a janela de segurança e exige a caixa", await modalVisivel() && await pag.$eval("#modal-ok", e => e.disabled) && /pulsos de correção/.test(await txt("modal-texto")) && /ao lado do telescópio/.test(await txt("modal-exige-texto")));
   ok("sem confirmar, nada foi enviado ao PHD2", pedidos("guide").length === 0);
   await pag.click("#modal-cancelar"); await espera(200);
   ok("cancelar não inicia a guiagem", pedidos("guide").length === 0 && !(await modalVisivel()));
-  await pag.click("#g-guiar"); await pag.click("#modal-check"); await pag.click("#modal-ok"); await espera(400);
+  await pag.click("#g-guiar"); await pag.click("#modal-check"); await pag.click("#modal-ok"); await espera(1800);
   const g1 = pedidos("guide")[0];
   ok("confirmando, manda guide com settle 1,5 px / 10 s / 60 s e sem recalibrar", g1 && g1.params[0].pixels === 1.5 && g1.params[0].time === 10 && g1.params[0].timeout === 60 && g1.params[1] === false, JSON.stringify(g1));
   await pag.evaluate(() => { window.__auto = true; });
-  await pag.click("#g-recal"); await pag.click("#g-guiar"); await espera(500);
+  await pag.click("#g-recal"); await pag.click("#g-guiar"); await espera(1800);
   ok("com 'Recalibrar' marcado, pede recalibração", pedidos("guide")[1]?.params[1] === true);
   await pag.click("#g-recal");
 
-  await pag.click("#g-buscar"); await espera(400);
+  await pag.click("#g-buscar"); await espera(1800);
   ok("Buscar estrela mostra a posição que o PHD2 devolveu", /Estrela encontrada em 512,3, 384,2/.test(await txt("aviso")), await txt("aviso"));
-  await pag.click("#g-loop"); await espera(300);
+  await pag.click("#g-loop"); await espera(1800);
   ok("Loop manda loop", pedidos("loop").length === 1);
 
   // alertas
