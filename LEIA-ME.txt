@@ -1,0 +1,20 @@
+MEU TELESCOPIO
+
+1. Instale o Python (python.org), marcando "Add python.exe to PATH".
+2. Extraia o zip inteiro e de dois cliques em Abrir.bat.
+3. A tela abre no navegador (use Chrome ou Edge). Deixe a janela preta aberta.
+
+USB:   feche outros programas que usem a porta e clique em "Conectar USB".
+Wi-Fi: ligue o PC na rede da placa, confira IP e porta, clique em "Conectar Wi-Fi".
+       Os valores preenchidos (192.168.0.1 e 9999) sao um palpite do padrao.
+Teste: clique em "Simulacao" para ver a tela sem a placa.
+
+No Wi-Fi, se a rede cair durante um movimento, o botao Parar pode nao chegar
+na placa. Mantenha a chave de energia ao alcance.
+
+CAMERA (aba Camera)
+1. Instale a plataforma ASCOM (ascom-standards.org) e o driver ASCOM da sua camera.
+2. De dois cliques em Instalar-camera.bat (precisa de internet so essa vez).
+3. Abra o programa, clique em "Conectar camera" e escolha a sua.
+Feche o NINA e o programa da camera antes. Teste primeiro com o telescopio parado,
+em simulacao, e depois de dia com a tampa e o caminho livre.
