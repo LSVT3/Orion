@@ -1,16 +1,38 @@
 // OnStepBR: serve a tela no navegador, fala com a placa por Wi-Fi e chama o ASTAP.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
+import { appendFileSync, mkdirSync, statSync, truncateSync } from "node:fs";
 import path from "node:path";
 import * as wifi from "./wifi";
 import * as astap from "./astap";
 import * as camera from "./camera";
 import { abrirTela } from "./navegador";
+import type { ChildProcess } from "node:child_process";
 
 const PORTA = Number(process.env.TELESCOPIO_PORTA ?? 8765);
 const AQUI = __dirname;
 const MAX_CORPO = 200 * 1024 * 1024;
+const LOG = path.join(AQUI, "logs", "servidor.log");
+const SEM_NAVEGADOR = !!process.env.TELESCOPIO_SEM_NAVEGADOR;
 const COMANDO = /^:[ -"$-~]{1,38}#$/; /* um comando LX200: ASCII, sem # no meio, termina em # */
+
+/* sem janela preta, o registro em arquivo é o jeito de saber o que aconteceu */
+function registrar(msg: string) {
+  try {
+    mkdirSync(path.dirname(LOG), { recursive: true });
+    appendFileSync(LOG, `${new Date().toISOString()} ${msg}\n`);
+  } catch { /* sem registro, segue */ }
+}
+
+let encerrando = false;
+/** ao encerrar, manda parar (se estiver no Wi-Fi) para o telescópio não ficar andando sem controle */
+async function encerrar(motivo: string, codigo = 0) {
+  if (encerrando) return;
+  encerrando = true;
+  registrar("encerrando: " + motivo);
+  try { if (wifi.conectado()) await Promise.race([wifi.parar(), new Promise(r => setTimeout(r, 1500))]); } catch { /* segue */ }
+  process.exit(codigo);
+}
 
 function lerCorpo(req: http.IncomingMessage): Promise<Buffer> {
   return new Promise((ok, falha) => {
@@ -63,12 +85,15 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
       } else if (url.pathname === "/parar") {
         camera.cancelar();
         if (wifi.conectado()) await wifi.parar();
+      } else if (url.pathname === "/sair") {
+        setTimeout(() => encerrar("botao Fechar da tela"), 150);
       } else {
         return responder(res, 404, JSON.stringify({ erro: "Rota desconhecida" }));
       }
     }
     responder(res, 200, JSON.stringify(r));
   } catch (e: any) {
+    registrar(`erro em ${url.pathname}: ${e.message}`);
     responder(res, 500, JSON.stringify({ erro: e.message }));
   }
 }
@@ -76,8 +101,45 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
 const servidor = http.createServer((req, res) => {
   tratar(req, res).catch(() => { try { responder(res, 500, "{}"); } catch { /* conexão já fechada */ } });
 });
+const ENDERECO = `http://127.0.0.1:${PORTA}`;
+
+servidor.on("error", async (e: NodeJS.ErrnoException) => {
+  if (e.code === "EADDRINUSE") {
+    /* já está rodando? então só abre a janela de novo */
+    try {
+      const t = await (await fetch(ENDERECO + "/")).text();
+      if (t.includes("<title>OnStepBR</title>")) {
+        registrar("ja estava rodando: so abri a janela");
+        if (!SEM_NAVEGADOR) abrirTela(ENDERECO, true);
+        setTimeout(() => process.exit(0), 1500);
+        return;
+      }
+    } catch { /* outra coisa usa a porta */ }
+    registrar(`porta ${PORTA} ocupada por outro programa`);
+    console.log(`A porta ${PORTA} esta ocupada por outro programa. Feche-o e abra de novo.`);
+    process.exit(1);
+  }
+  registrar("erro do servidor: " + e.message);
+  process.exit(1);
+});
+
+process.on("uncaughtException", e => { registrar("erro inesperado: " + (e.stack ?? e.message)); process.exit(1); });
+process.on("unhandledRejection", e => { registrar("erro inesperado (promessa): " + String(e)); });
+for (const sinal of ["SIGINT", "SIGBREAK", "SIGHUP", "SIGTERM"] as const)
+  process.on(sinal, () => { encerrar("sinal " + sinal); });
+
 servidor.listen(PORTA, "127.0.0.1", () => {
-  console.log(`OnStepBR em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
-  if (!process.env.TELESCOPIO_SEM_NAVEGADOR)
-    setTimeout(() => abrirTela(`http://127.0.0.1:${PORTA}`), 500);
+  try { if (statSync(LOG).size > 1_000_000) truncateSync(LOG, 0); } catch { /* ainda não existe */ }
+  registrar(`iniciado na porta ${PORTA} (node ${process.version})`);
+  console.log(`OnStepBR em ${ENDERECO}  (feche esta janela para sair)`);
+  if (SEM_NAVEGADOR) return;
+  setTimeout(() => {
+    const t0 = Date.now();
+    const janela: ChildProcess | null = abrirTela(ENDERECO);
+    janela?.on("exit", () => {
+      /* saída logo depois de abrir = o navegador entregou a janela a outra instância dele: não fecha o servidor */
+      if (Date.now() - t0 < 3000) registrar("janela entregue a outra instancia do navegador; o servidor segue aberto");
+      else encerrar("janela do aplicativo fechada");
+    });
+  }, 500);
 });

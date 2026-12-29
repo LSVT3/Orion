@@ -313,6 +313,15 @@ $("solveagora").onclick=tenta(async()=>{
   }catch(e){passo(e.message);}
   finally{alvo=anterior;botoesSolve(false);}
 });
+$("sair").onclick=tenta(async()=>{
+  if(!await confirmar("Fechar o OnStepBR? Será enviado um comando de parar antes de fechar.","Fechar"))return;
+  await parar();
+  try{await servidor("/sair","{}");}catch(e){}
+  document.body.innerHTML='<p style="padding:40px;font:20px Segoe UI,sans-serif">OnStepBR encerrado. Pode fechar esta janela.</p>';
+  window.close();
+});
+/* ao fechar a janela com a placa no USB: tenta mandar parar (no Wi-Fi o servidor já faz isso) */
+addEventListener("pagehide",()=>{if(writer)writer.write(new TextEncoder().encode(":Q#"+(temFoco?":FQ#":""))).catch(()=>{});});
 $("noite").onclick=()=>document.body.classList.toggle("noite");
 /* ---------- telescópio em 3D (x=leste, y=norte, z=cima) ---------- */
 const cena={lat:-23.5,alt:23.5,az:180,lado:"N",altaz:false,casa:true,giro:0.9,incl:0.22,a:null as number|null,b:null as number|null};

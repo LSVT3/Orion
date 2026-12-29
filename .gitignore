@@ -5,3 +5,4 @@ __pycache__/
 *.fits
 
 teste/*.png
+logs/

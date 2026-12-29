@@ -25,6 +25,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 // src/servidor/main.ts
 var import_node_http = __toESM(require("node:http"), 1);
 var import_promises3 = require("node:fs/promises");
+var import_node_fs3 = require("node:fs");
 var import_node_path4 = __toESM(require("node:path"), 1);
 
 // src/servidor/wifi.ts
@@ -209,7 +210,7 @@ function iniciar() {
     }
   });
   p.stderr.resume();
-  const encerrar = (motivo) => {
+  const encerrar2 = (motivo) => {
     if (proc === p) {
       proc = null;
       conectada = false;
@@ -221,8 +222,8 @@ function iniciar() {
       x.falha(new Error(motivo));
     });
   };
-  p.on("error", (e) => encerrar("Nao foi possivel abrir o PowerShell (" + e.message + ")"));
-  p.on("exit", () => encerrar("A ponte da camera fechou. Conecte a camera de novo."));
+  p.on("error", (e) => encerrar2("Nao foi possivel abrir o PowerShell (" + e.message + ")"));
+  p.on("exit", () => encerrar2("A ponte da camera fechou. Conecte a camera de novo."));
 }
 function chamar(cmd, dados = {}, limite = 3e4) {
   iniciar();
@@ -285,6 +286,7 @@ process.on("exit", () => {
 // src/servidor/navegador.ts
 var import_node_child_process3 = require("node:child_process");
 var import_node_fs2 = require("node:fs");
+var import_node_os3 = require("node:os");
 var import_node_path3 = __toESM(require("node:path"), 1);
 var CANDIDATOS = [
   ["Microsoft", "Edge", "Application", "msedge.exe"],
@@ -299,21 +301,49 @@ function acharNavegador() {
     }
   return null;
 }
-function abrirTela(url) {
+function abrirTela(url, desanexar = false) {
   const exe = acharNavegador();
-  if (exe) {
-    const extra = (process.env.TELESCOPIO_NAVEGADOR_EXTRA ?? "").split(" ").filter(Boolean);
-    (0, import_node_child_process3.spawn)(exe, [`--app=${url}`, "--window-size=1440,900", ...extra], { detached: true, stdio: "ignore" }).unref();
-  } else {
+  if (!exe) {
     (0, import_node_child_process3.spawn)("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
+    return null;
   }
+  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path3.default.join(process.env.LOCALAPPDATA || (0, import_node_os3.tmpdir)(), "OnStepBR", "perfil");
+  const extra = (process.env.TELESCOPIO_NAVEGADOR_EXTRA ?? "").split(" ").filter(Boolean);
+  const filho = (0, import_node_child_process3.spawn)(
+    exe,
+    [`--app=${url}`, "--window-size=1440,900", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${perfil}`, ...extra],
+    { detached: desanexar, stdio: "ignore" }
+  );
+  if (desanexar) filho.unref();
+  return filho;
 }
 
 // src/servidor/main.ts
 var PORTA = Number(process.env.TELESCOPIO_PORTA ?? 8765);
 var AQUI = __dirname;
 var MAX_CORPO = 200 * 1024 * 1024;
+var LOG = import_node_path4.default.join(AQUI, "logs", "servidor.log");
+var SEM_NAVEGADOR = !!process.env.TELESCOPIO_SEM_NAVEGADOR;
 var COMANDO = /^:[ -"$-~]{1,38}#$/;
+function registrar(msg) {
+  try {
+    (0, import_node_fs3.mkdirSync)(import_node_path4.default.dirname(LOG), { recursive: true });
+    (0, import_node_fs3.appendFileSync)(LOG, `${(/* @__PURE__ */ new Date()).toISOString()} ${msg}
+`);
+  } catch {
+  }
+}
+var encerrando = false;
+async function encerrar(motivo, codigo = 0) {
+  if (encerrando) return;
+  encerrando = true;
+  registrar("encerrando: " + motivo);
+  try {
+    if (conectado()) await Promise.race([parar(), new Promise((r) => setTimeout(r, 1500))]);
+  } catch {
+  }
+  process.exit(codigo);
+}
 function lerCorpo(req) {
   return new Promise((ok, falha) => {
     const partes = [];
@@ -366,12 +396,15 @@ async function tratar(req, res) {
       } else if (url.pathname === "/parar") {
         cancelar();
         if (conectado()) await parar();
+      } else if (url.pathname === "/sair") {
+        setTimeout(() => encerrar("botao Fechar da tela"), 150);
       } else {
         return responder(res, 404, JSON.stringify({ erro: "Rota desconhecida" }));
       }
     }
     responder(res, 200, JSON.stringify(r));
   } catch (e) {
+    registrar(`erro em ${url.pathname}: ${e.message}`);
     responder(res, 500, JSON.stringify({ erro: e.message }));
   }
 }
@@ -383,8 +416,51 @@ var servidor = import_node_http.default.createServer((req, res) => {
     }
   });
 });
+var ENDERECO = `http://127.0.0.1:${PORTA}`;
+servidor.on("error", async (e) => {
+  if (e.code === "EADDRINUSE") {
+    try {
+      const t = await (await fetch(ENDERECO + "/")).text();
+      if (t.includes("<title>OnStepBR</title>")) {
+        registrar("ja estava rodando: so abri a janela");
+        if (!SEM_NAVEGADOR) abrirTela(ENDERECO, true);
+        setTimeout(() => process.exit(0), 1500);
+        return;
+      }
+    } catch {
+    }
+    registrar(`porta ${PORTA} ocupada por outro programa`);
+    console.log(`A porta ${PORTA} esta ocupada por outro programa. Feche-o e abra de novo.`);
+    process.exit(1);
+  }
+  registrar("erro do servidor: " + e.message);
+  process.exit(1);
+});
+process.on("uncaughtException", (e) => {
+  registrar("erro inesperado: " + (e.stack ?? e.message));
+  process.exit(1);
+});
+process.on("unhandledRejection", (e) => {
+  registrar("erro inesperado (promessa): " + String(e));
+});
+for (const sinal of ["SIGINT", "SIGBREAK", "SIGHUP", "SIGTERM"])
+  process.on(sinal, () => {
+    encerrar("sinal " + sinal);
+  });
 servidor.listen(PORTA, "127.0.0.1", () => {
-  console.log(`OnStepBR em http://127.0.0.1:${PORTA}  (feche esta janela para sair)`);
-  if (!process.env.TELESCOPIO_SEM_NAVEGADOR)
-    setTimeout(() => abrirTela(`http://127.0.0.1:${PORTA}`), 500);
+  try {
+    if ((0, import_node_fs3.statSync)(LOG).size > 1e6) (0, import_node_fs3.truncateSync)(LOG, 0);
+  } catch {
+  }
+  registrar(`iniciado na porta ${PORTA} (node ${process.version})`);
+  console.log(`OnStepBR em ${ENDERECO}  (feche esta janela para sair)`);
+  if (SEM_NAVEGADOR) return;
+  setTimeout(() => {
+    const t0 = Date.now();
+    const janela = abrirTela(ENDERECO);
+    janela?.on("exit", () => {
+      if (Date.now() - t0 < 3e3) registrar("janela entregue a outra instancia do navegador; o servidor segue aberto");
+      else encerrar("janela do aplicativo fechada");
+    });
+  }, 500);
 });

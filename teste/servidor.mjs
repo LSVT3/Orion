@@ -158,6 +158,16 @@ try {
   ok("escala calculada com 1000 mm (206,265 x 3,76 / 1000)", (await txt("g-escala1")) === "0,78 ″/px" && (await txt("g-escala2")) === "1,55 ″/px", (await txt("g-escala1")) + " | " + (await txt("g-escala2")));
   ok("razão focal f/5,0 (1000/200)", (await txt("t-fnum")) === "f/5,0", await txt("t-fnum"));
   ok("sem erros na tela", erros.length === 0, erros.join("|"));
+
+  // --- /sair: encerra o servidor mandando parar antes ---
+  const antesSair = placa.recebidos.length;
+  const codigoSaida = new Promise(res => srv.once("exit", c => res(c)));
+  r = await req("POST", "/sair", { corpo: "{}" });
+  ok("/sair responde 200", r.status === 200, r.texto);
+  const codigo = await Promise.race([codigoSaida, espera(6000).then(() => "demorou")]);
+  ok("/sair encerra o servidor (código 0)", codigo === 0, String(codigo));
+  const cmdsSair = placa.recebidos.slice(antesSair).map(x => x.cmd);
+  ok("/sair manda :Q# e :FQ# antes de encerrar", cmdsSair.includes(":Q#") && cmdsSair.includes(":FQ#"), cmdsSair.join(" "));
 } finally {
   await navegador?.close(); srv.kill(); placa.fechar();
 }
