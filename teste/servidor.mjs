@@ -148,6 +148,13 @@ try {
   await pag.click("[data-aba=controle]");
   ok("o botão do alvo se chama Go-To", (await txt("ir")) === "Go-To");
   ok("a velocidade das setas agora se chama 'Velocidade dos motores'", await pag.$$eval(".rotulo", rs => rs.some(r => /Velocidade dos motores/.test(r.textContent))) && !(await pag.$$eval(".rotulo", rs => rs.some(r => /Velocidade das setas/.test(r.textContent)))));
+  ok("Estacionar não existe e o Liberar está escondido com a montagem solta", (await pag.$("#park")) === null && await pag.$eval("#unpark", e => e.hidden));
+  await cmd(":hP#", "1");   // alguém estacionou (por exemplo pelo app do celular)
+  await pag.waitForFunction(() => !document.getElementById("unpark").hidden, { timeout: 6000 });
+  ok("estacionada pela placa: o título mostra Estacionado e o Liberar aparece", (await txt("estado")) === "Estacionado", await txt("estado"));
+  const ip0 = placa.recebidos.length;
+  await pag.click("#unpark"); await pag.waitForFunction(() => document.getElementById("unpark").hidden, { timeout: 6000 });
+  ok("Liberar manda :hR# e volta a se esconder", placa.recebidos.slice(ip0).some(x => x.cmd === ":hR#") && (await txt("estado")) !== "Estacionado", await txt("estado"));
   const listaVisivel = () => pag.waitForFunction(() => { const l = document.getElementById("cat-lista"); return !l.hidden && l.children.length > 0; }, { timeout: 5000 });
   await pag.type("#cat-q", "ngc 7000"); await listaVisivel();
   const itemA = await pag.$eval("#cat-lista .cat-item", e => ({ nome: e.querySelector("b").textContent, det: e.querySelector("small").textContent }));

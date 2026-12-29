@@ -129,10 +129,8 @@ try {
   // botões básicos
   await pag.click("#track");
   ok("Rastrear desliga", await estadoIgual("Parado"));
-  await pag.click("#park");
-  ok("Estacionar", await estadoIgual("Estacionado"));
-  await pag.click("#unpark");
-  ok("Liberar", await estadoIgual("Parado"));
+  ok("a mensagem diz que o rastreio foi desligado", (await txt("aviso")) === "Rastreio desligado.", await txt("aviso"));
+  ok("o botão Estacionar saiu e o Liberar fica escondido enquanto não estiver estacionado", (await pag.$("#park")) === null && await pag.$eval("#unpark", e => e.hidden));
   await pag.click("#home");
   await pag.waitForFunction(() => /^Home solicitado/.test(document.getElementById("aviso").textContent), { timeout: 8000 }); // já confirmado
   await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 60000 });

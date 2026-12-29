@@ -104,8 +104,8 @@ try {
   // a barra de baixo (Parar) nunca fica coberta
   await pag.evaluate(() => localStorage.setItem("onstepbr:layout-ativo", JSON.stringify({ cartoes: { alvos: { x: 0.005, y: 0.80, w: 0.4 }, setas: { x: 0.2, y: 0.82, w: 0.3 } }, abas: [] })));
   await pag.reload(); await espera(400);
-  const cobertos = await pag.evaluate(() => ["home", "park", "unpark", "track", "parar"].filter(id => { const b = document.getElementById(id).getBoundingClientRect(); return !document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest("#" + id); }));
-  ok("com um cartão em cima da barra de baixo, os 5 botões (inclusive Parar) continuam clicáveis", cobertos.length === 0, cobertos.join());
+  const cobertos = await pag.evaluate(() => ["home", "track", "parar"].filter(id => { const b = document.getElementById(id).getBoundingClientRect(); return !document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest("#" + id); }));
+  ok("com um cartão em cima da barra de baixo, os botões (inclusive Parar) continuam clicáveis", cobertos.length === 0, cobertos.join());
   await pag.evaluate(() => localStorage.removeItem("onstepbr:layout-ativo")); await pag.reload(); await espera(300);
 
   // excluir

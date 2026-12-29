@@ -6,7 +6,7 @@ import net from "node:net";
 
 const RESPOSTAS = {
   ":GVP#": "On-Step#", ":Fa#": "1", ":GA#": "+45*00#", ":GZ#": "180*00#",
-  ":GU#": "nNpH#", ":Gm#": "N#", ":FG#": "0#", ":MS#": "0",
+  ":Gm#": "N#", ":FG#": "0#", ":MS#": "0",
 };
 const IGNORA = [":ZZ#"];            // comando que a placa "não responde" (teste de tempo esgotado)
 const SEM_RESPOSTA = /^:(R\d|M[nsew]|Q[nsew]?|FQ|F[+-]|F3|hC|CS|T[QLS])#$/;
@@ -20,7 +20,7 @@ export function iniciarPlaca(opcoes = {}) {
   const recebidos = [];
   const conexoes = new Set();
   // estado do relógio e do local
-  const placa = { offsetH: 0, data: null, hora: null, lat: "-23*30", lonTexto: null, lonLeste: null, ajustadoEm: 0, base: null };
+  const placa = { estacionada: false, offsetH: 0, data: null, hora: null, lat: "-23*30", lonTexto: null, lonLeste: null, ajustadoEm: 0, base: null };
   const agoraUTC = () => (placa.base === null ? new Date() : new Date(placa.base + (Date.now() - placa.ajustadoEm)));
   const recalcularBase = () => {
     if (!placa.data || !placa.hora) return;
@@ -41,6 +41,9 @@ export function iniciarPlaca(opcoes = {}) {
       const v = (Number(m[1]) < 0 || m[1].startsWith("-") ? -1 : 1) * (Math.abs(Number(m[1])) + Number(m[2]) / 60);
       placa.lonTexto = m[1] + "*" + m[2]; placa.lonLeste = oeste ? -v : v; return "1";
     }
+    if (cmd === ":GU#") return "nN" + (placa.estacionada ? "P" : "p") + "H#";
+    if (cmd === ":hP#") { placa.estacionada = true; return "1"; }
+    if (cmd === ":hR#") { placa.estacionada = false; return "1"; }
     if (cmd === ":GL#") { const t = local(); return `${d2(t.getUTCHours())}:${d2(t.getUTCMinutes())}:${d2(t.getUTCSeconds())}#`; }
     if (cmd === ":GC#") { const t = local(); return `${d2(t.getUTCMonth() + 1)}/${d2(t.getUTCDate())}/${d2(t.getUTCFullYear() % 100)}#`; }
     if (cmd === ":Gt#") return placa.lat + "#";

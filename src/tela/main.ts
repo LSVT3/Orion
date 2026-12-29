@@ -180,6 +180,7 @@ setInterval(async()=>{
     cena.alt=angulo(await cmd(":GA#"));cena.az=angulo(await cmd(":GZ#"));
     cena.lado=await cmd(":Gm#");cena.altaz=u.includes("A");cena.casa=u.includes("H");
     rastreando=!u.includes("n");atualizarPlaca();
+    $("unpark").hidden=!u.includes("P"); /* Liberar só aparece quando a placa diz que está estacionada */
     $("estado").textContent=u.includes("h")?"Indo ao home":u.includes("I")?"Estacionando":!u.includes("N")?"Indo ao alvo":u.includes("P")?"Estacionado":rastreando?"Rastreando":"Parado";
     $("track").classList.toggle("on",rastreando);
     if(temFoco)$("foco").textContent=(await cmd(":FG#"))+" µm";
@@ -195,9 +196,8 @@ const tenta=(f:()=>Promise<unknown>)=>async()=>{try{await f();}catch(e){aviso(e.
 const conferir=(r:string,ok:string)=>aviso(r==="1"?ok:"A placa recusou o comando.");
 $("parar").onclick=parar;
 $("home").onclick=tenta(async()=>{if(await confirmar("Mover para o home?","Mover")){await cmd(":hC#","");aviso("Home solicitado.");}});
-$("park").onclick=tenta(async()=>{if(await confirmar("Estacionar o telescópio?","Estacionar"))conferir(await cmd(":hP#","1"),"Estacionando.");});
 $("unpark").onclick=tenta(async()=>conferir(await cmd(":hR#","1"),"Montagem liberada."));
-$("track").onclick=tenta(async()=>conferir(await cmd(rastreando?":Td#":":Te#","1"),"Rastreio alterado."));
+$("track").onclick=tenta(async()=>{const ligar=!rastreando;conferir(await cmd(ligar?":Te#":":Td#","1"),ligar?"Rastreio ligado.":"Rastreio desligado.");});
 
 /* segurar para mover: soltou, parou */
 function segurar(b:HTMLElement,ini:()=>Promise<unknown>,fim:()=>unknown){
@@ -682,6 +682,7 @@ function atualizarPlaca(){
   $("p-fw").textContent=on&&placa.nome?placa.nome:"—";
   $("p-lat").textContent=on?num1(cena.lat,2)+"°":"—";
   $("p-montagem").textContent=on?(cena.altaz?"Altazimutal":"Equatorial"):"—";
+  if(!on)$("unpark").hidden=true;
   if(!on){$("p-hora").textContent="—";$("p-relogio").textContent="—";$("sincronizar").classList.remove("atencao");}
 }
 ["tnome","tabertura","tfocal","tlat","tlon"].forEach(id=>campoT(id).addEventListener("input",()=>{salvarTelescopio();atualizarTelescopio();}));
