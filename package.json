@@ -6,8 +6,9 @@
   "scripts": {
     "build": "node build.mjs",
     "tipos": "tsc && tsc -p tsconfig.servidor.json",
-    "teste": "node teste/simulacao.mjs",
-    "servidor": "node servidor.cjs"
+    "teste": "node teste/simulacao.mjs && node teste/servidor.mjs && node teste/camera-fits.mjs",
+    "servidor": "node servidor.cjs",
+    "test": "node teste/simulacao.mjs && node teste/servidor.mjs && node teste/camera-fits.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
