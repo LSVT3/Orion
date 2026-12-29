@@ -166,6 +166,18 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
   .acoes{left:0;right:0;bottom:0;padding:10px 12px 12px;justify-content:center;background:var(--card);gap:14px}
   .topo{padding:14px 16px}
 }
+/* animações leves: só opacidade e um leve movimento nos botões e janelas, para a tela não parecer seca */
+button,select{transition:background-color .15s ease,filter .15s ease,box-shadow .15s ease,transform .1s ease}
+button:not(:disabled):hover{filter:brightness(1.12)}
+button:not(:disabled):active{transform:scale(.97)}
+@keyframes aparece{from{opacity:0}to{opacity:1}}
+@keyframes sobe{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.cam-dir{animation:aparece .22s ease both}
+.card{animation:aparece .3s ease both}
+.modal:not([hidden]){animation:aparece .15s ease both}
+.modal:not([hidden])>*{animation:sobe .18s ease both}
+#previa:not([hidden]){animation:aparece .25s ease both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
