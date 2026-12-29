@@ -51,18 +51,6 @@ h1,h2{margin:0}
 .num{font-size:36px;font-weight:700;line-height:1}
 .dir{position:absolute;right:28px;top:2px;width:var(--larg-dir,350px);max-height:calc(100% - 20px);overflow:auto;display:grid;gap:14px;scrollbar-width:none}
 .card{background:var(--card);border-radius:22px;padding:18px;position:relative}
-/* modo Layout: alça para mover (lado esquerdo) e canto para redimensionar */
-.alca,.canto{display:none}
-body.editando .card{outline:2px dashed var(--acc);outline-offset:2px}
-body.editando .alca{display:grid;place-items:center;position:absolute;left:0;top:0;bottom:0;width:18px;border-radius:22px 0 0 22px;background:rgba(125,240,193,.22);color:var(--acc);font-size:15px;cursor:grab;touch-action:none;user-select:none}
-body.editando .alca:active{cursor:grabbing;background:rgba(125,240,193,.4)}
-body.editando .canto{display:block;position:absolute;right:0;bottom:0;width:26px;height:26px;border-radius:0 0 22px 0;cursor:ew-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--acc) 50%);opacity:.8}
-body.editando .abas button{cursor:grab;outline:1px dashed var(--acc);outline-offset:2px;touch-action:none}
-body.editando .abas button.arrastando{opacity:.6;cursor:grabbing}
-.direita>button#layout.on{background:var(--acc);color:var(--accink)}
-.barra-layout{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:7;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--card);padding:10px 14px;border-radius:16px;box-shadow:0 12px 40px #0008;max-width:calc(100vw - 24px)}
-.barra-layout select{max-width:210px}
-.barra-layout small{flex-basis:100%;text-align:center}
 .card h2{font-size:20px;margin-bottom:8px}
 .alvotopo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .alvotopo>div{min-width:0}
@@ -157,8 +145,8 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
 .caixa button{padding:12px 22px}
 
 @media (max-width:980px){
-  #layout,.barra-layout,.alca-dir{display:none!important}
   .dir.recolhido{display:grid}
+  .alca-dir{display:none!important}
   .palco{height:auto;min-height:0;padding-bottom:110px}
   .fundo{height:420px;bottom:auto}
   #cena{position:relative;height:420px;margin-top:230px}
@@ -211,7 +199,6 @@ button:not(:disabled):active{transform:scale(.97)}
 <header class="topo">
   <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button><button data-aba="alinhamento">Alinhamento</button><button data-aba="guiagem">Guiagem</button><button data-aba="clima">Clima</button><button data-aba="conexao">Conexão</button></nav>
   <div class="direita">
-    <button id="layout" title="Mover os cartões, reordenar as abas e salvar o layout">Layout</button>
     <button id="sincronizar" title="Envia data, hora e local para a placa">Sincronizar</button>
     <button id="noite">Modo noturno</button>
   </div>
@@ -227,7 +214,6 @@ button:not(:disabled):active{transform:scale(.97)}
   <canvas id="cena" aria-label="Telescópio em 3D. Arraste para girar a vista."></canvas>
 
   <div id="previa" hidden><img id="previa-img" alt="Última foto" title="Clique para ampliar"><button id="previa-x" aria-label="Fechar a foto">×</button><small id="previa-txt"></small></div>
-
   <div class="esq">
     <div>
       <small id="modo">Desconectado</small>
@@ -459,17 +445,6 @@ button:not(:disabled):active{transform:scale(.97)}
     </div>
   </div>
 </main>
-
-<div id="barra-layout" class="barra-layout" hidden>
-  <b>Layout</b>
-  <select id="layout-sel" aria-label="Layouts salvos"></select>
-  <button id="layout-salvar">Salvar</button>
-  <button id="layout-novo">Salvar como novo</button>
-  <button id="layout-excluir">Excluir</button>
-  <button id="layout-redefinir">Redefinir</button>
-  <button id="layout-fechar" class="pri">Concluir</button>
-  <small>Arraste os cartões pela alça ⠿ (lado esquerdo) e mude a largura pelo canto. Arraste também as abas. A barra de baixo (Parar) não se mexe. <span id="layout-estado"></span></small>
-</div>
 
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-texto">
   <div class="caixa"><p id="modal-texto"></p>
