@@ -70,12 +70,20 @@ h1,h2{margin:0}
 .perigo{color:var(--stop);font-size:14px;margin:12px 0 0;line-height:1.4}
 .exige{display:flex;gap:12px;align-items:flex-start;margin:0 0 20px;padding:14px;border-radius:14px;background:rgba(255,132,104,.15);font-size:15px;line-height:1.4;cursor:pointer}
 .exige input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--stop)}
-.pad{position:relative;width:150px;height:150px;border-radius:50%;background:var(--btn);margin:16px auto}
-.pad button{position:absolute;width:46px;height:40px;padding:0;background:transparent;font-size:13px;touch-action:none;user-select:none}
-.pad button[data-dir]:active{background:var(--acc);color:var(--accink)}
-.pad [data-dir=n]{top:6px;left:52px}.pad [data-dir=s]{bottom:6px;left:52px}
-.pad [data-dir=e]{left:4px;top:55px}.pad [data-dir=w]{right:4px;top:55px}
-#sync{top:50px;left:50px;width:50px;height:50px;border-radius:50%;background:var(--card)}
+/* direcional: um disco em quatro fatias, cada botão é metade do disco recortada em triângulo */
+.pad{position:relative;width:188px;height:188px;margin:18px auto;border-radius:50%;overflow:hidden;box-shadow:0 0 0 5px #0004,0 0 0 6px #ffffff1c,0 10px 24px #0006}
+.pad button{position:absolute;touch-action:none;user-select:none}
+.pad button[data-dir]{padding:0;border-radius:0;background:var(--btn);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+.pad button[data-dir]:hover{filter:brightness(1.18)}
+.pad button[data-dir]:active{background:var(--acc);color:var(--accink);transform:none}
+.pad [data-dir=n],.pad [data-dir=s]{left:0;width:100%;height:50%}
+.pad [data-dir=e],.pad [data-dir=w]{top:0;height:100%;width:50%}
+.pad [data-dir=n]{top:0;clip-path:polygon(1.5px 0,calc(100% - 1.5px) 0,50% calc(100% - 1.5px))}
+.pad [data-dir=s]{bottom:0;clip-path:polygon(1.5px 100%,calc(100% - 1.5px) 100%,50% 1.5px)}
+.pad [data-dir=e]{left:0;clip-path:polygon(0 1.5px,calc(100% - 1.5px) 50%,0 calc(100% - 1.5px))}
+.pad [data-dir=w]{right:0;clip-path:polygon(100% 1.5px,1.5px 50%,100% calc(100% - 1.5px))}
+.pad::after{content:"";position:absolute;left:66px;top:66px;width:56px;height:56px;border-radius:50%;background:var(--card);box-shadow:0 0 0 4px #0006,inset 0 0 0 1px #ffffff26} /* miolo, sem função */
+#sync{display:block;margin:0 auto 14px;padding:8px 26px}
 .rotulo{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
 input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px 0}
 .link{background:none;padding:6px 0;color:var(--soft);text-decoration:underline;font-weight:500;font-size:14px}
@@ -266,10 +274,11 @@ button:not(:disabled):active{transform:scale(.97)}
       <section class="card" data-card="setas">
         <small>Segure a seta para mover</small>
         <div class="pad">
-          <button data-dir="n">▲<br>N</button>
-          <button data-dir="e">◀ L</button><button id="sync">Sync</button><button data-dir="w">O ▶</button>
-          <button data-dir="s">S<br>▼</button>
+          <button data-dir="n" aria-label="Mover para o norte">N</button>
+          <button data-dir="e" aria-label="Mover para o leste">L</button><button data-dir="w" aria-label="Mover para o oeste">O</button>
+          <button data-dir="s" aria-label="Mover para o sul">S</button>
         </div>
+        <button id="sync" title="Informa à placa que o telescópio está apontando para o alvo escolhido">Sync</button>
         <div class="rotulo"><span>Velocidade dos motores <small>(setas)</small></span><b id="velrot">1×</b></div>
         <input id="vel" type="range" min="0" max="3" step="1" value="0" aria-label="Velocidade dos motores ao segurar as setas">
         <div class="rotulo"><span>Velocidade do Go-To</span><b id="gotovelrot">como está na placa</b></div>

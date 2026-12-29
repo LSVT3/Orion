@@ -35,6 +35,7 @@ try {
   };
   const num = async id => parseFloat((await txt(id)).replace("°", ""));
   const segurar = async (seletor, ms) => {
+    await pag.$eval(seletor, e => e.scrollIntoView({ block: "nearest" })); // o painel rola: traz o botão para a vista, como a pessoa faria
     const b = await (await pag.$(seletor)).boundingBox();
     await pag.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await pag.mouse.down(); await espera(ms);
