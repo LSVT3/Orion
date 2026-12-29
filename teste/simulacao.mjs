@@ -72,12 +72,13 @@ try {
   }
 
   // velocidade 48x
-  await pag.select("#vel", "7");
+  await pag.$eval("#vel", e => { e.value = "3"; e.dispatchEvent(new Event("input")); });
+  ok("rótulo de velocidade 48×", (await txt("velrot")) === "48×");
   const v0 = await num("alt");
   const soltaV = await segurar("[data-dir=n]", 1500); await soltaV(); await espera(1200);
   bruto.vel = [v0, await num("alt")];
   ok("velocidade selecionável e seta ainda move", bruto.vel[1] > v0);
-  await pag.select("#vel", "2");
+  await pag.$eval("#vel", e => { e.value = "0"; e.dispatchEvent(new Event("input")); });
 
   // alvo, Ir agora, Parar no meio
   const botoes = await pag.$$("#alvos button");

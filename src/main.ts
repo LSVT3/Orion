@@ -95,6 +95,7 @@ async function iniciar(){
   temFoco=(await cmd(":Fa#","1"))==="1";
   document.querySelectorAll<HTMLButtonElement>("[data-foco]").forEach(b=>b.disabled=!temFoco);
   $("modo").textContent=(simulando?"Simulação: ":"Conectado: ")+nome;
+  $("conexao").removeAttribute("open");
   aviso(simulando?"Nada é enviado ao telescópio.":"Conectado. Teste as setas em 1× primeiro.");
 }
 $("usb").onclick=async()=>{
@@ -141,6 +142,9 @@ setInterval(async()=>{
 },1000);
 
 /* ---------- botões ---------- */
+/* controle deslizante de velocidade: 1×, 8×, 20×, 48× (comandos :R2#, :R5#, :R6#, :R7#) */
+const VEL=["2","5","6","7"],VELROT=["1×","8×","20×","48×"];
+$("vel").oninput=()=>{$("velrot").textContent=VELROT[+$<HTMLInputElement>("vel").value];};
 const tenta=(f:()=>Promise<unknown>)=>async()=>{try{await f();}catch(e){aviso(e.message);}};
 const conferir=(r:string,ok:string)=>aviso(r==="1"?ok:"A placa recusou o comando.");
 $("parar").onclick=parar;
@@ -159,7 +163,7 @@ function segurar(b:HTMLElement,ini:()=>Promise<unknown>,fim:()=>unknown){
   b.addEventListener("contextmenu",e=>e.preventDefault());
 }
 document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach(b=>{const d=b.dataset.dir;
-  segurar(b,async()=>{cmd(":R"+$<HTMLSelectElement>("vel").value+"#","");await cmd(":M"+d+"#","");},()=>cmd(":Q"+d+"#",""));});
+  segurar(b,async()=>{cmd(":R"+VEL[+$<HTMLInputElement>("vel").value]+"#","");await cmd(":M"+d+"#","");},()=>cmd(":Q"+d+"#",""));});
 document.querySelectorAll<HTMLButtonElement>("[data-foco]").forEach(b=>segurar(b,async()=>{cmd(":F3#","");await cmd(":F"+b.dataset.foco+"#","");},()=>cmd(":FQ#","")));
 
 /* ---------- alvos ---------- */
@@ -236,7 +240,8 @@ $("syncfoto").onclick=tenta(async()=>{
 });
 /* ---------- abas ---------- */
 function aba(nome:string){
-  document.querySelectorAll<HTMLElement>("main > section").forEach(s=>{if(s.id!=="vista")s.style.display=s.classList.contains("aba-camera")===(nome==="camera")?"":"none";});
+  $("painel-controle").style.display=nome==="camera"?"none":"";
+  $("painel-camera").style.display=nome==="camera"?"":"none";
   document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.classList.toggle("on",b.dataset.aba===nome));
 }
 document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.onclick=()=>aba(b.dataset.aba!));
@@ -314,57 +319,96 @@ function eixos(){
   return [t,k*(90-(f<0?-1:1)*dec)];
 }
 
-type Face={v:V3[],normal:V3,cor:number[],z?:number};
+type Face={v:V3[],normal:V3,cor:number[],b:number,z?:number};
 let faces:Face[]=[];
-function cilindro(p:V3,q:V3,r:number,cor:number[],n=14){
+const PRETO=[30,32,37],GRAFITE=[58,62,69],PRATA=[198,203,208],VERM=[206,46,40];
+type Opc={n?:number,b?:number,tampa?:boolean};
+
+/* cilindro (b = brilho metálico de 0 a 1) */
+function cilindro(p:V3,q:V3,r:number,cor:number[],{n=28,b=0.4,tampa=true}:Opc={}){
   const e=uni(soma(q,vz(p,-1))),u=uni(vet(e,Math.abs(e[2])<0.9?[0,0,1]:[1,0,0])),w=vet(e,u);
   const anel=(c:V3)=>[...Array(n)].map((_,i)=>soma(c,vz(u,r*Math.cos(i*2*Math.PI/n)),vz(w,r*Math.sin(i*2*Math.PI/n))));
-  const A=anel(p),B=anel(q),len=Math.hypot(...soma(q,vz(p,-1))),partes=Math.ceil(len/0.3);
-  const mistura=(a:V3,b:V3,t:number)=>soma(vz(a,1-t),vz(b,t));
+  const A=anel(p),B=anel(q),len=Math.hypot(...soma(q,vz(p,-1))),partes=Math.max(1,Math.ceil(len/0.25));
+  const mistura=(a:V3,b2:V3,t:number)=>soma(vz(a,1-t),vz(b2,t));
   for(let i=0;i<n;i++){const j=(i+1)%n,a=(i+0.5)*2*Math.PI/n,normal=soma(vz(u,Math.cos(a)),vz(w,Math.sin(a)));
-    for(let s=0;s<partes;s++)faces.push({v:[mistura(A[i],B[i],s/partes),mistura(A[j],B[j],s/partes),mistura(A[j],B[j],(s+1)/partes),mistura(A[i],B[i],(s+1)/partes)],normal,cor});}
-  faces.push({v:A,normal:vz(e,-1),cor},{v:B,normal:e,cor});
+    for(let s=0;s<partes;s++)faces.push({v:[mistura(A[i],B[i],s/partes),mistura(A[j],B[j],s/partes),mistura(A[j],B[j],(s+1)/partes),mistura(A[i],B[i],(s+1)/partes)],normal,cor,b});}
+  if(tampa)faces.push({v:A,normal:vz(e,-1),cor,b},{v:B,normal:e,cor,b});
 }
 
-function tubo(c:V3,T:V3,lado:V3){
+/* caixa com eixos ex, ey, ez (perpendiculares) e tamanhos tx, ty, tz */
+function caixa(c:V3,ex:V3,ey:V3,ez:V3,tx:number,ty:number,tz:number,cor:number[],b=0.4){
+  const k=(sx:number,sy:number,sz:number)=>soma(c,vz(ex,sx*tx/2),vz(ey,sy*ty/2),vz(ez,sz*tz/2));
+  const F=(normal:V3,v:V3[])=>faces.push({v,normal,cor,b});
+  F(ex,[k(1,-1,-1),k(1,1,-1),k(1,1,1),k(1,-1,1)]);
+  F(vz(ex,-1),[k(-1,-1,-1),k(-1,-1,1),k(-1,1,1),k(-1,1,-1)]);
+  F(ey,[k(-1,1,-1),k(-1,1,1),k(1,1,1),k(1,1,-1)]);
+  F(vz(ey,-1),[k(-1,-1,-1),k(1,-1,-1),k(1,-1,1),k(-1,-1,1)]);
+  F(ez,[k(-1,-1,1),k(1,-1,1),k(1,1,1),k(-1,1,1)]);
+  F(vz(ez,-1),[k(-1,-1,-1),k(-1,1,-1),k(1,1,-1),k(1,-1,-1)]);
+}
+
+/* tubo óptico tipo Ritchey-Chrétien de treliça (T = direção da frente, lado = eixo DEC).
+   s = +1: o suporte fica no lado +y do tubo (equatorial); -1: no lado oposto (altazimutal). */
+function tubo(c:V3,T:V3,lado:V3,s:number){
   const u=uni(vet(T,lado)),w=vet(T,u),em=(d:number,x=0,y=0)=>soma(c,vz(T,d),vz(u,x),vz(w,y));
-  cilindro(em(-0.55),em(-0.05),0.27,[52,58,66],20);          /* corpo traseiro */
-  cilindro(em(-0.72),em(-0.55),0.09,[190,50,45]);            /* câmera */
-  cilindro(em(-0.07),em(0.01),0.29,[150,158,165],20);
-  for(let i=0;i<8;i++){const a=i*Math.PI/4,b=a+(i%2?-1:1)*Math.PI/4;
-    cilindro(em(0,0.27*Math.cos(a),0.27*Math.sin(a)),em(0.65,0.27*Math.cos(b),0.27*Math.sin(b)),0.012,[175,182,190],6);}
-  for(let i=0;i<20;i++){const a=i*Math.PI/10,b=a+Math.PI/10;
-    cilindro(em(0.65,0.27*Math.cos(a),0.27*Math.sin(a)),em(0.65,0.27*Math.cos(b),0.27*Math.sin(b)),0.03,[60,66,74],6);}
-  cilindro(em(0.58),em(0.68),0.07,[40,44,50]);               /* secundário */
-  cilindro(em(-0.45,0,0.36),em(0.05,0,0.36),0.065,[40,44,50]); /* luneta guia */
-  cilindro(em(-0.52,0,0.36),em(-0.45,0,0.36),0.045,[190,50,45]);
+  const R=0.28,cs=Math.cos,sn=Math.sin;
+  cilindro(em(-0.50),em(0.02),0.265,PRETO,{n:36,b:0.35});            /* corpo */
+  cilindro(em(-0.54),em(-0.50),0.285,GRAFITE,{n:36});                /* fundo da célula */
+  cilindro(em(0.02),em(0.07),0.29,GRAFITE,{n:36});                   /* flange da treliça */
+  [-0.40,-0.16].forEach(d=>cilindro(em(d-0.025),em(d+0.025),0.275,PRATA,{n:36,b:0.9})); /* anéis */
+  cilindro(em(-0.64),em(-0.54),0.115,GRAFITE,{n:24});                /* focalizador */
+  cilindro(em(-0.67),em(-0.64),0.10,PRATA,{n:24,b:0.9});
+  cilindro(em(-0.80),em(-0.67),0.085,VERM,{n:24,b:0.7});             /* câmera */
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,b=a+Math.PI/4;           /* treliça cruzada */
+    cilindro(em(0.07,R*cs(a),R*sn(a)),em(0.78,R*cs(b),R*sn(b)),0.011,GRAFITE,{n:6,b:0.5,tampa:false});
+    cilindro(em(0.07,R*cs(b),R*sn(b)),em(0.78,R*cs(a),R*sn(a)),0.011,GRAFITE,{n:6,b:0.5,tampa:false});}
+  for(let i=0;i<24;i++){const a=i*Math.PI/12,b=a+Math.PI/12;         /* anel superior */
+    cilindro(em(0.78,R*cs(a),R*sn(a)),em(0.78,R*cs(b),R*sn(b)),0.017,PRETO,{n:6,tampa:false});}
+  cilindro(em(0.66),em(0.80),0.10,PRETO,{n:28});                     /* espelho secundário */
+  cilindro(em(0.80),em(0.815),0.10,GRAFITE,{n:28});
+  [90,210,330].forEach(g=>{const a=g*G;
+    cilindro(em(0.78,R*cs(a),R*sn(a)),em(0.73,0.10*cs(a),0.10*sn(a)),0.007,GRAFITE,{n:4,tampa:false});});
+  const fy=-s*0.37;                                                  /* luneta guia */
+  cilindro(em(-0.40,0,fy),em(0.03,0,fy),0.05,PRETO,{n:20,b:0.6});
+  cilindro(em(0.0,0,fy),em(0.06,0,fy),0.06,PRATA,{n:20,b:0.9});
+  cilindro(em(-0.50,0,fy),em(-0.40,0,fy),0.03,VERM,{n:16,b:0.6});
+  [-0.30,-0.10].forEach(d=>{
+    cilindro(em(d-0.015,0,fy),em(d+0.015,0,fy),0.062,GRAFITE,{n:20});
+    cilindro(em(d,0,-s*0.265),em(d,0,fy),0.018,GRAFITE,{n:8});});
+  caixa(em(-0.17,0,s*0.29),T,u,w,0.95,0.10,0.03,PRATA,0.8);          /* barra de encaixe */
 }
 
 function montar(a:number,b:number){
   faces=[];
-  cilindro([0,0,-1.45],[0,0,-1.38],0.38,[70,76,84],20);
-  cilindro([0,0,-1.38],[0,0,-0.38],0.11,[60,66,74]);
-  cilindro([0,0,-0.38],[0,0,-0.28],0.22,[150,158,165],18);
+  cilindro([0,0,-1.45],[0,0,-1.41],0.42,GRAFITE,{n:40});             /* coluna */
+  cilindro([0,0,-1.41],[0,0,-1.33],0.20,PRETO,{n:36});
+  cilindro([0,0,-1.33],[0,0,-0.40],0.115,PRETO,{n:32,b:0.5});
+  cilindro([0,0,-0.40],[0,0,-0.30],0.23,GRAFITE,{n:36,b:0.6});
   if(cena.altaz){
     const z=a*G,h=b*G,T:V3=[Math.cos(h)*Math.sin(z),Math.cos(h)*Math.cos(z),Math.sin(h)],d:V3=[Math.cos(z),-Math.sin(z),0];
-    cilindro([0,0,-0.28],[0,0,-0.12],0.3,[60,66,74]);
-    cilindro([0,0,-0.12],vz(d,0.4),0.07,[60,66,74]);
-    cilindro(vz(d,0.4),soma(vz(d,0.4),[0,0,0.4]),0.07,[60,66,74]);
-    cilindro(soma(vz(d,0.42),[0,0,0.4]),soma(vz(d,0.2),[0,0,0.4]),0.09,[150,158,165]);
-    tubo([0,0,0.4],T,d);
+    cilindro([0,0,-0.30],[0,0,-0.12],0.3,GRAFITE,{n:36});
+    cilindro([0,0,-0.12],vz(d,0.4),0.07,PRETO);
+    cilindro(vz(d,0.4),soma(vz(d,0.4),[0,0,0.4]),0.07,PRETO);
+    cilindro(soma(vz(d,0.42),[0,0,0.4]),soma(vz(d,0.2),[0,0,0.4]),0.09,PRATA,{b:0.9});
+    tubo([0,0,0.4],T,d,-1);
     return;
   }
   const f=cena.lat*G,h=f<0?-1:1,N:V3=[0,Math.cos(f),Math.sin(f)],M:V3=[0,-Math.sin(f),Math.cos(f)],O:V3=[-1,0,0];
   const equ=(t:number)=>soma(vz(M,Math.cos(t*G)),vz(O,Math.sin(t*G)));
   const P=vz(N,h),d=equ(a),T=soma(vz(P,Math.cos(b*G)),vz(equ(a+90),Math.sin(b*G)));
-  const centro=vz(P,0.2);
-  cilindro([0,0,-0.28],[0,0,-0.02],0.1,[60,66,74]);
-  cilindro(vz(P,-0.22),vz(P,0.14),0.14,[60,66,74]);           /* eixo de AR */
-  cilindro(vz(P,0.14),vz(P,0.2),0.17,[150,158,165],18);
-  cilindro(soma(centro,vz(d,-0.14)),soma(centro,vz(d,0.22)),0.12,[75,82,90]); /* eixo de DEC */
-  cilindro(soma(centro,vz(d,-0.14)),soma(centro,vz(d,-0.75)),0.025,[200,205,210],8);
-  cilindro(soma(centro,vz(d,-0.56)),soma(centro,vz(d,-0.68)),0.14,[45,50,58],18); /* contrapeso */
-  tubo(soma(centro,vz(d,0.54)),T,d);
+  const centro=vz(P,0.2),e2=vet(P,d),ao=(k:number,extra:V3=[0,0,0])=>soma(centro,vz(d,k),extra);
+  cilindro([0,0,-0.30],[0,0,-0.02],0.1,PRETO);
+  cilindro(vz(P,-0.22),vz(P,0.14),0.14,PRETO,{n:32,b:0.45});         /* eixo de AR */
+  cilindro(vz(P,0.14),vz(P,0.17),0.19,PRATA,{n:40,b:0.9});
+  cilindro(vz(P,0.17),vz(P,0.22),0.16,GRAFITE,{n:32});
+  caixa(soma(vz(P,-0.04),vz(O,-0.23)),O,M,P,0.16,0.20,0.24,GRAFITE); /* motor de AR */
+  cilindro(ao(-0.14),ao(0.22),0.12,PRETO,{n:32,b:0.45});             /* eixo de DEC */
+  cilindro(ao(0.22),ao(0.25),0.15,PRATA,{n:40,b:0.9});
+  caixa(ao(-0.04,vz(e2,0.17)),d,e2,P,0.22,0.12,0.18,GRAFITE);        /* motor de DEC */
+  cilindro(ao(-0.14),ao(-0.80),0.025,PRATA,{n:10,b:0.9});            /* contrapeso */
+  [[-0.46,-0.58],[-0.60,-0.72]].forEach(([ini,fim])=>cilindro(ao(ini),ao(fim),0.14,PRETO,{n:32,b:0.5}));
+  cilindro(ao(-0.80),ao(-0.83),0.045,PRATA,{n:12});
+  tubo(ao(0.54),T,d,1);
 }
 
 const tela=$<HTMLCanvasElement>("cena"),ctx=tela.getContext("2d")!;
@@ -380,16 +424,23 @@ function desenhar(){
   const g=cena.giro,i=cena.incl;
   /* câmera: dir = direita, cima, frente (do objeto para o observador) */
   const frente:V3=[Math.cos(i)*Math.sin(g),Math.cos(i)*Math.cos(g),Math.sin(i)],dir:V3=[-Math.cos(g),Math.sin(g),0],cima=vet(frente,dir);
-  const escala=Math.min(L/2.6,A/2.95),noite=document.body.classList.contains("noite"),luz=uni(soma(frente,[0,0,1.2],vz(dir,-0.6)));
-  const ponto=(p:V3):[number,number]=>[L/2+esc(p,dir)*escala,A/2-(esc(p,cima)+0.2)*escala];
+  const escala=Math.min(L/2.7,A/3.1),noite=document.body.classList.contains("noite");
+  const luz=uni(soma(frente,[0,0,1.2],vz(dir,-0.6))),meio=uni(soma(luz,frente)),luz2=uni(soma(vz(frente,-0.6),[0,0,-0.8],vz(dir,0.7)));
+  const cx=L>980?L*0.47:L/2;
+  const ponto=(p:V3):[number,number]=>[cx+esc(p,dir)*escala,A*0.47-(esc(p,cima)+0.05)*escala];
+  for(let k=0;k<14;k++){                                              /* sombra no chão */
+    ctx.fillStyle="rgba(0,0,0,0.035)";ctx.beginPath();
+    for(let j=0;j<40;j++){const t=j*Math.PI/20,r=1.1-k*0.06,q=ponto([r*Math.cos(t),r*Math.sin(t),-1.455]);ctx[j?"lineTo":"moveTo"](q[0],q[1]);}
+    ctx.fill();}
   faces.forEach(f=>f.z=f.v.reduce((s,p)=>s+esc(p,frente),0)/f.v.length);
   faces.sort((x,y)=>x.z!-y.z!).forEach(f=>{
-    const k=0.45+0.75*Math.max(0,esc(f.normal,luz));
-    let c=f.cor.map(v=>Math.min(255,v*k)|0); if(noite)c=[(c[0]+c[1]+c[2])/3|0,0,0];
-    ctx.fillStyle=ctx.strokeStyle="rgb("+c+")";ctx.lineWidth=0.6;
+    const dif=Math.max(0,esc(f.normal,luz)),fill=Math.max(0,esc(f.normal,luz2)),esp=f.b*Math.pow(Math.max(0,esc(f.normal,meio)),28);
+    const k=0.28+0.8*dif+0.18*fill;
+    let c=f.cor.map(v=>Math.min(255,v*k+255*esp)|0); if(noite)c=[(c[0]+c[1]+c[2])/3|0,0,0];
+    ctx.fillStyle=ctx.strokeStyle="rgb("+c+")";ctx.lineWidth=0.7;
     ctx.beginPath();f.v.forEach((p,n)=>ctx[n?"lineTo":"moveTo"](...ponto(p)));ctx.closePath();ctx.fill();ctx.stroke();
   });
-  ctx.fillStyle=noite?"#b0453a":"#a9cbc5";ctx.font="bold 14px Segoe UI,sans-serif";ctx.textAlign="center";
+  ctx.fillStyle=noite?"#b0453a":"#9cc3bd";ctx.font="bold 14px Segoe UI,sans-serif";ctx.textAlign="center";
   ([["N",[0,1,0]],["S",[0,-1,0]],["L",[1,0,0]],["O",[-1,0,0]]] as [string,V3][]).forEach(([t,v])=>ctx.fillText(t,...ponto(soma(vz(v,0.85),[0,0,-1.45]))));
   requestAnimationFrame(desenhar);
 }
