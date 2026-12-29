@@ -25,7 +25,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 // src/servidor/main.ts
 var import_node_http = __toESM(require("node:http"), 1);
 var import_promises5 = require("node:fs/promises");
-var import_node_fs4 = require("node:fs");
+var import_node_fs5 = require("node:fs");
 var import_node_path6 = __toESM(require("node:path"), 1);
 
 // src/servidor/wifi.ts
@@ -83,18 +83,18 @@ async function conectar(host, porta) {
   }
 }
 var escrever = (s, texto) => new Promise((ok, falha) => s.write(texto, "ascii", (err) => err ? falha(err) : ok()));
-function enviar(cmd, tipo) {
+function enviar(cmd, tipo2) {
   const tarefa = async () => {
     if (!endereco) throw new Error("Wi-Fi nao conectado");
     try {
       if (!sock || sock.destroyed) await abrir();
       rx = "";
       await escrever(sock, cmd);
-      if (!tipo) return "";
+      if (!tipo2) return "";
       const fim = Date.now() + 1500;
       while (Date.now() < fim) {
-        if (tipo === "1" && rx.length) return rx[0];
-        if (tipo === "#" && rx.includes("#")) return rx.split("#")[0];
+        if (tipo2 === "1" && rx.length) return rx[0];
+        if (tipo2 === "#" && rx.includes("#")) return rx.split("#")[0];
         if (!sock || sock.destroyed) throw new Error("conexao fechada");
         await espera(10);
       }
@@ -144,7 +144,7 @@ function acharAstap() {
       if (pasta && (0, import_node_fs.existsSync)(import_node_path.default.join(pasta, nome))) return import_node_path.default.join(pasta, nome);
   return null;
 }
-async function resolver(dados, ext) {
+async function resolver(dados, ext, campo) {
   const astap = acharAstap();
   if (!astap) throw new Error("ASTAP nao encontrado em C:\\Program Files\\astap");
   if (!EXT.includes(ext)) throw new Error("Use uma foto FITS, TIFF, PNG ou JPG");
@@ -152,7 +152,7 @@ async function resolver(dados, ext) {
   try {
     const foto = import_node_path.default.join(pasta, "foto" + ext), saida = import_node_path.default.join(pasta, "resultado");
     await (0, import_promises.writeFile)(foto, dados);
-    const args = ["-f", foto, "-r", "180", "-o", saida];
+    const args = ["-f", foto, "-r", "180", "-o", saida, ...campo ? ["-fov", campo.toFixed(3)] : []];
     const [prog, todos] = /\.c?js$/.test(astap) ? [process.execPath, [astap, ...args]] : [astap, args];
     await new Promise((ok) => (0, import_node_child_process.execFile)(prog, todos, { timeout: 18e4 }, () => ok()));
     const r = {};
@@ -170,6 +170,7 @@ async function resolver(dados, ext) {
 
 // src/servidor/camera.ts
 var import_node_child_process2 = require("node:child_process");
+var import_node_fs2 = require("node:fs");
 var import_promises2 = require("node:fs/promises");
 var import_node_os2 = require("node:os");
 var import_node_path2 = __toESM(require("node:path"), 1);
@@ -177,15 +178,33 @@ var proc = null;
 var pendentes = /* @__PURE__ */ new Map();
 var seq = 0;
 var conectada = false;
+var tipo = "ascom";
+var info = {};
 var cancelando = false;
 var fila2 = Promise.resolve();
 var espera2 = (ms) => new Promise((r) => setTimeout(r, ms));
+function acharEdsdk() {
+  const pf = process.env.ProgramFiles || "C:\\Program Files";
+  return [process.env.ORION_EDSDK, import_node_path2.default.join(__dirname, "canon", "EDSDK.dll"), import_node_path2.default.join(pf, "Adobe", "Adobe Lightroom Classic", "EDSDK.dll")].find((c) => c && (0, import_node_fs2.existsSync)(c)) ?? "";
+}
+function encerrarPonte() {
+  const p = proc;
+  if (!p) return;
+  proc = null;
+  conectada = false;
+  p.stdin.end();
+  setTimeout(() => p.kill(), 3e3).unref();
+}
 function iniciar() {
   if (proc) return;
-  const script = import_node_path2.default.join(__dirname, "camera.ps1");
+  const canon = tipo === "canon";
+  const script = import_node_path2.default.join(__dirname, canon ? "canon.ps1" : "camera.ps1");
   const ps32 = process.env.TELESCOPIO_PS32 && process.env.SystemRoot ? import_node_path2.default.join(process.env.SystemRoot, "SysWOW64", "WindowsPowerShell", "v1.0", "powershell.exe") : "powershell.exe";
   const args = ["-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", script];
-  if (process.env.TELESCOPIO_CAMERA_FALSA) args.push("-Falsa");
+  if (canon) {
+    if (process.env.TELESCOPIO_CANON_FALSA) args.push("-Falsa");
+    else args.push("-Dll", acharEdsdk());
+  } else if (process.env.TELESCOPIO_CAMERA_FALSA) args.push("-Falsa");
   const p = (0, import_node_child_process2.spawn)(ps32, args);
   proc = p;
   let resto = "";
@@ -211,10 +230,9 @@ function iniciar() {
   });
   p.stderr.resume();
   const encerrar2 = (motivo) => {
-    if (proc === p) {
-      proc = null;
-      conectada = false;
-    }
+    if (proc !== p) return;
+    proc = null;
+    conectada = false;
     const todos = [...pendentes.values()];
     pendentes = /* @__PURE__ */ new Map();
     todos.forEach((x) => {
@@ -248,18 +266,34 @@ var naFila = (f) => {
 var cancelar = () => {
   cancelando = true;
 };
-function conectar2() {
+async function abrir2(qual) {
+  if (tipo !== qual) encerrarPonte();
+  tipo = qual;
+  const r = await chamar("conectar", {}, qual === "ascom" ? 0 : 3e4);
+  conectada = true;
+  info = r.info ?? {};
+  return { nome: String(r.nome), info };
+}
+function conectar2(driver = "auto") {
   return naFila(async () => {
-    const r = await chamar("conectar", {}, 0);
-    conectada = true;
-    return { nome: String(r.nome), info: r.info ?? {} };
+    if (driver === "ascom") return abrir2("ascom");
+    const tentar = driver === "canon" || (process.env.TELESCOPIO_CANON_FALSA ? true : !process.env.TELESCOPIO_CAMERA_FALSA && !!acharEdsdk());
+    if (!tentar) return abrir2("ascom");
+    try {
+      return await abrir2("canon");
+    } catch (e) {
+      if (e.message === "sem-canon" && driver === "auto") return abrir2("ascom");
+      if (e.message === "sem-canon") throw new Error("Nenhuma Canon encontrada. Confira o cabo USB e se a camera esta ligada.");
+      if (e.message === "sem-sdk") throw new Error("Falta a EDSDK.dll da Canon: copie-a para a pasta canon do Orion.");
+      throw e;
+    }
   });
 }
-function fotografar(segundos, focal) {
+function fotografar(segundos, focal, iso) {
   return naFila(async () => {
     if (!conectada) throw new Error("Conecte a camera primeiro");
     cancelando = false;
-    await chamar("expor", { segundos });
+    await chamar("expor", { segundos, iso: Number(iso) || 0 });
     const limite = Date.now() + (segundos + 60) * 1e3;
     while (!(await chamar("pronto")).pronto) {
       if (cancelando || Date.now() > limite) {
@@ -269,18 +303,23 @@ function fotografar(segundos, focal) {
       }
       await espera2(200);
     }
-    const f = Number(focal);
-    const caminho = import_node_path2.default.join((0, import_node_os2.tmpdir)(), `telescopio-foto-${process.pid}-${Date.now()}.fits`);
+    const f = Number(focal), canon = tipo === "canon", ext = canon ? ".jpg" : ".fits";
+    const caminho = import_node_path2.default.join((0, import_node_os2.tmpdir)(), `telescopio-foto-${process.pid}-${Date.now()}${ext}`), mini = caminho + ".previa.jpg";
     try {
-      await chamar("salvar", { caminho, focal: f > 0 ? f : 0 }, 12e4);
-      return await (0, import_promises2.readFile)(caminho);
+      await chamar("salvar", { caminho, previa: mini, focal: f > 0 ? f : 0 }, 12e4);
+      if (!canon) return { dados: await (0, import_promises2.readFile)(caminho), ext };
+      const alturaMm = (info.resY ?? 0) * (info.pixY ?? 0) / 1e3;
+      const campo = f > 0 && alturaMm > 0 ? 2 * Math.atan(alturaMm / 2 / f) * 180 / Math.PI : void 0;
+      return { dados: await (0, import_promises2.readFile)(caminho), ext, previa: await (0, import_promises2.readFile)(mini), campo };
     } finally {
       await (0, import_promises2.rm)(caminho, { force: true });
+      await (0, import_promises2.rm)(mini, { force: true });
     }
   });
 }
 process.on("exit", () => {
-  proc?.kill();
+  proc?.stdin.end();
+  if (tipo === "ascom") proc?.kill();
 });
 
 // src/servidor/phd2.ts
@@ -317,8 +356,8 @@ var PERMITIDOS = {
   clear_calibration: (p) => p.length === 1 && ["mount", "ao", "both"].includes(p[0]),
   flip_calibration: (p) => p.length === 0
 };
-var alertar = (tipo, msg) => {
-  alertas.push({ t: Date.now(), tipo, msg });
+var alertar = (tipo2, msg) => {
+  alertas.push({ t: Date.now(), tipo: tipo2, msg });
   if (alertas.length > MAX_ALERTAS) alertas.shift();
 };
 function tratarEvento(e) {
@@ -536,16 +575,16 @@ function pararGuiagem() {
 }
 
 // src/servidor/catalogo.ts
-var import_node_fs2 = require("node:fs");
+var import_node_fs3 = require("node:fs");
 var import_promises3 = require("node:fs/promises");
 var import_node_path3 = __toESM(require("node:path"), 1);
 var cache = null;
 function caminhoCatalogo() {
-  if (process.env.ASTAP_CATALOGO !== void 0 && process.env.ASTAP_CATALOGO !== "") return (0, import_node_fs2.existsSync)(process.env.ASTAP_CATALOGO) ? process.env.ASTAP_CATALOGO : null;
+  if (process.env.ASTAP_CATALOGO !== void 0 && process.env.ASTAP_CATALOGO !== "") return (0, import_node_fs3.existsSync)(process.env.ASTAP_CATALOGO) ? process.env.ASTAP_CATALOGO : null;
   const astap = acharAstap();
   if (!astap) return null;
   const f = import_node_path3.default.join(import_node_path3.default.dirname(astap), "deep_sky.csv");
-  return (0, import_node_fs2.existsSync)(f) ? f : null;
+  return (0, import_node_fs3.existsSync)(f) ? f : null;
 }
 var normalizar = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\u03b1-\u03c9]/g, "");
 async function carregar() {
@@ -604,8 +643,8 @@ function crc32(b) {
   for (let i = 0; i < b.length; i++) c = TABELA_CRC[(c ^ b[i]) & 255] ^ c >>> 8;
   return (c ^ 4294967295) >>> 0;
 }
-function bloco(tipo, dados) {
-  const t = Buffer.from(tipo, "ascii"), tam = Buffer.alloc(4), crc = Buffer.alloc(4);
+function bloco(tipo2, dados) {
+  const t = Buffer.from(tipo2, "ascii"), tam = Buffer.alloc(4), crc = Buffer.alloc(4);
   tam.writeUInt32BE(dados.length);
   crc.writeUInt32BE(crc32(Buffer.concat([t, dados])));
   return Buffer.concat([tam, t, dados, crc]);
@@ -671,6 +710,10 @@ function guardar(fits) {
   } catch (e) {
   }
 }
+function guardarJpeg(jpg) {
+  ultima = "data:image/jpeg;base64," + jpg.toString("base64");
+  seq3++;
+}
 var ler = (desde) => seq3 > desde ? { seq: seq3, previa: ultima } : { seq: seq3 };
 
 // src/servidor/clima.ts
@@ -713,7 +756,7 @@ async function buscar2(latitude, longitude) {
 
 // src/servidor/navegador.ts
 var import_node_child_process3 = require("node:child_process");
-var import_node_fs3 = require("node:fs");
+var import_node_fs4 = require("node:fs");
 var import_node_os4 = require("node:os");
 var import_node_path5 = __toESM(require("node:path"), 1);
 var CANDIDATOS = [
@@ -725,7 +768,7 @@ function acharNavegador() {
   for (const c of CANDIDATOS)
     for (const pasta of pastas) {
       const exe = pasta && import_node_path5.default.join(pasta, ...c);
-      if (exe && (0, import_node_fs3.existsSync)(exe)) return exe;
+      if (exe && (0, import_node_fs4.existsSync)(exe)) return exe;
     }
   return null;
 }
@@ -755,8 +798,8 @@ var SEM_NAVEGADOR = !!process.env.TELESCOPIO_SEM_NAVEGADOR;
 var COMANDO = /^:[ -"$-~]{1,38}#$/;
 function registrar(msg) {
   try {
-    (0, import_node_fs4.mkdirSync)(import_node_path6.default.dirname(LOG), { recursive: true });
-    (0, import_node_fs4.appendFileSync)(LOG, `${(/* @__PURE__ */ new Date()).toISOString()} ${msg}
+    (0, import_node_fs5.mkdirSync)(import_node_path6.default.dirname(LOG), { recursive: true });
+    (0, import_node_fs5.appendFileSync)(LOG, `${(/* @__PURE__ */ new Date()).toISOString()} ${msg}
 `);
   } catch {
   }
@@ -789,9 +832,9 @@ function lerCorpo(req) {
     req.on("error", falha);
   });
 }
-function responder(res, codigo, corpo, tipo = "application/json") {
+function responder(res, codigo, corpo, tipo2 = "application/json") {
   const b = typeof corpo === "string" ? Buffer.from(corpo) : corpo;
-  res.writeHead(codigo, { "Content-Type": tipo, "Content-Length": b.length });
+  res.writeHead(codigo, { "Content-Type": tipo2, "Content-Length": b.length });
   res.end(b);
 }
 async function tratar(req, res) {
@@ -807,14 +850,16 @@ async function tratar(req, res) {
     const corpo = await lerCorpo(req);
     let r = {};
     if (url.pathname === "/camera/conectar") {
-      r = await conectar2();
+      const j = JSON.parse(corpo.toString() || "{}");
+      r = await conectar2(["canon", "ascom"].includes(j.driver) ? j.driver : "auto");
     } else if (url.pathname === "/camera/foto") {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);
       if (!(seg > 0 && seg <= 60)) throw new Error("Exposicao deve ser de ate 60 s");
-      const foto = await fotografar(seg, j.focal);
-      guardar(foto);
-      r = await resolver(foto, ".fits");
+      const foto = await fotografar(seg, j.focal, j.iso);
+      if (foto.previa) guardarJpeg(foto.previa);
+      else guardar(foto.dados);
+      r = await resolver(foto.dados, foto.ext, foto.campo);
     } else if (url.pathname === "/clima") {
       const j = JSON.parse(corpo.toString() || "{}");
       r = await buscar2(Number(j.lat), Number(j.lon));
@@ -895,7 +940,7 @@ for (const sinal of ["SIGINT", "SIGBREAK", "SIGHUP", "SIGTERM"])
   });
 servidor.listen(PORTA, "127.0.0.1", () => {
   try {
-    if ((0, import_node_fs4.statSync)(LOG).size > 1e6) (0, import_node_fs4.truncateSync)(LOG, 0);
+    if ((0, import_node_fs5.statSync)(LOG).size > 1e6) (0, import_node_fs5.truncateSync)(LOG, 0);
   } catch {
   }
   registrar(`iniciado na porta ${PORTA} (node ${process.version})`);

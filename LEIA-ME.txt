@@ -17,6 +17,11 @@ Wi-Fi: ligue o PC na rede da placa, confira IP e porta, clique em "Conectar Wi-F
 Teste: clique em "Simulacao" para ver a tela sem a placa.
 
 CAMERA (aba Camera)
+Canon EOS (direto, sem ASCOM): precisa da EDSDK.dll da Canon (64 bits). O Orion usa a do Lightroom Classic,
+se estiver instalado; senao, copie a EDSDK.dll (e a EdsImage.dll, se vier junto) para a pasta canon do Orion.
+Ligue a camera no USB, com o seletor em M, sem desligamento automatico, e clique em "Conectar camera".
+
+Outras cameras (ASCOM):
 1. Instale a plataforma ASCOM (ascom-standards.org) e o driver ASCOM da sua camera.
 2. Nao precisa instalar mais nada (o PowerShell ja vem no Windows).
 3. Abra o programa, clique em "Conectar camera" e escolha a sua.

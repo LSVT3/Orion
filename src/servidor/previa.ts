@@ -61,4 +61,6 @@ let seq = 0, ultima = "";
 export function guardar(fits: Buffer) {
   try { ultima = "data:image/png;base64," + previaDoFits(fits).toString("base64"); seq++; } catch (e) { /* sem prévia não atrapalha o plate solve */ }
 }
+/** a Canon já entrega um JPEG reduzido pronto */
+export function guardarJpeg(jpg: Buffer) { ultima = "data:image/jpeg;base64," + jpg.toString("base64"); seq++; }
 export const ler = (desde: number) => (seq > desde ? { seq, previa: ultima } : { seq });

@@ -37,7 +37,7 @@ export async function fotografarEResolver():Promise<{ra:number,dec:number}>{
   let ultima=(await servidor("/camera/previa",JSON.stringify({desde:1e9}))).seq as number;
   const buscar=async()=>{try{const r=await servidor("/camera/previa",JSON.stringify({desde:ultima}));if(r.previa){ultima=r.seq;mostrarPrevia(r.previa,"Última foto · "+new Date().toLocaleTimeString("pt-BR"));}}catch(e){}};
   const t=setInterval(buscar,1000);
-  try{return await servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:focalMm()||""}));}
+  try{return await servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:focalMm()||"",iso:$<HTMLSelectElement>("iso").value}));}
   finally{clearInterval(t);await buscar();}
 }
 async function fotoResolvida(volta:number){
@@ -67,8 +67,9 @@ export async function centralizarPorFoto(destino:NonNullable<typeof alvo>){
 }
 export function iniciarFotos(){
   $("camconectar").onclick=tenta(async()=>{
-    $("camnome").textContent="Escolha a câmera na janela do ASCOM (pode abrir atrás do navegador).";
-    try{const r=await servidor("/camera/conectar","{}");setCamera(true);$("camnome").textContent="Conectada: "+r.nome;definirCamera(r.nome,r.info||{});}
+    const driver=$<HTMLSelectElement>("camdriver").value;
+    $("camnome").textContent=driver==="ascom"?"Escolha a câmera na janela do ASCOM (pode abrir atrás do navegador).":"Procurando a câmera...";
+    try{const r=await servidor("/camera/conectar",JSON.stringify({driver}));setCamera(true);$("camnome").textContent="Conectada: "+r.nome;definirCamera(r.nome,r.info||{});}
     catch(e){$("camnome").textContent=e.message;}
   });
   $("previa-img").onclick=()=>$("previa").classList.toggle("grande");

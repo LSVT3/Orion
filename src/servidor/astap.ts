@@ -19,7 +19,7 @@ export function acharAstap(): string | null {
   return null;
 }
 
-export async function resolver(dados: Buffer, ext: string): Promise<{ ra: number; dec: number }> {
+export async function resolver(dados: Buffer, ext: string, campo?: number): Promise<{ ra: number; dec: number }> {
   const astap = acharAstap();
   if (!astap) throw new Error("ASTAP nao encontrado em C:\\Program Files\\astap");
   if (!EXT.includes(ext)) throw new Error("Use uma foto FITS, TIFF, PNG ou JPG");
@@ -27,7 +27,7 @@ export async function resolver(dados: Buffer, ext: string): Promise<{ ra: number
   try {
     const foto = path.join(pasta, "foto" + ext), saida = path.join(pasta, "resultado");
     await writeFile(foto, dados);
-    const args = ["-f", foto, "-r", "180", "-o", saida];
+    const args = ["-f", foto, "-r", "180", "-o", saida, ...(campo ? ["-fov", campo.toFixed(3)] : [])];
     /* nos testes, o ASTAP falso é um script .cjs */
     const [prog, todos] = /\.c?js$/.test(astap) ? [process.execPath, [astap, ...args]] : [astap, args];
     await new Promise<void>(ok => execFile(prog, todos, { timeout: 180000 }, () => ok()));

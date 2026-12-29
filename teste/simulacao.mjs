@@ -326,6 +326,7 @@ try {
   const dir = v => (v > 0 ? "LESTE" : "OESTE");
   ok("texto: azimute diz para que lado mover o eixo", (await txt("al-az")).includes("para o " + dir(-ex.leste)), await txt("al-az") + " | esperado " + dir(-ex.leste));
   ok("texto: altura diz se levanta ou abaixa", (await txt("al-alt")).startsWith(-ex.cima > 0 ? "levante" : "abaixe"), await txt("al-alt"));
+  await pag.waitForFunction(() => window.__alin.faces > 20, { timeout: 4000 }).catch(() => {}); st = await estado(); // a seta só existe depois do próximo quadro
   ok("seta no 3D aponta para onde o eixo precisa ir", st.faces > 20 && st.erro.mover[0] * ex.leste <= 0, JSON.stringify({ faces: st.faces, mover: st.erro.mover }));
   await pag.screenshot({ path: "teste/alinhamento.png" });
   ok("telescópio terminou os 3 pontos parado e rastreando", (await txt("estado")) === "Rastreando", await txt("estado"));

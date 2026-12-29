@@ -72,14 +72,15 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
     const corpo = await lerCorpo(req);
     let r: unknown = {};
     if (url.pathname === "/camera/conectar") {
-      r = await camera.conectar();
+      const j = JSON.parse(corpo.toString() || "{}");
+      r = await camera.conectar(["canon", "ascom"].includes(j.driver) ? j.driver : "auto");
     } else if (url.pathname === "/camera/foto") {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);
       if (!(seg > 0 && seg <= 60)) throw new Error("Exposicao deve ser de ate 60 s");
-      const foto = await camera.fotografar(seg, j.focal);
-      previa.guardar(foto); /* a tela já pode mostrar a imagem enquanto o ASTAP resolve */
-      r = await astap.resolver(foto, ".fits");
+      const foto = await camera.fotografar(seg, j.focal, j.iso);
+      if (foto.previa) previa.guardarJpeg(foto.previa); else previa.guardar(foto.dados); /* a tela já pode mostrar a imagem enquanto o ASTAP resolve */
+      r = await astap.resolver(foto.dados, foto.ext, foto.campo);
     } else if (url.pathname === "/clima") {
       const j = JSON.parse(corpo.toString() || "{}");
       r = await clima.buscar(Number(j.lat), Number(j.lon));

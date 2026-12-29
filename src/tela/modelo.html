@@ -304,9 +304,11 @@ button:not(:disabled):active{transform:scale(.97)}
     <div id="painel-camera" class="cam-dir">
       <section class="card" data-card="camera">
         <h2>Câmera (USB)</h2>
-        <button id="camconectar">Conectar câmera</button>
+        <div class="linha"><select id="camdriver" title="Como falar com a câmera"><option value="auto">Automático</option><option value="canon">Canon (direto)</option><option value="ascom">ASCOM</option></select>
+          <button id="camconectar">Conectar câmera</button></div>
         <p id="camnome">Nenhuma câmera conectada.</p>
-        <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px"></div>
+        <div class="linha">Exposição (s) <input id="expo" type="number" value="3" min="0.1" max="60" step="0.5" style="width:90px">
+          ISO <select id="iso" title="Só para Canon"><option value="">o da câmera</option><option>400</option><option>800</option><option selected>1600</option><option>3200</option><option>6400</option></select></div>
         <p style="margin:10px 0 0"><small>Distância focal: <b id="focalcam">—</b> (defina na aba Telescópio)</small></p>
       </section>
       <section class="card" data-card="solve">
