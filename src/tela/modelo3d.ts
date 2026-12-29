@@ -72,20 +72,6 @@ function texturaCaixa() {
     c.fillStyle = "#2c2d30"; c.fillText("OnStepX", 2, 2); c.fillStyle = "#77787d"; c.fillText("OnStepX", 0, 0); c.restore();
   });
 }
-/** adesivo "X STARLINK" do tubo. u = em volta do tubo, v = ao longo dele (o texto corre da boca para o fundo) */
-function texturaAdesivo() {
-  return canvasTex(256, 512, c => {
-    c.translate(256, 0); c.rotate(Math.PI / 2); /* desenha deitado: 512 de largura por 256 de altura */
-    c.fillStyle = "#e9ebee";
-    const forma = (p: number[]) => { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); };
-    forma([150, 20, 215, 20, 345, 160, 280, 160]);                     /* perna do X que desce */
-    forma([150, 160, 185, 160, 255, 92, 232, 72]);                     /* perna de baixo, à esquerda */
-    c.beginPath(); c.moveTo(250, 82); c.quadraticCurveTo(350, 8, 500, 6); c.quadraticCurveTo(360, 36, 276, 108); c.closePath(); c.fill(); /* arco */
-    c.fillRect(60, 172, 392, 70);
-    c.fillStyle = "#111214"; c.font = "bold 52px Segoe UI, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-    "STARLINK".split("").forEach((l, i) => c.fillText(l, 92 + i * 47, 208));
-  });
-}
 function texturaSvbony() {
   return canvasTex(256, 64, c => { c.fillStyle = "#141518"; c.fillRect(0, 0, 256, 64); c.fillStyle = "#e6e8ea"; c.font = "bold 46px Segoe UI, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("SVBONY", 128, 34); });
 }
@@ -142,7 +128,6 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
     graduacao: new THREE.MeshStandardMaterial({ map: texturaGraduacao(), metalness: 0.8, roughness: 0.35 }),
     impresso: new THREE.MeshStandardMaterial({ color: 0x2a2b2f, roughness: 0.66, metalness: 0.12 }),
     frenteCaixa: new THREE.MeshStandardMaterial({ map: texturaCaixa(), roughness: 0.6, metalness: 0.15 }),
-    adesivo: new THREE.MeshStandardMaterial({ map: texturaAdesivo(), transparent: true, roughness: 0.45, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }),
     svbony: new THREE.MeshStandardMaterial({ map: texturaSvbony(), roughness: 0.55, metalness: 0.2 }),
     lente: new THREE.MeshPhysicalMaterial({ color: 0x14202c, metalness: 0.6, roughness: 0.06, clearcoat: 1 }),
   };
@@ -368,12 +353,6 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   em(trava, apontar(cil(0.0042, 0.0042, 0.004, M.inox, 16), "x"), RT + 0.012, -0.022, 0);
   em(naParede(270, ZC), apontar(cil(0.046, 0.046, 0.018, M.tinta, 64), "x"), RT + 0.008, 0, 0);
   for (const s of [-1, 1]) em(naParede(270, ZC), apontar(cil(0.006, 0.006, 0.006, M.inox, 6), "x"), RT + 0.024, s * 0.028, 0);
-
-  /* adesivo no lado do focalizador, entre a braçadeira e a boca */
-  {
-    const larg = 66 * R, comp = 0.17, g = new THREE.CylinderGeometry(RT + 0.0006, RT + 0.0006, comp, 48, 1, true, (12 * R + Math.PI / 2) - larg / 2, larg);
-    g.rotateX(Math.PI / 2); em(raiz, malha(g, M.adesivo, false), 0, 0, 0.62);
-  }
 
   /* focalizador impresso em 3D (sem câmera presa, como nas fotos) */
   const foc = naParede(0, zFoc);
