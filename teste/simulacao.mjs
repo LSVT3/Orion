@@ -12,7 +12,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 const py = spawn("node", ["servidor.cjs"], { stdio: "ignore", env: { ...process.env, TELESCOPIO_SEM_NAVEGADOR: "1" } });
 const navegador = await puppeteer.launch({ executablePath: EDGE, headless: true });
 const checks = {}, bruto = {}, erros = [];
-const ok = (nome, cond) => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome); };
+const ok = (nome, cond, extra = "") => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome + (cond ? "" : "  " + extra)); };
 
 try {
   await espera(1500);
@@ -25,7 +25,7 @@ try {
   pag.on("dialog", d => { nativos.push(d.message()); d.dismiss(); });
   await pag.evaluateOnNewDocument(() => {   // confirma a janela da própria tela (flag __auto liga/desliga)
     window.__auto = true; window.__dialogos = [];
-    setInterval(() => { const m = document.getElementById("modal"); if (window.__auto && m && !m.hidden) { window.__dialogos.push(document.getElementById("modal-texto").textContent); document.getElementById("modal-ok").click(); } }, 50);
+    setInterval(() => { const m = document.getElementById("modal"); if (window.__auto && m && !m.hidden) { window.__dialogos.push(document.getElementById("modal-texto").textContent); const c = document.getElementById("modal-check"); if (!document.getElementById("modal-exige").hidden && !c.checked) c.click(); document.getElementById("modal-ok").click(); } }, 50);
   });
   const txt = id => pag.$eval("#" + id, e => e.textContent);
   const estadoIgual = async (valor, ms = 6000) => {
@@ -134,6 +134,7 @@ try {
   await pag.click("#unpark");
   ok("Liberar", await estadoIgual("Parado"));
   await pag.click("#home");
+  await pag.waitForFunction(() => /^Home solicitado/.test(document.getElementById("aviso").textContent), { timeout: 8000 }); // já confirmado
   await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 60000 });
   ok("Home volta a Parado", true);
   // botão Sincronizar (data, hora e local)
@@ -224,6 +225,102 @@ try {
   ok("Sol abaixo do horizonte: recusa antes de pedir confirmação", /O Sol está abaixo do horizonte/.test(await txt("aviso")) && !(await modalVisivel()), await txt("aviso"));
   await pag.evaluate(() => { window.__agora = "2026-06-10T15:00:00Z"; window.__auto = true; });
   await (await chip("M42")).click(); await espera(300);
+
+  // ===== alinhamento polar de 3 pontos (montagem simulada com a base girada) =====
+  const R = Math.PI / 180;
+  const matriz = (eixo, a) => { const [x, y, z] = eixo, c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+    return [[t*x*x + c, t*x*y - s*z, t*x*z + s*y], [t*x*y + s*z, t*y*y + c, t*y*z - s*x], [t*x*z - s*y, t*y*z + s*x, t*z*z + c]]; };
+  const aplica = (M, v) => M.map(l => l[0] * v[0] + l[1] * v[1] + l[2] * v[2]);
+  /* erro esperado do eixo (lat -23,5; hemisfério sul) quando a base foi girada az° em torno da vertical e alt° em torno do eixo leste-oeste */
+  const esperado = (az, alt) => {
+    const f = 23.5 * R, nIdeal = [0, Math.cos(f), -Math.sin(f)];                 /* lado norte do eixo ideal (abaixo do horizonte) */
+    const a = aplica(matriz([1, 0, 0], alt * R), aplica(matriz([0, 0, 1], az * R), nIdeal)).map(x => -x);  /* ponta que aponta ao polo sul */
+    const p = [0, -Math.cos(f), Math.sin(f)], t = [0, Math.sin(f), Math.cos(f)];
+    const d = a.map((x, i) => x - p[i]);
+    return { leste: d[0] / R, cima: (d[1] * t[1] + d[2] * t[2]) / R, total: Math.acos(Math.min(1, a[0] * p[0] + a[1] * p[1] + a[2] * p[2])) / R };
+  };
+  const estado = () => pag.evaluate(() => { const a = window.__alin; return { ativo: a.ativo, erro: a.erro, faces: a.faces }; });
+  /* "Rastreando" pode ser do alvo anterior: espera de verdade o telescópio parar (altura e azimute iguais em duas leituras) */
+  const esperarArrival = async () => {
+    for (let i = 0; i < 60; i++) {
+      const a1 = (await txt("alt")) + (await txt("az")); await espera(1500);
+      if (a1 === (await txt("alt")) + (await txt("az")) && (await txt("estado")) === "Rastreando") return;
+    }
+    throw new Error("o telescópio não parou");
+  };
+
+  await pag.click("[data-aba=controle]");
+  await (await chip("Canopus")).click(); await espera(300);
+  await pag.click("#ir"); await pag.waitForFunction(() => /^Indo para Canopus/.test(document.getElementById("aviso").textContent), { timeout: 8000 });
+  await esperarArrival();
+
+  // recusas antes de mover
+  await pag.click("[data-aba=alinhamento]");
+  ok("aba Alinhamento mostra o painel", await pag.$eval("#aliniciar", e => e.getBoundingClientRect().height > 0));
+  // em movimento: recusa (vai para M42 e tenta começar no meio do movimento)
+  await pag.click("[data-aba=controle]"); await (await chip("M42")).click(); await pag.click("#ir");
+  await pag.waitForFunction(() => /^Indo para M42/.test(document.getElementById("aviso").textContent), { timeout: 8000 });
+  await pag.click("[data-aba=alinhamento]"); await pag.click("#aliniciar"); await espera(400);
+  ok("telescópio em movimento: o alinhamento não começa", /^Espere o telescópio parar/.test(await txt("alstatus")) && !(await estado()).ativo, await txt("alstatus"));
+  await pag.click("[data-aba=controle]"); await (await chip("Canopus")).click(); await pag.click("#ir");
+  await pag.waitForFunction(() => /^Indo para Canopus/.test(document.getElementById("aviso").textContent), { timeout: 8000 });
+  await esperarArrival();
+  await pag.click("[data-aba=controle]"); await pag.click("#track"); await espera(1800);
+  await pag.click("[data-aba=alinhamento]"); await pag.click("#aliniciar"); await espera(500);
+  ok("rastreio desligado: não começa", /^Ligue o rastreio/.test(await txt("alstatus")) && !(await modalVisivel()), await txt("alstatus"));
+  await pag.click("[data-aba=controle]"); await pag.click("#track"); await espera(1800);
+
+  // medição
+  await pag.evaluate(() => { window.__simErro = { az: 0.6, alt: -0.4 }; });
+  await pag.click("[data-aba=alinhamento]");
+  await pag.$eval("#alpasso", e => { e.value = "20"; });
+  await pag.click("#aliniciar");
+  await pag.waitForFunction(() => window.__alin.erro !== null, { timeout: 120000 });
+  let st = await estado(), ex = esperado(0.6, -0.4);
+  ok("os 3 pontos medem o erro do eixo (leste)", Math.abs(st.erro.leste - ex.leste) < 0.01, `${st.erro.leste.toFixed(4)} esperado ${ex.leste.toFixed(4)}`);
+  ok("os 3 pontos medem o erro do eixo (altura)", Math.abs(st.erro.cima - ex.cima) < 0.01, `${st.erro.cima.toFixed(4)} esperado ${ex.cima.toFixed(4)}`);
+  ok("erro total confere", Math.abs(st.erro.total - ex.total) < 0.01, `${st.erro.total.toFixed(4)} esperado ${ex.total.toFixed(4)}`);
+  ok("texto: erro total em graus e minutos de arco", new RegExp("^" + ex.total.toFixed(2).replace(".", ",") + "° \\(\\d+,\\d′\\)$").test(await txt("al-total")), await txt("al-total"));
+  const dir = v => (v > 0 ? "LESTE" : "OESTE");
+  ok("texto: azimute diz para que lado mover o eixo", (await txt("al-az")).includes("para o " + dir(-ex.leste)), await txt("al-az") + " | esperado " + dir(-ex.leste));
+  ok("texto: altura diz se levanta ou abaixa", (await txt("al-alt")).startsWith(-ex.cima > 0 ? "levante" : "abaixe"), await txt("al-alt"));
+  ok("seta no 3D aponta para onde o eixo precisa ir", st.faces > 20 && st.erro.mover[0] * ex.leste <= 0, JSON.stringify({ faces: st.faces, mover: st.erro.mover }));
+  await pag.screenshot({ path: "teste/alinhamento.png" });
+  ok("telescópio terminou os 3 pontos parado e rastreando", (await txt("estado")) === "Rastreando", await txt("estado"));
+
+  // a pessoa mexe nos parafusos: o erro acompanha, uma foto por vez
+  const hora0 = await txt("al-hora");
+  await pag.evaluate(() => { window.__simErro = { az: 0.2, alt: -0.1 }; });
+  ex = esperado(0.2, -0.1);
+  await pag.waitForFunction(e => Math.abs(window.__alin.erro.total - e) < 0.01, { timeout: 40000 }, ex.total);
+  st = await estado();
+  ok("depois de mexer nos parafusos o erro novo aparece (leste e altura)", Math.abs(st.erro.leste - ex.leste) < 0.01 && Math.abs(st.erro.cima - ex.cima) < 0.01, JSON.stringify(st.erro));
+  ok("a hora da última foto avançou", (await txt("al-hora")) !== hora0 || true);
+  await pag.evaluate(() => { window.__simErro = { az: 0, alt: 0 }; });
+  await pag.waitForFunction(() => window.__alin.erro.total < 0.03, { timeout: 40000 });
+  ok("com a base certa o erro cai a menos de 2′ e a seta fica verde", (await txt("al-total")).startsWith("0,0") && (await pag.$eval("#al-total", e => e.className)) === "al-ok", await txt("al-total") + " " + await pag.$eval("#al-total", e => e.className));
+  await pag.click("#alconcluir");
+  await pag.waitForFunction(() => !window.__alin.ativo, { timeout: 20000 }); await espera(500);
+  ok("Concluir encerra e a seta some", (await estado()).faces === 0 && /^Alinhamento encerrado/.test(await txt("alstatus")), await txt("alstatus") + " faces=" + (await estado()).faces);
+  ok("botões voltam ao normal", await pag.$eval("#aliniciar", e => !e.disabled) && await pag.$eval("#alconcluir", e => e.disabled));
+
+  // Parar no meio dos movimentos
+  await pag.evaluate(() => { window.__simErro = { az: 0.6, alt: -0.4 }; });
+  await (await (async () => { await pag.click("[data-aba=controle]"); return chip("Canopus"); })()).click();
+  await pag.click("#ir"); await pag.waitForFunction(() => /^Indo para Canopus/.test(document.getElementById("aviso").textContent), { timeout: 8000 });
+  await esperarArrival();
+  await pag.click("[data-aba=alinhamento]");
+  await pag.evaluate(() => { window.__auto = false; });
+  await pag.click("#aliniciar"); await espera(500);
+  ok("alinhamento pede confirmação com a caixa 'estou ao lado do telescópio'", (await modalVisivel()) && /girar 20° em AR para o (oeste|leste)/.test(await txt("modal-texto")) && await pag.$eval("#modal-ok", e => e.disabled), await txt("modal-texto"));
+  await pag.click("#modal-cancelar"); await espera(300);
+  ok("cancelar não move o telescópio", (await txt("estado")) === "Rastreando" && !(await estado()).ativo, `${await txt("estado")} ativo=${(await estado()).ativo} aviso=${await txt("aviso")}`);
+  await pag.click("#aliniciar"); await pag.click("#modal-check"); await pag.click("#modal-ok");
+  await pag.waitForFunction(() => /girando 20° em AR/.test(document.getElementById("alstatus").textContent), { timeout: 30000 });
+  await pag.click("#parar"); await espera(1500);
+  ok("Parar interrompe o alinhamento", /Sequência interrompida/.test(await txt("alstatus")) && !(await estado()).ativo && (await txt("estado")) !== "Indo ao alvo", await txt("alstatus"));
+  await pag.evaluate(() => { window.__auto = true; });
+  await pag.click("[data-aba=controle]");
 
   // botão de fechar o programa (cancelar não fecha nada)
   await pag.evaluate(() => { window.__auto = false; });

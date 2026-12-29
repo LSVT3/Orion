@@ -1,4 +1,5 @@
 import * as Efem from "./efemerides";
+import * as Al from "./alinhamento";
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (posição calculada na hora) */
 const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"]];
@@ -24,6 +25,9 @@ $("modal-cancelar").onclick=()=>modalAtual?.(false);
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))modalAtual?.(false);});
 addEventListener("keydown",e=>{if(e.key==="Escape")modalAtual?.(false);});
 const placa={nome:""};
+/* alinhamento polar: estado lido pelo telescópio 3D (a seta) e pelos testes */
+const alin:{ativo:boolean,erro:Al.ErroPolar|null,ref:Al.Referencia|null,faces:number}={ativo:false,erro:null,ref:null,faces:0};
+(window as any).__alin=alin;
 let taxa:string|null=null; /* taxa de rastreio que a placa está usando: sideral, lunar ou solar */
 const aviso=(t:string)=>$("aviso").textContent=t;
 const ligado=()=>port||wifi||simulando;
@@ -61,7 +65,7 @@ function cmd(c:string,tipo="#"):Promise<string>{
 }
 /* Parar fura a fila */
 async function parar(){
-  cancelado=true;modalAtual?.(false);
+  cancelado=true;modalAtual?.(false);alin.ativo=false;
   if(!wifi&&location.protocol.startsWith("http"))servidor("/parar","{}").catch(()=>{}); /* cancela a foto */
   sim.move=null; sim.fm=0; sim.alvo=null;
   if(simulando){sim.est="Parado";return aviso("Parado (simulação).");}
@@ -85,6 +89,12 @@ function simCmd(c:string):string{
   if(k.startsWith("Sd")){const g=k.slice(2).match(/([+-])(\d+)\D(\d+)/);sim.dec=(g![1]==="-"?-1:1)*(+g![2]+(g![3] as any)/60);}
   if(k==="GL"){const t=new Date();return [t.getHours(),t.getMinutes(),t.getSeconds()].map(d2).join(":");}
   if(k==="GC"){const t=new Date();return d2(t.getMonth()+1)+"/"+d2(t.getDate())+"/"+d2(t.getFullYear()%100);}
+  if(k==="GR"||k==="GD"){ /* posição que a montagem "acha" que tem: sai da altura e azimute simulados */
+    const al=sim.alt*Math.PI/180,az=sim.az*Math.PI/180;
+    const e=Al.deEnu([Math.cos(al)*Math.sin(az),Math.cos(al)*Math.cos(az),Math.sin(al)],4,-23.5);
+    if(k==="GR")return sexa(e.ra);
+    const g=sexa(e.dec).split(":");return (e.dec<0?"-":"+")+g[0]+"*"+g[1]+":"+g[2];
+  }
   if(k==="GS")return "04:00:00";
   if(k==="Gt")return "-23*30";
   if(/^M[nsew]$/.test(k)){sim.casa=false;sim.alvo=null;sim.move=k[1];return "";}
@@ -340,7 +350,7 @@ $("sincronizar").onclick=tenta(async()=>{
 });
 /* ---------- abas ---------- */
 function aba(nome:string){
-  ["controle","camera","telescopio"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
+  ["controle","camera","telescopio","alinhamento"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
   document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.classList.toggle("on",b.dataset.aba===nome));
 }
 document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.onclick=()=>aba(b.dataset.aba!));
@@ -449,7 +459,7 @@ function eixos(){
   return [t,k*(90-(f<0?-1:1)*dec)];
 }
 
-type Face={v:V3[],normal:V3,cor:number[],b:number,z?:number};
+type Face={v:V3[],normal:V3,cor:number[],b:number,z?:number,topo?:boolean};
 let faces:Face[]=[];
 const PRETO=[30,32,37],GRAFITE=[58,62,69],PRATA=[198,203,208],VERM=[206,46,40];
 type Opc={n?:number,b?:number,tampa?:boolean};
@@ -463,6 +473,22 @@ function cilindro(p:V3,q:V3,r:number,cor:number[],{n=28,b=0.4,tampa=true}:Opc={}
   for(let i=0;i<n;i++){const j=(i+1)%n,a=(i+0.5)*2*Math.PI/n,normal=soma(vz(u,Math.cos(a)),vz(w,Math.sin(a)));
     for(let s=0;s<partes;s++)faces.push({v:[mistura(A[i],B[i],s/partes),mistura(A[j],B[j],s/partes),mistura(A[j],B[j],(s+1)/partes),mistura(A[i],B[i],(s+1)/partes)],normal,cor,b});}
   if(tampa)faces.push({v:A,normal:vz(e,-1),cor,b},{v:B,normal:e,cor,b});
+}
+
+/* cone (ponta da seta) */
+function cone(base:V3,ponta:V3,r:number,cor:number[],n=16){
+  const e=uni(soma(ponta,vz(base,-1))),u=uni(vet(e,Math.abs(e[2])<0.9?[0,0,1]:[1,0,0])),w=vet(e,u);
+  const anel=[...Array(n)].map((_,i)=>soma(base,vz(u,r*Math.cos(i*2*Math.PI/n)),vz(w,r*Math.sin(i*2*Math.PI/n))));
+  for(let i=0;i<n;i++){const j=(i+1)%n,a=(i+0.5)*2*Math.PI/n,normal=uni(soma(soma(vz(u,Math.cos(a)),vz(w,Math.sin(a))),vz(e,0.5)));
+    faces.push({v:[anel[i],anel[j],ponta],normal,cor,b:0.4});}
+  faces.push({v:anel,normal:vz(e,-1),cor,b:0.4});
+}
+/* seta que mostra para onde o eixo precisa ir; desenhada por cima de tudo */
+function seta(o:V3,d:V3,L:number,cor:number[]){
+  const n0=faces.length,c=soma(o,vz(d,L*0.68));
+  cilindro(o,c,0.03,cor,{n:12,b:0.3});cone(c,soma(o,vz(d,L)),0.085,cor);
+  for(let i=n0;i<faces.length;i++)faces[i].topo=true;
+  alin.faces=faces.length-n0;
 }
 
 /* caixa com eixos ex, ey, ez (perpendiculares) e tamanhos tx, ty, tz */
@@ -539,6 +565,11 @@ function montar(a:number,b:number){
   [[-0.46,-0.58],[-0.60,-0.72]].forEach(([ini,fim])=>cilindro(ao(ini),ao(fim),0.14,PRETO,{n:32,b:0.5}));
   cilindro(ao(-0.80),ao(-0.83),0.045,PRATA,{n:12});
   tubo(ao(0.54),T,d,1);
+  alin.faces=0;
+  if(alin.ativo&&alin.erro&&Math.hypot(...alin.erro.mover)>0){ /* alinhamento polar: seta na ponta do eixo de AR */
+    const e=alin.erro;
+    seta(vz(P,0.26),e.mover,0.5+Math.min(0.5,e.total*0.35),e.total<0.05?[80,220,140]:e.total<0.25?[255,190,60]:[255,90,70]);
+  }
 }
 
 const tela=$<HTMLCanvasElement>("cena"),ctx=tela.getContext("2d")!;
@@ -563,7 +594,7 @@ function desenhar(){
     for(let j=0;j<40;j++){const t=j*Math.PI/20,r=1.1-k*0.06,q=ponto([r*Math.cos(t),r*Math.sin(t),-1.455]);ctx[j?"lineTo":"moveTo"](q[0],q[1]);}
     ctx.fill();}
   faces.forEach(f=>f.z=f.v.reduce((s,p)=>s+esc(p,frente),0)/f.v.length);
-  faces.sort((x,y)=>x.z!-y.z!).forEach(f=>{
+  faces.sort((x,y)=>(+!!x.topo)-(+!!y.topo)||x.z!-y.z!).forEach(f=>{
     const dif=Math.max(0,esc(f.normal,luz)),fill=Math.max(0,esc(f.normal,luz2)),esp=f.b*Math.pow(Math.max(0,esc(f.normal,meio)),28);
     const k=0.28+0.8*dif+0.18*fill;
     let c=f.cor.map(v=>Math.min(255,v*k+255*esp)|0); if(noite)c=[(c[0]+c[1]+c[2])/3|0,0,0];
@@ -625,4 +656,97 @@ function atualizarPlaca(){
 ["tnome","tabertura","tfocal","tlat","tlon"].forEach(id=>campoT(id).addEventListener("input",()=>{salvarTelescopio();atualizarTelescopio();}));
 $("tmontagem").addEventListener("change",()=>{salvarTelescopio();montagemEscolhida();});
 carregarTelescopio();atualizarTelescopio();atualizarPlaca();montagemEscolhida();
+/* ---------- alinhamento polar de 3 pontos ---------- */
+const mod24=(x:number)=>((x%24)+24)%24;
+const dif12=(x:number)=>(((x+12)%24)+24)%24-12;
+const passoAl=(t:string)=>{$("alstatus").textContent=t;aviso(t);};
+/* AR da placa: "HH:MM:SS" ou "HH:MM.T" */
+function lerRA(t:string){
+  const m=t.match(/^(\d+):(\d+)(?:([:.])(\d+))?/);if(!m)throw new Error("Resposta inesperada da placa: "+t);
+  return +m[1]+(+m[2]+(m[3]===":"?+m[4]/60:m[3]==="."?+m[4]/10:0))/60;
+}
+async function lerRADec():Promise<[number,number]>{return [lerRA(await cmd(":GR#")),angulo(await cmd(":GD#"))];}
+/* na simulação a "foto" vem de uma montagem desalinhada (window.__simErro: giro da base em azimute e altura, em graus) */
+async function fotoSimAlinhamento():Promise<{ra:number,dec:number}>{
+  const lst=await lstHoras(),al=sim.alt*G,az=sim.az*G;
+  const m:V3=[Math.cos(al)*Math.sin(az),Math.cos(al)*Math.cos(az),Math.sin(al)];
+  const e=(window as any).__simErro||{az:0.5,alt:0.3};
+  const d=Al.deEnu(Al.rodrigues(Al.rodrigues(m,[0,0,1],e.az*G),[1,0,0],e.alt*G),lst,cena.lat);
+  const [ra,dec]=aJ2000(d.ra,d.dec);return {ra,dec};
+}
+/* uma foto resolvida: onde o telescópio estava apontando (ENU) e o ângulo horário que a placa informava */
+async function capturarAlinhamento(){
+  const lst1=await lstHoras(),[raM]=await lerRADec();
+  const sol:{ra:number,dec:number}=simulando?(await espera(500),await fotoSimAlinhamento()):await servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:focalMm()||""}));
+  conferirCancelado();
+  let lst2=await lstHoras();if(lst2-lst1>12)lst2-=24;if(lst1-lst2>12)lst2+=24; /* virada da hora sideral */
+  const lst=mod24((lst1+lst2)/2),[rd,dd]=hoje(sol.ra,sol.dec);
+  return {s:Al.enu(rd,dd,lst,cena.lat),ha:dif12(lst-raM)};
+}
+async function irRADec(ra:number,dec:number){
+  const ok1=await cmd(":Sr"+sexa(mod24(ra))+"#","1"),g=sexa(dec).split(":");
+  const ok2=await cmd(":Sd"+(dec<0?"-":"+")+g[0]+"*"+g[1]+":"+g[2]+"#","1");
+  if(ok1!=="1"||ok2!=="1")throw new Error("A placa não aceitou as coordenadas.");
+  conferirCancelado();
+  const r=await cmd(":MS#","1");
+  if(r!=="0")throw new Error("Não foi: "+(ERROS[+r]||r)+".");
+  const fim=Date.now()+240000;
+  do{await espera(1000);conferirCancelado();if(Date.now()>fim){await parar();throw new Error("O movimento demorou demais.");}}
+  while(!(await cmd(":GU#")).includes("N"));
+  await espera(3000);conferirCancelado(); /* assentar */
+}
+function mostrarErroAlinhamento(e:Al.ErroPolar,residuo:number){
+  alin.erro=e;
+  const l=-e.leste,c=-e.cima; /* quanto o eixo precisa andar */
+  $("al-total").textContent=num1(e.total,2)+"° ("+num1(e.total*60,1)+"′)";
+  $("al-az").textContent=Math.abs(l)<0.005?"certo":"mova o eixo "+num1(Math.abs(l),2)+"° para o "+(l>0?"LESTE":"OESTE");
+  $("al-alt").textContent=Math.abs(c)<0.005?"certo":(c>0?"levante":"abaixe")+" o eixo "+num1(Math.abs(c),2)+"°";
+  $("al-hora").textContent=new Date().toLocaleTimeString("pt-BR")+(residuo>0.1?" (foto inconsistente)":"");
+  $("al-total").className=e.total<0.05?"al-ok":e.total<0.25?"al-medio":"al-ruim";
+}
+$("alconcluir").onclick=()=>{alin.ativo=false;};
+$("aliniciar").onclick=tenta(async()=>{
+  if(alin.ativo)return;
+  if(!ligado())return passoAl("Conecte a placa ou use a simulação.");
+  if(!simulando&&!camera)return passoAl("Conecte a câmera (aba Câmera).");
+  if(cena.altaz)return passoAl("O alinhamento polar só vale para montagem equatorial.");
+  if(!rastreando)return passoAl("Ligue o rastreio (botão Rastrear) antes de começar.");
+  if(!(await cmd(":GU#")).includes("N"))return passoAl("Espere o telescópio parar de se mover antes de começar.");
+  const passoGraus=Math.min(45,Math.max(15,+campoT("alpasso").value||30)),lat=cena.lat;
+  const lst0=await lstHoras(),[ra0,dec0]=await lerRADec(),ha0=dif12(lst0-ra0)*15;
+  if(Math.abs(dec0)>70)return passoAl("Aponte longe do polo (declinação entre -70° e +70°) antes de começar.");
+  let sentido=0; /* +1: para o oeste (AR diminui); -1: para o leste */
+  if(ha0+2*passoGraus<=5)sentido=1;else if(ha0-2*passoGraus>=-90)sentido=-1;
+  else return passoAl("Antes, mova o telescópio (setas ou um alvo) para perto do meridiano, do lado leste: precisa de "+2*passoGraus+"° livres em AR sem passar do meridiano.");
+  const ras=[0,1,2].map(k=>mod24(ra0-sentido*k*passoGraus/15));
+  for(const ra of ras)if(await altura(ra,dec0)<20)return passoAl("Um dos 3 pontos ficaria abaixo de 20° de altura. Escolha uma região mais alta do céu.");
+  if(Math.abs(Al.enu(ras[2],dec0,lst0,lat)[1])<0.15)return passoAl("O último ponto ficaria perto do zênite (ou direto a leste/oeste), onde a foto não mostra o ajuste. Aponte mais para o norte/sul, mais perto do meridiano.");
+  if(!await confirmar("O telescópio vai girar "+passoGraus+"° em AR para o "+(sentido>0?"oeste":"leste")+", duas vezes, parando para fotografar em 3 pontos. Depois o app continua fotografando sem mover. Confira cabos, tripé e contrapeso. O botão Parar interrompe tudo.","Iniciar","Estou ao lado do telescópio e o caminho está livre."))return;
+  cancelado=false;alin.ativo=true;alin.erro=null;alin.ref=null;
+  $<HTMLButtonElement>("aliniciar").disabled=true;$<HTMLButtonElement>("alconcluir").disabled=false;
+  const pts:{s:V3,ha:number}[]=[];
+  try{
+    for(let k=0;k<3;k++){
+      if(k>0){passoAl("Ponto "+(k+1)+" de 3: girando "+passoGraus+"° em AR...");await irRADec(ras[k],dec0);}
+      passoAl("Ponto "+(k+1)+" de 3: fotografando e resolvendo...");
+      pts.push(await capturarAlinhamento());
+    }
+    const e=Al.eixoPor3Pontos(pts[0].s,pts[1].s,pts[2].s,lat);
+    if(!e)throw new Error("As 3 fotos resolveram na mesma posição. Confira o rastreio e se o telescópio realmente se moveu.");
+    if(e.separacaoMin<8)throw new Error("Os pontos ficaram muito próximos ("+num1(e.separacaoMin,1)+"°). Aumente o passo ou aponte mais perto do equador celeste.");
+    alin.ref={s:pts[2].s,ha:pts[2].ha,eixo:e.eixo};
+    mostrarErroAlinhamento(Al.erroDoEixo(Al.eixoFisico(e.eixo,lat),lat),0);
+    passoAl("Medido. Ajuste os parafusos de azimute e altura: o app fotografa sem parar e atualiza o erro. Clique em Concluir quando terminar.");
+    while(alin.ativo){
+      const c=await capturarAlinhamento();
+      if(!alin.ativo)break;
+      const r=Al.ajustarComUmaFoto(alin.ref,c.s,c.ha);
+      if(!r){passoAl("Não deu para medir deste ponto do céu. Aponte mais para o norte/sul, longe do zênite.");break;}
+      mostrarErroAlinhamento(Al.erroDoEixo(Al.eixoFisico(r.eixo,lat),lat),r.residuo);
+    }
+    const ultimo=alin.erro as Al.ErroPolar|null; /* mudou dentro do laço; o TypeScript não enxerga */
+    if(ultimo)passoAl("Alinhamento encerrado. Último erro: "+num1(ultimo.total*60,1)+"′.");
+  }catch(e){passoAl(e.message);}
+  finally{alin.ativo=false;$<HTMLButtonElement>("aliniciar").disabled=false;$<HTMLButtonElement>("alconcluir").disabled=true;}
+});
 desenhar();

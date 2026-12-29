@@ -68,6 +68,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 .campos label{display:grid;gap:5px;font-size:14px;color:var(--soft)}
 .campos input,.campos select{width:100%;color:var(--ink)}
 .dados{display:grid;grid-template-columns:1fr auto;gap:8px 14px;margin-top:10px;font-size:15px}
+.al-ok{color:#7df0c1}.al-medio{color:#ffb347}.al-ruim{color:var(--stop)}
 .dados span{color:var(--soft)}.dados b{text-align:right;font-weight:600}
 .cam-dir .linha{margin:8px 0}
 
@@ -103,7 +104,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 </head>
 <body>
 <header class="topo">
-  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button></nav>
+  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="camera">Câmera</button><button data-aba="telescopio">Telescópio</button><button data-aba="alinhamento">Alinhamento</button></nav>
   <div class="direita">
     <details class="conexao" id="conexao" open>
       <summary>Conexão</summary>
@@ -179,6 +180,26 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <div class="linha">Tolerância (′) <input id="tol" type="number" value="3" min="0.5" max="30" step="0.5" style="width:80px">
           Tentativas <input id="tent" type="number" value="4" min="1" max="8" step="1" style="width:70px"></div>
         <p id="passos"></p>
+      </section>
+    </div>
+    <div id="painel-alinhamento" class="cam-dir">
+      <section class="card">
+        <h2>Alinhamento polar (3 pontos)</h2>
+        <small>Mede o quanto o eixo da montagem está longe do polo celeste. O telescópio fotografa em 3 posições, girando só em AR, e depois mostra o erro enquanto você mexe nos parafusos de azimute e de altura.</small>
+        <p style="margin:10px 0 6px"><small>Antes: rastreio ligado, câmera conectada, distância focal na aba Telescópio, montagem apontando perto do meridiano e longe do zênite, sem alinhamento por estrelas ativo na placa.</small></p>
+        <div class="linha">Passo em AR (°) <input id="alpasso" type="number" value="30" min="15" max="45" step="5" style="width:80px"></div>
+        <p class="linha"><button id="aliniciar" class="pri">Iniciar alinhamento</button><button id="alconcluir" disabled>Concluir</button></p>
+        <p id="alstatus"></p>
+      </section>
+      <section class="card">
+        <h2>Erro do eixo</h2>
+        <div class="dados">
+          <span>Erro total</span><b id="al-total">—</b>
+          <span>Azimute</span><b id="al-az">—</b>
+          <span>Altura</span><b id="al-alt">—</b>
+          <span>Última foto</span><b id="al-hora">—</b>
+        </div>
+        <p style="margin:10px 0 0"><small>A seta no telescópio 3D mostra para onde o eixo precisa ir. Verde: menos de 3′. Amarelo: menos de 15′.</small></p>
       </section>
     </div>
     <div id="painel-telescopio" class="cam-dir">
