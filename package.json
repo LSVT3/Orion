@@ -6,9 +6,10 @@
   "scripts": {
     "build": "node build.mjs",
     "tipos": "tsc && tsc -p tsconfig.servidor.json",
-    "teste": "node teste/simulacao.mjs && node teste/servidor.mjs && node teste/camera-fits.mjs && node teste/janela-app.mjs",
+    "teste": "node teste/simulacao.mjs && node teste/servidor.mjs && node teste/camera-fits.mjs && node teste/janela-app.mjs && node teste/lancador.mjs",
     "servidor": "node servidor.cjs",
-    "test": "node teste/simulacao.mjs && node teste/servidor.mjs && node teste/camera-fits.mjs && node teste/janela-app.mjs"
+    "test": "node teste/simulacao.mjs && node teste/servidor.mjs && node teste/camera-fits.mjs && node teste/janela-app.mjs && node teste/lancador.mjs",
+    "lancador": "node lancador/compilar.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
