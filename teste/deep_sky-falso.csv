@@ -1,0 +1,14 @@
+ASTAP/CCDCIEL DEEPSKY DATABASE (extract from HNSKY database), 30000 objects. ARQUIVO DE TESTE com poucos objetos reais, no mesmo formato.
+RA[0..864000], DEC[-324000..324000], name(s), length [0.1 min], width[0.1 min], orientation[degrees]
+57,324000,NP_2000
+432057,-324000,SP_2000
+243089,-60178,Sirius/α_CMa
+230371,-189704,Canopus/α_Car
+213103,26665,Betelgeuse/α_Ori
+25643,148568,M31/NGC224/Andromeda_Galaxy,1891,617,35
+755580,159700,NGC7000/North_America_Nebula/Sh2-117,1300,1100,10
+74160,0,M1/NGC1952/Crab_Nebula,60,40,0
+200800,-37000,M42/NGC1976/Orion_Nebula,660,600,0
+201200,-37400,M43/NGC1982/De_Mairan's_Nebula,200,150,0
+203000,-35000,NGC1980/Orion_Nebula_Cluster,500,500,0
+56400,-18800,M110/NGC205,219,110,170

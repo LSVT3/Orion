@@ -7,6 +7,7 @@ import * as wifi from "./wifi";
 import * as astap from "./astap";
 import * as camera from "./camera";
 import * as phd2 from "./phd2";
+import * as catalogo from "./catalogo";
 import { abrirTela } from "./navegador";
 import type { ChildProcess } from "node:child_process";
 
@@ -83,6 +84,8 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
         const c = String(j.c ?? ""), t = String(j.t ?? "");
         if (!COMANDO.test(c) || !["", "1", "#"].includes(t)) throw new Error("Comando invalido");
         r = { r: await wifi.enviar(c, t as wifi.Tipo) };
+      } else if (url.pathname === "/catalogo") {
+        r = await catalogo.buscar(String(j.q ?? ""), Number(j.limite ?? 30));
       } else if (url.pathname === "/phd2/conectar") {
         phd2.conectar(String(j.host ?? "127.0.0.1"), Number(j.porta ?? 4400));
       } else if (url.pathname === "/phd2/desconectar") {

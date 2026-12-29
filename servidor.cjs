@@ -24,9 +24,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 
 // src/servidor/main.ts
 var import_node_http = __toESM(require("node:http"), 1);
-var import_promises3 = require("node:fs/promises");
-var import_node_fs3 = require("node:fs");
-var import_node_path4 = __toESM(require("node:path"), 1);
+var import_promises4 = require("node:fs/promises");
+var import_node_fs4 = require("node:fs");
+var import_node_path5 = __toESM(require("node:path"), 1);
 
 // src/servidor/wifi.ts
 var import_node_net = __toESM(require("node:net"), 1);
@@ -535,11 +535,63 @@ function pararGuiagem() {
   }
 }
 
+// src/servidor/catalogo.ts
+var import_node_fs2 = require("node:fs");
+var import_promises3 = require("node:fs/promises");
+var import_node_path3 = __toESM(require("node:path"), 1);
+var cache = null;
+function caminhoCatalogo() {
+  if (process.env.ASTAP_CATALOGO !== void 0 && process.env.ASTAP_CATALOGO !== "") return (0, import_node_fs2.existsSync)(process.env.ASTAP_CATALOGO) ? process.env.ASTAP_CATALOGO : null;
+  const astap = acharAstap();
+  if (!astap) return null;
+  const f = import_node_path3.default.join(import_node_path3.default.dirname(astap), "deep_sky.csv");
+  return (0, import_node_fs2.existsSync)(f) ? f : null;
+}
+var normalizar = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\u03b1-\u03c9]/g, "");
+async function carregar() {
+  const arquivo = caminhoCatalogo();
+  if (!arquivo) throw new Error("Catálogo do ASTAP (deep_sky.csv) não encontrado. Instale o ASTAP em C:\\Program Files\\astap.");
+  if (cache && cache.arquivo === arquivo) return cache;
+  const texto = (await (0, import_promises3.readFile)(arquivo, "utf8")).replace(/^\uFEFF/, "");
+  const objs = [], chaves = [];
+  for (const linha of texto.split(/\r?\n/)) {
+    if (!/^-?\d/.test(linha)) continue;
+    const p = linha.split(",");
+    const ra = Number(p[0]) / 36e3, dec = Number(p[1]) / 3600;
+    if (!Number.isFinite(ra) || !Number.isFinite(dec) || !p[2] || /^(NP|SP)_\d/.test(p[2])) continue;
+    const nomes = p[2].split("/").map((n) => n.replace(/_/g, " ").trim()).filter(Boolean);
+    objs.push({ nomes, ra, dec, maior: (Number(p[3]) || 0) / 10, menor: (Number(p[4]) || 0) / 10 });
+    chaves.push(nomes.map(normalizar));
+  }
+  cache = { arquivo, objs, chaves };
+  return cache;
+}
+async function buscar(q, limite = 30) {
+  const { objs, chaves } = await carregar();
+  const nq = normalizar(q.slice(0, 60));
+  if (!nq) return { resultados: [], total: 0, base: objs.length };
+  const achados = [];
+  for (let i = 0; i < objs.length; i++) {
+    let nota = 9;
+    for (const k of chaves[i]) {
+      if (k === nq) {
+        nota = 0;
+        break;
+      }
+      if (k.startsWith(nq)) nota = Math.min(nota, 1);
+      else if (k.includes(nq)) nota = Math.min(nota, 2);
+    }
+    if (nota < 9) achados.push({ i, nota });
+  }
+  achados.sort((a, b) => a.nota - b.nota || objs[b.i].maior - objs[a.i].maior || objs[a.i].nomes[0].length - objs[b.i].nomes[0].length);
+  return { resultados: achados.slice(0, Math.max(1, Math.min(50, limite))).map((a) => objs[a.i]), total: achados.length, base: objs.length };
+}
+
 // src/servidor/navegador.ts
 var import_node_child_process3 = require("node:child_process");
-var import_node_fs2 = require("node:fs");
+var import_node_fs3 = require("node:fs");
 var import_node_os3 = require("node:os");
-var import_node_path3 = __toESM(require("node:path"), 1);
+var import_node_path4 = __toESM(require("node:path"), 1);
 var CANDIDATOS = [
   ["Microsoft", "Edge", "Application", "msedge.exe"],
   ["Google", "Chrome", "Application", "chrome.exe"]
@@ -548,8 +600,8 @@ function acharNavegador() {
   const pastas = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA];
   for (const c of CANDIDATOS)
     for (const pasta of pastas) {
-      const exe = pasta && import_node_path3.default.join(pasta, ...c);
-      if (exe && (0, import_node_fs2.existsSync)(exe)) return exe;
+      const exe = pasta && import_node_path4.default.join(pasta, ...c);
+      if (exe && (0, import_node_fs3.existsSync)(exe)) return exe;
     }
   return null;
 }
@@ -559,7 +611,7 @@ function abrirTela(url, desanexar = false) {
     (0, import_node_child_process3.spawn)("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
     return null;
   }
-  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path3.default.join(process.env.LOCALAPPDATA || (0, import_node_os3.tmpdir)(), "OnStepBR", "perfil");
+  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path4.default.join(process.env.LOCALAPPDATA || (0, import_node_os3.tmpdir)(), "OnStepBR", "perfil");
   const extra = (process.env.TELESCOPIO_NAVEGADOR_EXTRA ?? "").split(" ").filter(Boolean);
   const filho = (0, import_node_child_process3.spawn)(
     exe,
@@ -574,13 +626,13 @@ function abrirTela(url, desanexar = false) {
 var PORTA = Number(process.env.TELESCOPIO_PORTA ?? 8765);
 var AQUI = __dirname;
 var MAX_CORPO = 200 * 1024 * 1024;
-var LOG = import_node_path4.default.join(AQUI, "logs", "servidor.log");
+var LOG = import_node_path5.default.join(AQUI, "logs", "servidor.log");
 var SEM_NAVEGADOR = !!process.env.TELESCOPIO_SEM_NAVEGADOR;
 var COMANDO = /^:[ -"$-~]{1,38}#$/;
 function registrar(msg) {
   try {
-    (0, import_node_fs3.mkdirSync)(import_node_path4.default.dirname(LOG), { recursive: true });
-    (0, import_node_fs3.appendFileSync)(LOG, `${(/* @__PURE__ */ new Date()).toISOString()} ${msg}
+    (0, import_node_fs4.mkdirSync)(import_node_path5.default.dirname(LOG), { recursive: true });
+    (0, import_node_fs4.appendFileSync)(LOG, `${(/* @__PURE__ */ new Date()).toISOString()} ${msg}
 `);
   } catch {
   }
@@ -623,7 +675,7 @@ async function tratar(req, res) {
   const local = host === `127.0.0.1:${PORTA}` || host === `localhost:${PORTA}`;
   if (req.method === "GET") {
     if (!local || req.url !== "/") return responder(res, 404, "", "text/plain");
-    return responder(res, 200, await (0, import_promises3.readFile)(import_node_path4.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
+    return responder(res, 200, await (0, import_promises4.readFile)(import_node_path5.default.join(AQUI, "tela.html")), "text/html; charset=utf-8");
   }
   if (req.method !== "POST" || !local || req.headers["x-tela"] !== "1") return responder(res, 403, "", "text/plain");
   const url = new URL(req.url ?? "/", "http://x");
@@ -645,6 +697,8 @@ async function tratar(req, res) {
         const c = String(j.c ?? ""), t = String(j.t ?? "");
         if (!COMANDO.test(c) || !["", "1", "#"].includes(t)) throw new Error("Comando invalido");
         r = { r: await enviar(c, t) };
+      } else if (url.pathname === "/catalogo") {
+        r = await buscar(String(j.q ?? ""), Number(j.limite ?? 30));
       } else if (url.pathname === "/phd2/conectar") {
         conectar3(String(j.host ?? "127.0.0.1"), Number(j.porta ?? 4400));
       } else if (url.pathname === "/phd2/desconectar") {
@@ -710,7 +764,7 @@ for (const sinal of ["SIGINT", "SIGBREAK", "SIGHUP", "SIGTERM"])
   });
 servidor.listen(PORTA, "127.0.0.1", () => {
   try {
-    if ((0, import_node_fs3.statSync)(LOG).size > 1e6) (0, import_node_fs3.truncateSync)(LOG, 0);
+    if ((0, import_node_fs4.statSync)(LOG).size > 1e6) (0, import_node_fs4.truncateSync)(LOG, 0);
   } catch {
   }
   registrar(`iniciado na porta ${PORTA} (node ${process.version})`);

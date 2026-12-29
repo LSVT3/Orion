@@ -2,6 +2,7 @@ import * as Efem from "./efemerides";
 import * as Al from "./alinhamento";
 import { iniciarLayout } from "./layout";
 import { iniciarGuiagem } from "./guiagem";
+import { iniciarCatalogo } from "./catalogo";
 import { criarCena3D, webglDisponivel, type Cena3D } from "./modelo3d";
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (posição calculada na hora) */
@@ -248,21 +249,25 @@ async function altura(ra:number,dec:number){
   const lat=(t![1]==="-"?-1:1)*(+t![2]+(t![3] as any)/60)*Math.PI/180, H=(lst-ra)*15*Math.PI/180, d=dec*Math.PI/180;
   return Math.asin(Math.sin(lat)*Math.sin(d)+Math.cos(lat)*Math.cos(d)*Math.cos(H))*180/Math.PI;
 }
+/* escolhe o alvo (de um botão, do catálogo do ASTAP ou de coordenadas digitadas) e mostra altura e detalhes */
+async function escolherAlvo(a:Alvo,chip:Element|null,extra=""){
+  if($<HTMLButtonElement>("auto").disabled)return aviso("Espere a sequência terminar ou aperte Parar.");
+  alvo=a;[...$("alvos").children].forEach(x=>x.classList.toggle("on",x===chip));
+  $("alvonome").textContent=a[0];$("avisosol").hidden=a[3]!=="sol";
+  const mais=extra?" · "+extra:"";
+  if(!ligado()){$("alvoinfo").textContent="Conecte para ver a altura"+mais;return;}
+  const h=await altura(...await coordsData(a));
+  let info=Math.round(h)+"° de altura"+(h<10?" (baixo demais agora)":"");
+  if(a[3]==="lua"){const f=Efem.fase(agora());info=Math.round(f.iluminada*100)+"% iluminada, "+(f.crescente?"crescente":"minguante")+" · "+info;}
+  if(a[3]==="sol")info+=" · use filtro solar";
+  $("alvoinfo").textContent=info+mais;
+}
 ALVOS.forEach(a=>{
   const b=document.createElement("button");b.textContent=a[3]==="sol"?"☀ Sol":a[0];if(a[3]==="sol")b.classList.add("sol");
-  b.onclick=tenta(async()=>{
-    if($<HTMLButtonElement>("auto").disabled)return aviso("Espere a sequência terminar ou aperte Parar.");
-    alvo=a;[...$("alvos").children].forEach(x=>x.classList.toggle("on",x===b));
-    $("alvonome").textContent=a[0];$("avisosol").hidden=a[3]!=="sol";
-    if(!ligado()){$("alvoinfo").textContent="Conecte para ver a altura";return;}
-    const h=await altura(...await coordsData(a));
-    let info=Math.round(h)+"° de altura"+(h<10?" (baixo demais agora)":"");
-    if(a[3]==="lua"){const f=Efem.fase(agora());info=Math.round(f.iluminada*100)+"% iluminada, "+(f.crescente?"crescente":"minguante")+" · "+info;}
-    if(a[3]==="sol")info+=" · use filtro solar";
-    $("alvoinfo").textContent=info;
-  });
+  b.onclick=tenta(()=>escolherAlvo(a,b));
   $("alvos").appendChild(b);
 });
+iniciarCatalogo({servidor,escolher:(nome,ra,dec,info)=>{tenta(()=>escolherAlvo([nome,ra,dec],null,info))();},paraJ2000:aJ2000});
 async function definirAlvo(){
   const [ra,dec]=await coordsData(alvo!);
   const ok1=await cmd(":Sr"+sexa(ra)+"#","1");
@@ -589,7 +594,9 @@ let r3d:Cena3D|null=null;
 if(webglDisponivel()){try{r3d=criarCena3D(tela);}catch(e){r3d=null;}}
 const ctx=(r3d?document.createElement("canvas"):tela).getContext("2d")!;
 (window as any).__3d={modo:r3d?"webgl":"simples",quadros:0,pixels:()=>r3d?r3d.pixelsDesenhados():-1};
+let ultimoQuadro=0;
 function desenhar(){
+  if(r3d){const t=performance.now();if(t-ultimoQuadro<33){requestAnimationFrame(desenhar);return;}ultimoQuadro=t;} /* o 3D realista não precisa de 60 quadros por segundo: 30 já é fluido e poupa a placa de vídeo */
   const [a,b]=eixos();
   if(cena.a===null){cena.a=a;cena.b=b;}
   let da=a-cena.a; if(cena.altaz)da=((da%360)+540)%360-180;

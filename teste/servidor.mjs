@@ -23,7 +23,7 @@ const cmd = (c, t = "#") => req("POST", "/cmd", { corpo: JSON.stringify({ c, t }
 
 const placa = await iniciarPlaca();
 const srv = spawn("node", ["servidor.cjs"], { stdio: "inherit",
-  env: { ...process.env, TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1", ASTAP_CAMINHO: path.resolve("teste/astap-falso.cjs"), TELESCOPIO_CAMERA_FALSA: "1" } });
+  env: { ...process.env, TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1", ASTAP_CAMINHO: path.resolve("teste/astap-falso.cjs"), ASTAP_CATALOGO: path.resolve("teste/deep_sky-falso.csv"), TELESCOPIO_CAMERA_FALSA: "1" } });
 let navegador;
 try {
   await espera(1200);
@@ -144,6 +144,52 @@ try {
   await pag.click("#ir"); await espera(800);
   const ir = placa.recebidos.slice(ini3).map(x => x.cmd);
   ok("Ir agora manda coordenadas e :MS#", ir.some(c => c.startsWith(":Sr")) && ir.some(c => c.startsWith(":Sd")) && ir.includes(":MS#"), ir.join(" "));
+  // alvos: busca no catálogo do ASTAP, coordenadas digitadas e Go-To
+  await pag.click("[data-aba=controle]");
+  ok("o botão do alvo se chama Go-To", (await txt("ir")) === "Go-To");
+  ok("a velocidade das setas agora se chama 'Velocidade dos motores'", await pag.$$eval(".rotulo", rs => rs.some(r => /Velocidade dos motores/.test(r.textContent))) && !(await pag.$$eval(".rotulo", rs => rs.some(r => /Velocidade das setas/.test(r.textContent)))));
+  const listaVisivel = () => pag.waitForFunction(() => { const l = document.getElementById("cat-lista"); return !l.hidden && l.children.length > 0; }, { timeout: 5000 });
+  await pag.type("#cat-q", "ngc 7000"); await listaVisivel();
+  const itemA = await pag.$eval("#cat-lista .cat-item", e => ({ nome: e.querySelector("b").textContent, det: e.querySelector("small").textContent }));
+  ok("digitar 'ngc 7000' lista o objeto com nome, AR, Dec e tamanho", itemA.nome === "NGC7000" && /North America Nebula/.test(itemA.det) && /AR 20h59m18s · Dec \+44°22′/.test(itemA.det) && /130′ × 110′/.test(itemA.det), JSON.stringify(itemA));
+  await pag.click("#cat-lista .cat-item"); await espera(500);
+  ok("escolher o resultado vira o alvo, com altura e tamanho", (await txt("alvonome")) === "NGC7000" && /° de altura/.test(await txt("alvoinfo")) && /130′ × 110′/.test(await txt("alvoinfo")), await txt("alvoinfo"));
+  ok("a lista fecha e a busca mostra o nome escolhido", await pag.$eval("#cat-lista", e => e.hidden) && (await pag.$eval("#cat-q", e => e.value)) === "NGC7000");
+  let iA = placa.recebidos.length;
+  await pag.click("#ir"); await espera(1200);
+  let cA = placa.recebidos.slice(iA).map(x => x.cmd);
+  const srA = cA.find(x => x.startsWith(":Sr")), sdA = cA.find(x => x.startsWith(":Sd"));
+  const horasA = t => { const m = /(\d+):(\d+):(\d+)/.exec(t); return +m[1] + m[2] / 60 + m[3] / 3600; };                    // ":Sr21:00:16#" -> horas
+  const grausA = t => { const m = /([+-])(\d+)\*(\d+):(\d+)/.exec(t); return (m[1] === "-" ? -1 : 1) * (+m[2] + m[3] / 60 + m[4] / 3600); }; // ":Sd+44*28:01#" -> graus
+  ok("Go-To manda para a placa a posição do catálogo (de hoje, com a precessão de 27 anos)", srA && Math.abs(horasA(srA) - 20.9883) < 0.05 && Math.abs(horasA(srA) - 20.9883) > 0.003 && cA.includes(":MS#"), cA.join(" "));
+  ok("a declinação também (+44°22′)", sdA && /^:Sd\+44\*2\d:\d\d#$/.test(sdA), sdA);
+  await pag.$eval("#cat-q", e => { e.value = ""; }); await pag.type("#cat-q", "m4"); await listaVisivel();
+  ok("m4 lista M42 e M43 (e só eles)", (await pag.$$eval("#cat-lista .cat-item b", n => n.map(x => x.textContent).join())) === "M42,M43");
+  await pag.keyboard.press("Enter"); await espera(400);
+  ok("Enter escolhe o primeiro da lista", (await txt("alvonome")) === "M42");
+  await pag.$eval("#cat-q", e => { e.value = ""; }); await pag.type("#cat-q", "zzzz");
+  await pag.waitForFunction(() => /Nada encontrado/.test(document.getElementById("cat-aviso").textContent), { timeout: 5000 });
+  ok("busca sem resultado avisa", await pag.$eval("#cat-lista", e => e.hidden));
+
+  // coordenadas digitadas
+  await pag.click("#coord summary"); await espera(150);
+  await pag.type("#coord-ra", "abc"); await pag.type("#coord-dec", "-05:23:28"); await pag.click("#coord-usar");
+  ok("AR que não dá para entender: mostra exemplos e não troca o alvo", /Não entendi a AR/.test(await txt("coord-erro")) && (await txt("alvonome")) === "M42", await txt("coord-erro"));
+  await pag.$eval("#coord-ra", e => { e.value = "05:35:17"; }); await pag.$eval("#coord-dec", e => { e.value = "95"; }); await pag.click("#coord-usar");
+  ok("Dec fora de -90..+90: mostra exemplos", /Não entendi a Dec/.test(await txt("coord-erro")), await txt("coord-erro"));
+  await pag.$eval("#coord-dec", e => { e.value = "-05° 23′ 28″"; }); await pag.select("#coord-epoca", "hoje"); await pag.click("#coord-usar"); await espera(500);
+  ok("coordenadas válidas viram o alvo, com nome automático", (await txt("alvonome")) === "AR 05h35m17s · Dec −05°23′" && (await txt("coord-erro")) === "", await txt("alvonome"));
+  iA = placa.recebidos.length; await pag.click("#ir"); await espera(1200);
+  cA = placa.recebidos.slice(iA).map(x => x.cmd);
+  const srB = cA.find(x => x.startsWith(":Sr")), sdB = cA.find(x => x.startsWith(":Sd"));
+  ok("época 'de hoje': a placa recebe as mesmas coordenadas que foram digitadas (AR 05:35:17, Dec -05°23′28″)", srB && Math.abs(horasA(srB) - (5 + 35 / 60 + 17 / 3600)) < 3 / 3600 && sdB && Math.abs(grausA(sdB) + (5 + 23 / 60 + 28 / 3600)) < 20 / 3600, `${srB} ${sdB}`);
+  await pag.select("#coord-epoca", "j2000"); await pag.$eval("#coord-nome", e => { e.value = "Minha nebulosa"; }); await pag.click("#coord-usar"); await espera(400);
+  ok("com um nome digitado, usa o nome", (await txt("alvonome")) === "Minha nebulosa");
+  iA = placa.recebidos.length; await pag.click("#ir"); await espera(1200);
+  const srC = placa.recebidos.slice(iA).map(x => x.cmd).find(x => x.startsWith(":Sr"));
+  const difA = (horasA(srC) - (5 + 35 / 60 + 17 / 3600)) * 3600;
+  ok("época J2000: a placa recebe a posição já corrigida para hoje (cerca de 80 s à frente nessa região)", difA > 60 && difA < 100, `${difA.toFixed(1)} s`);
+
   // aba Telescópio: placa por Wi-Fi + câmera falsa pela interface
   await pag.click("[data-aba=telescopio]");
   ok("aba Telescópio mostra dados da placa (Wi-Fi)", (await txt("p-fw")) === "On-Step" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));

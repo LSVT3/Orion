@@ -8,7 +8,7 @@ import path from "node:path";
 const EXT = [".fits", ".fit", ".tif", ".tiff", ".png", ".jpg", ".jpeg"];
 const NOMES = ["astap_cli.exe", "astap.exe"];
 
-function acharAstap(): string | null {
+export function acharAstap(): string | null {
   if (process.env.ASTAP_CAMINHO) return process.env.ASTAP_CAMINHO; /* usado nos testes */
   for (const pasta of [process.env.ProgramFiles, process.env["ProgramFiles(x86)"], "C:\\Program Files"])
     for (const nome of NOMES)

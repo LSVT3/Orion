@@ -55,9 +55,19 @@ body.editando .abas button.arrastando{opacity:.6;cursor:grabbing}
 .barra-layout small{flex-basis:100%;text-align:center}
 .card h2{font-size:20px;margin-bottom:8px}
 .alvotopo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.alvotopo>div{min-width:0}
+#ir{white-space:nowrap;flex:none}
 .alvotopo h2{font-size:24px;margin:2px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{padding:9px 14px;font-size:14px}
+.busca{position:relative;margin-bottom:6px}
+.busca input{width:100%}
+.cat-lista{position:absolute;left:0;right:0;top:100%;z-index:3;margin-top:4px;max-height:260px;overflow:auto;background:var(--bg2);border-radius:14px;box-shadow:0 12px 32px #0009;padding:4px}
+.cat-item{display:block;width:100%;text-align:left;background:transparent;border-radius:10px;padding:8px 10px;font-weight:500}
+.cat-item:hover,.cat-item:focus-visible{background:var(--btn)}
+.cat-item b{display:block;font-size:15px}.cat-item small{display:block;font-size:12px;line-height:1.35}
+#coord{margin-top:10px}
+#coord .campos{grid-template-columns:1fr 1fr}
 .chips button.sol{box-shadow:inset 0 0 0 2px var(--stop)}
 .perigo{color:var(--stop);font-size:14px;margin:12px 0 0;line-height:1.4}
 .exige{display:flex;gap:12px;align-items:flex-start;margin:0 0 20px;padding:14px;border-radius:14px;background:rgba(255,132,104,.15);font-size:15px;line-height:1.4;cursor:pointer}
@@ -170,10 +180,25 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
   <div class="dir">
     <div id="painel-controle" class="cam-dir">
       <section class="card" data-card="alvos">
-        <div class="alvotopo"><div><small id="alvoinfo">Escolha um alvo</small><h2 id="alvonome">—</h2></div><button id="ir" class="pri">Ir agora</button></div>
+        <div class="alvotopo"><div><small id="alvoinfo">Escolha um alvo</small><h2 id="alvonome">—</h2></div><button id="ir" class="pri">Go-To</button></div>
+        <div class="busca">
+          <input id="cat-q" type="search" placeholder="Buscar no catálogo do ASTAP: M31, NGC 7000, Sirius…" aria-label="Buscar objeto no catálogo do ASTAP" autocomplete="off">
+          <div id="cat-lista" class="cat-lista" role="listbox" hidden></div>
+        </div>
+        <small id="cat-aviso"></small>
         <div class="chips" id="alvos"></div>
+        <details id="coord"><summary>Digitar coordenadas (AR e Dec)</summary>
+          <div class="campos">
+            <label>AR (horas)<input id="coord-ra" placeholder="05:35:17 ou 5h35m17s ou 5,588" autocomplete="off"></label>
+            <label>Dec (graus)<input id="coord-dec" placeholder="-05:23:28 ou -5,39" autocomplete="off"></label>
+            <label>Época<select id="coord-epoca"><option value="j2000">J2000</option><option value="hoje">De hoje (JNow)</option></select></label>
+            <label>Nome (opcional)<input id="coord-nome" placeholder="ex.: Minha nebulosa" autocomplete="off"></label>
+          </div>
+          <p class="linha" style="margin:10px 0 0"><button id="coord-usar">Usar como alvo</button></p>
+          <small id="coord-erro" class="perigo"></small>
+        </details>
         <p class="perigo" id="avisosol" hidden>☀ SOL: só aponte com filtro solar certificado no telescópio, na luneta guia e no buscador. Sem filtro, a luz do Sol causa cegueira e queima a câmera. Nunca olhe pelo buscador nem pelo ocular.</p>
-        <p style="margin:12px 0 0"><small>Antes de usar "Ir agora", clique em Sincronizar (no topo) para enviar data, hora e local à placa.</small></p>
+        <p style="margin:12px 0 0"><small>Antes de usar o Go-To, clique em Sincronizar (no topo) para enviar data, hora e local à placa.</small></p>
       </section>
       <section class="card" data-card="setas">
         <small>Segure a seta para mover</small>
@@ -182,8 +207,8 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
           <button data-dir="e">◀ L</button><button id="sync">Sync</button><button data-dir="w">O ▶</button>
           <button data-dir="s">S<br>▼</button>
         </div>
-        <div class="rotulo"><span>Velocidade das setas</span><b id="velrot">1×</b></div>
-        <input id="vel" type="range" min="0" max="3" step="1" value="0" aria-label="Velocidade das setas">
+        <div class="rotulo"><span>Velocidade dos motores <small>(setas)</small></span><b id="velrot">1×</b></div>
+        <input id="vel" type="range" min="0" max="3" step="1" value="0" aria-label="Velocidade dos motores ao segurar as setas">
         <div class="rotulo"><span>Foco</span><b id="foco">—</b></div>
         <div class="linha" style="margin-top:8px"><button data-foco="+">Foco para dentro</button><button data-foco="-">Foco para fora</button></div>
       </section>

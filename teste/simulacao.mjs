@@ -322,7 +322,9 @@ try {
   ok("cancelar não move o telescópio", (await txt("estado")) === "Rastreando" && !(await estado()).ativo, `${await txt("estado")} ativo=${(await estado()).ativo} aviso=${await txt("aviso")}`);
   await pag.click("#aliniciar"); await pag.click("#modal-check"); await pag.click("#modal-ok");
   await pag.waitForFunction(() => /girando 20° em AR/.test(document.getElementById("alstatus").textContent), { timeout: 30000 });
-  await pag.click("#parar"); await espera(1500);
+  await pag.click("#parar");
+  await pag.waitForFunction(() => /Sequência interrompida/.test(document.getElementById("alstatus").textContent), { timeout: 15000 }).catch(() => {}); // o laço confere o cancelamento a cada ~1 s
+  await espera(1200);
   ok("Parar interrompe o alinhamento", /Sequência interrompida/.test(await txt("alstatus")) && !(await estado()).ativo && (await txt("estado")) !== "Indo ao alvo", await txt("alstatus"));
   await pag.evaluate(() => { window.__auto = true; });
   await pag.click("[data-aba=controle]");
