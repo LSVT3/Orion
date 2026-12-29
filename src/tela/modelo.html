@@ -311,7 +311,6 @@ button:not(:disabled):active{transform:scale(.97)}
       </section>
       <section class="card" data-card="solve">
         <h2>Plate solve automático</h2>
-        <small>Com a câmera conectada, o Go-To (aba Início) vai até o alvo, fotografa, resolve com o ASTAP e corrige sozinho. Aqui ficam os ajustes.</small>
         <p class="linha"><label><input type="checkbox" id="gotosolve" checked> Go-To centraliza com plate solve</label></p>
         <p class="linha"><button id="solveagora">Só fotografar e sincronizar</button></p>
         <div class="linha">Tolerância (′) <input id="tol" type="number" value="3" min="0.5" max="30" step="0.5" style="width:80px">
@@ -376,7 +375,6 @@ button:not(:disabled):active{transform:scale(.97)}
     <div id="painel-guiagem" class="cam-dir">
       <section class="card" data-card="guia-controle">
         <h2>Guiagem (PHD2)</h2>
-        <small>O PHD2 guia sozinho, com a câmera de guiagem dele. Aqui você acompanha os gráficos e manda comandos simples. No PHD2: Tools &gt; Enable Server.</small>
         <div class="linha" style="margin-top:10px"><input id="g-host" value="127.0.0.1" size="12" aria-label="Endereço do PHD2"><input id="g-porta" value="4400" size="5" aria-label="Porta do PHD2"><button id="g-conectar" class="pri">Conectar ao PHD2</button></div>
         <p class="g-estado" id="g-estado" role="status">○ Desconectado</p>
         <small id="g-versao"></small>
@@ -414,7 +412,6 @@ button:not(:disabled):active{transform:scale(.97)}
       </section>
       <section class="card" data-card="local">
         <h2>Local do observador</h2>
-        <small>Usado pelo botão Sincronizar. Copie do Google Maps (sul e oeste são negativos).</small>
         <div class="campos">
           <label>Latitude (graus)<input id="tlat" type="number" min="-90" max="90" step="0.0001" placeholder="ex.: -23.5505"></label>
           <label>Longitude (graus)<input id="tlon" type="number" min="-180" max="180" step="0.0001" placeholder="ex.: -46.6333"></label>
@@ -422,7 +419,7 @@ button:not(:disabled):active{transform:scale(.97)}
       </section>
       <section class="card" data-card="camera-info">
         <h2>Câmera</h2>
-        <small id="c-aviso">Conecte a câmera na aba Câmera: os dados são lidos sozinhos.</small>
+        <small id="c-aviso"></small>
         <div class="dados">
           <span>Modelo</span><b id="c-nome">—</b>
           <span>Resolução</span><b id="c-res">—</b>

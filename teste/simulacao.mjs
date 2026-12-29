@@ -383,7 +383,7 @@ try {
   await pag.click("[data-aba=telescopio]");
   ok("aba Telescópio mostra o painel e esconde os outros", await pag.$eval("#tfocal", e => e.getBoundingClientRect().height > 0) && await pag.$eval("#solveagora", e => e.getBoundingClientRect().height === 0));
   ok("placa (simulada): firmware, latitude e montagem", (await txt("p-fw")) === "On-Step (simulado)" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
-  ok("sem câmera: pede para conectar", /Conecte a câmera/.test(await txt("c-aviso")) && (await txt("c-pixel")) === "—");
+  ok("sem câmera: dados vazios", (await txt("c-aviso")) === "" && (await txt("c-pixel")) === "—");
   await pag.type("#tnome", "RC 8"); await pag.type("#tabertura", "200"); await pag.type("#tfocal", "1600");
   ok("razão focal calculada (1600/200 = f/8,0)", (await txt("t-fnum")) === "f/8,0", await txt("t-fnum"));
   ok("sem câmera não calcula escala", (await txt("g-escala1")) === "—" && /Conecte a câmera/.test(await txt("g-aviso")));

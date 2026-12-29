@@ -25,7 +25,7 @@ function atualizarTelescopio(){
   $("focalcam").textContent=f?f+" mm":"não informada";
   $("t-fnum").textContent=f&&ab?"f/"+num1(f/ab):"—";
   $("c-nome").textContent=camNome||"—";
-  $("c-aviso").textContent=c?"Lido da câmera "+camNome+(c.descricao?" ("+c.descricao+")":"")+".":"Conecte a câmera na aba Câmera: os dados são lidos sozinhos.";
+  $("c-aviso").textContent=c?"Lido da câmera "+camNome+(c.descricao?" ("+c.descricao+")":"")+".":"";
   $("c-res").textContent=c?.resX&&c.resY?c.resX+" × "+c.resY+" px ("+num1(c.resX*c.resY/1e6)+" MP)":"—";
   $("c-pixel").textContent=pix?num1(pix,2)+" µm":"—";
   $("c-sensor").textContent=pix&&c?.resX&&c.resY?num1(c.resX*pix/1000)+" × "+num1(c.resY*(c.pixY||pix)/1000)+" mm":"—";
