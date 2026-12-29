@@ -16,6 +16,9 @@ Wi-Fi: ligue o PC na rede da placa, confira IP e porta, clique em "Conectar Wi-F
        Os valores preenchidos (192.168.0.1 e 9999) sao um palpite do padrao.
 Teste: clique em "Simulacao" para ver a tela sem a placa.
 
+CEU (aba Ceu): mapa do ceu do seu local, sem internet. Arraste, use a roda para aproximar, clique num astro
+e use o Go-To. Em "Mostrar no mapa" da para esconder constelacoes, nomes, grade, chao etc.
+
 CAMERA (aba Camera)
 Canon EOS (direto, sem ASCOM): precisa da EDSDK.dll da Canon (64 bits). O Orion usa a do Lightroom Classic,
 se estiver instalado; senao, copie a EDSDK.dll (e a EdsImage.dll, se vier junto) para a pasta canon do Orion.

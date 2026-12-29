@@ -1,11 +1,13 @@
 // Troca de abas do painel da direita e ícones do clima.
 import { iniciarClima, icone } from "./clima";
+import { mostrarCeu } from "./ceu";
 import { $ } from "./base";
 import { servidor } from "./comunicacao";
 
 /* ---------- abas ---------- */
 export function aba(nome:string){
-  ["controle","camera","telescopio","alinhamento","guiagem","clima","conexao"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
+  ["controle","ceu","camera","telescopio","alinhamento","guiagem","clima","conexao"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
+  mostrarCeu(nome==="ceu");
   document.querySelector(".dir")!.classList.toggle("larga",nome==="guiagem"||nome==="clima");
   document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.classList.toggle("on",b.dataset.aba===nome));
 }

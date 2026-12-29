@@ -14,7 +14,7 @@ import { campoT } from "./equipamento";
 
 const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"]];
 /* escolhe o alvo (de um botão, do catálogo do ASTAP ou de coordenadas digitadas) e mostra altura e detalhes */
-async function escolherAlvo(a:Alvo,chip:Element|null,extra=""){
+export async function escolherAlvo(a:Alvo,chip:Element|null,extra=""){
   if($<HTMLButtonElement>("solveagora").disabled)return aviso("Espere a sequência terminar ou aperte Parar.");
   setAlvo(a);[...$("alvos").children].forEach(x=>x.classList.toggle("on",x===chip));
   $("alvonome").textContent=a[0];$("avisosol").hidden=a[3]!=="sol";
