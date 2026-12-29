@@ -42,7 +42,7 @@ function seguir(a:number,b:number){
 export function desenhar(){
   if(carregando3d){requestAnimationFrame(desenhar);return;}
   if(sem3d){fimCarregamento();requestAnimationFrame(desenhar);return;}
-  if(r3d){const t=performance.now();if(t-ultimoQuadro<33){requestAnimationFrame(desenhar);return;}ultimoQuadro=t;} /* o 3D realista não precisa de 60 quadros por segundo: 30 já é fluido e poupa a placa de vídeo */
+  if(r3d){const t=performance.now();if(t-ultimoQuadro<12){requestAnimationFrame(desenhar);return;}ultimoQuadro=t;} /* perto de 60 quadros por segundo, mesmo em monitor de 144 Hz, para não gastar a placa de vídeo à toa */
   seguir(...eixos() as [number,number]);
   if(r3d){
     const e=alin.ativo?alin.erro:null;
