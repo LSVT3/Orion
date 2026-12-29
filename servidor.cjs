@@ -184,9 +184,9 @@ function iniciar() {
   if (proc) return;
   const script = import_node_path2.default.join(__dirname, "camera.ps1");
   const ps32 = process.env.TELESCOPIO_PS32 && process.env.SystemRoot ? import_node_path2.default.join(process.env.SystemRoot, "SysWOW64", "WindowsPowerShell", "v1.0", "powershell.exe") : "powershell.exe";
-  const args = ["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-File", script];
+  const args = ["-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", script];
   if (process.env.TELESCOPIO_CAMERA_FALSA) args.push("-Falsa");
-  const p = (0, import_node_child_process2.spawn)(ps32, args, { windowsHide: true });
+  const p = (0, import_node_child_process2.spawn)(ps32, args);
   proc = p;
   let resto = "";
   p.stdout.setEncoding("utf8");
@@ -587,6 +587,92 @@ async function buscar(q, limite = 30) {
   return { resultados: achados.slice(0, Math.max(1, Math.min(50, limite))).map((a) => objs[a.i]), total: achados.length, base: objs.length };
 }
 
+// src/servidor/previa.ts
+var import_node_zlib = require("node:zlib");
+var MAX_LADO = 1e3;
+var TABELA_CRC = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(b) {
+  let c = 4294967295;
+  for (let i = 0; i < b.length; i++) c = TABELA_CRC[(c ^ b[i]) & 255] ^ c >>> 8;
+  return (c ^ 4294967295) >>> 0;
+}
+function bloco(tipo, dados) {
+  const t = Buffer.from(tipo, "ascii"), tam = Buffer.alloc(4), crc = Buffer.alloc(4);
+  tam.writeUInt32BE(dados.length);
+  crc.writeUInt32BE(crc32(Buffer.concat([t, dados])));
+  return Buffer.concat([tam, t, dados, crc]);
+}
+function pngCinza(larg, alt, pixels) {
+  const cab = Buffer.alloc(13);
+  cab.writeUInt32BE(larg, 0);
+  cab.writeUInt32BE(alt, 4);
+  cab[8] = 8;
+  cab[9] = 0;
+  const cru = Buffer.alloc((larg + 1) * alt);
+  for (let y = 0; y < alt; y++) {
+    cru[y * (larg + 1)] = 0;
+    Buffer.from(pixels.buffer, pixels.byteOffset + y * larg, larg).copy(cru, y * (larg + 1) + 1);
+  }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloco("IHDR", cab), bloco("IDAT", (0, import_node_zlib.deflateSync)(cru, { level: 6 })), bloco("IEND", Buffer.alloc(0))]);
+}
+function cabecalho(fits) {
+  const c = {};
+  for (let i = 0; i + 80 <= fits.length; i += 80) {
+    const l = fits.toString("ascii", i, i + 80);
+    if (l.startsWith("END")) return { c, inicio: Math.ceil((i + 80) / 2880) * 2880 };
+    if (l[8] === "=") c[l.slice(0, 8).trim()] = parseFloat(l.slice(10, 40));
+  }
+  throw new Error("FITS sem fim de cabecalho");
+}
+function previaDoFits(fits) {
+  const { c, inicio } = cabecalho(fits);
+  const bits = c.BITPIX, w = c.NAXIS1, h = c.NAXIS2, bz = Number.isFinite(c.BZERO) ? c.BZERO : 0, bs = Number.isFinite(c.BSCALE) ? c.BSCALE : 1;
+  if (!(w > 0 && h > 0) || ![8, 16, 32, -32, -64].includes(bits)) throw new Error("formato de FITS nao suportado");
+  const bytes = Math.abs(bits) / 8;
+  if (fits.length < inicio + w * h * bytes) throw new Error("FITS incompleto");
+  const valor = (i) => {
+    const o = inicio + i * bytes;
+    const v = bits === 8 ? fits[o] : bits === 16 ? fits.readInt16BE(o) : bits === 32 ? fits.readInt32BE(o) : bits === -32 ? fits.readFloatBE(o) : fits.readDoubleBE(o);
+    return v * bs + bz;
+  };
+  const f = Math.max(1, Math.ceil(Math.max(w, h) / MAX_LADO)), ow = Math.floor(w / f), oh = Math.floor(h / f);
+  const media = new Float32Array(ow * oh);
+  for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+    let s = 0;
+    for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) s += valor((y * f + j) * w + x * f + i);
+    media[y * ow + x] = s / (f * f);
+  }
+  const passo = Math.max(1, Math.floor(media.length / 1e5)), amostra = [];
+  for (let i = 0; i < media.length; i += passo) amostra.push(media[i]);
+  amostra.sort((a, b) => a - b);
+  const pct = (p) => amostra[Math.min(amostra.length - 1, Math.floor(p * amostra.length))];
+  const preto = pct(0.01), branco = Math.max(pct(0.9995), preto + 1);
+  const px = new Uint8Array(ow * oh);
+  for (let i = 0; i < px.length; i++) {
+    const t = Math.min(1, Math.max(0, (media[i] - preto) / (branco - preto)));
+    px[i] = Math.round(255 * Math.sqrt(t));
+  }
+  return pngCinza(ow, oh, px);
+}
+var seq3 = 0;
+var ultima = "";
+function guardar(fits) {
+  try {
+    ultima = "data:image/png;base64," + previaDoFits(fits).toString("base64");
+    seq3++;
+  } catch (e) {
+  }
+}
+var ler = (desde) => seq3 > desde ? { seq: seq3, previa: ultima } : { seq: seq3 };
+
 // src/servidor/navegador.ts
 var import_node_child_process3 = require("node:child_process");
 var import_node_fs3 = require("node:fs");
@@ -688,7 +774,11 @@ async function tratar(req, res) {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);
       if (!(seg > 0 && seg <= 60)) throw new Error("Exposicao deve ser de ate 60 s");
-      r = await resolver(await fotografar(seg, j.focal), ".fits");
+      const foto = await fotografar(seg, j.focal);
+      guardar(foto);
+      r = await resolver(foto, ".fits");
+    } else if (url.pathname === "/camera/previa") {
+      r = ler(Number(JSON.parse(corpo.toString() || "{}").desde ?? 0));
     } else {
       const j = JSON.parse(corpo.toString() || "{}");
       if (url.pathname === "/wifi") {

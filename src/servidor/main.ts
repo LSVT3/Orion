@@ -8,6 +8,7 @@ import * as astap from "./astap";
 import * as camera from "./camera";
 import * as phd2 from "./phd2";
 import * as catalogo from "./catalogo";
+import * as previa from "./previa";
 import { abrirTela } from "./navegador";
 import type { ChildProcess } from "node:child_process";
 
@@ -75,7 +76,11 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);
       if (!(seg > 0 && seg <= 60)) throw new Error("Exposicao deve ser de ate 60 s");
-      r = await astap.resolver(await camera.fotografar(seg, j.focal), ".fits");
+      const foto = await camera.fotografar(seg, j.focal);
+      previa.guardar(foto); /* a tela já pode mostrar a imagem enquanto o ASTAP resolve */
+      r = await astap.resolver(foto, ".fits");
+    } else if (url.pathname === "/camera/previa") {
+      r = previa.ler(Number(JSON.parse(corpo.toString() || "{}").desde ?? 0));
     } else {
       const j = JSON.parse(corpo.toString() || "{}");
       if (url.pathname === "/wifi") {

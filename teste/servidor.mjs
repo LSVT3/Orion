@@ -66,9 +66,10 @@ try {
   const antes = placa.recebidos.length;
   const preso = cmd(":ZZ#");                       // ocupa a fila por 1,5 s
   await espera(300);
-  t0 = Date.now(); r = await req("POST", "/parar", { corpo: "{}" });
+  t0 = Date.now(); r = await req("POST", "/parar", { corpo: "{}" }); const tResp = Date.now() - t0;
+  await espera(300); // a fila continua presa (1,5 s): os comandos de parar chegam por fora dela, alguns ms depois da resposta
   const chegou = placa.recebidos.slice(antes).find(x => x.cmd === ":Q#");
-  ok("Parar responde na hora (sem esperar a fila)", r.status === 200 && Date.now() - t0 < 500, `${Date.now() - t0} ms`);
+  ok("Parar responde na hora (sem esperar a fila)", r.status === 200 && tResp < 500, `${tResp} ms`);
   ok("placa recebeu :Q# e :FQ# enquanto a fila estava presa", chegou && placa.recebidos.slice(antes).some(x => x.cmd === ":FQ#"));
   await preso;
 
@@ -94,6 +95,11 @@ try {
   t0 = Date.now(); r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 1, focal: "530" }) });
   ok("foto -> FITS -> ASTAP falso devolve a posição", r.status === 200 && Math.abs(r.json.ra - 5.588) < 1e-6 && r.json.dec === -5.39, r.texto);
   ok("a foto levou pelo menos a exposição (1 s)", Date.now() - t0 >= 1000, `${Date.now() - t0} ms`);
+  r = await req("POST", "/camera/previa", { corpo: JSON.stringify({ desde: 0 }) });
+  ok("a prévia da foto sai em PNG (data URL) e o contador sobe", r.status === 200 && r.json.seq >= 1 && /^data:image\/png;base64,iVBOR/.test(r.json.previa) && r.json.previa.length > 200, r.texto.slice(0, 120));
+  const seqAtual = r.json.seq;
+  r = await req("POST", "/camera/previa", { corpo: JSON.stringify({ desde: seqAtual }) });
+  ok("sem foto nova, a prévia não é reenviada", r.status === 200 && r.json.seq === seqAtual && r.json.previa === undefined, r.texto.slice(0, 120));
   r = await req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 1, focal: "999" }) });
   ok("ASTAP não resolveu: mostra o motivo", r.status === 500 && /nao resolveu a foto.*Sem estrelas/.test(r.json.erro), r.texto);
   const foto = req("POST", "/camera/foto", { corpo: JSON.stringify({ segundos: 20 }) });
@@ -107,7 +113,7 @@ try {
   // --- tela conversando com a placa falsa por Wi-Fi ---
   navegador = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const pag = await navegador.newPage(); await pag.setViewport({ width: 1200, height: 1000 });
-  await pag.evaluateOnNewDocument(() => { window.__sem3d = true; });
+  await pag.evaluateOnNewDocument(() => { window.__sem3d = true; try { localStorage.setItem("orion-goto-solve", "0"); } catch (e) {} }); // Go-To simples; o plate solve pelo Go-To é testado na simulação
   const erros = []; pag.on("pageerror", e => erros.push(e.message));
   pag.on("dialog", d => d.dismiss());
   await pag.evaluateOnNewDocument(() => {   // confirma a janela da própria tela (flag __auto liga/desliga)
@@ -228,6 +234,11 @@ try {
   ok("câmera conectada: pixel, tipo e binning", (await txt("c-pixel")) === "3,76 µm" && (await txt("c-tipo")) === "Colorida" && (await txt("c-bin")) === "4×", [await txt("c-pixel"), await txt("c-tipo"), await txt("c-bin")].join(" | "));
   ok("escala calculada com 1000 mm (206,265 x 3,76 / 1000)", (await txt("g-escala1")) === "0,78 ″/px" && (await txt("g-escala2")) === "1,55 ″/px", (await txt("g-escala1")) + " | " + (await txt("g-escala2")));
   ok("razão focal f/5,0 (1000/200)", (await txt("t-fnum")) === "f/5,0", await txt("t-fnum"));
+  // foto de verdade (câmera e ASTAP falsos): a imagem aparece na prévia da tela
+  await pag.click("[data-aba=camera]"); await pag.click("#solveagora");
+  await pag.waitForFunction(() => /sincronizada|ASTAP|Erro|erro/.test(document.getElementById("passos").textContent), { timeout: 30000 });
+  ok("a foto da câmera aparece na prévia da tela (PNG)", await pag.$eval("#previa", e => !e.hidden) && await pag.$eval("#previa-img", e => e.src.startsWith("data:image/png;base64,iVBOR")), await txt("passos"));
+  await pag.click("#previa-x");
   // Lua e Sol com a placa falsa: o que chega à placa, e em que ordem
   await pag.evaluate(() => { window.__agora = "2026-06-10T15:00:00Z"; });
   await pag.click("[data-aba=controle]");

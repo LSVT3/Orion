@@ -17,6 +17,7 @@ try {
   await espera(1200);
   const pag = await nav.newPage(); await pag.setViewport({ width: 1500, height: 1000 });
   const erros = []; pag.on("pageerror", e => erros.push(e.message)); pag.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text() + m.location().url)) erros.push(m.text()); });
+  await pag.evaluateOnNewDocument(() => { try { localStorage.setItem("orion-goto-solve", "0"); } catch (e) {} });
   await pag.evaluateOnNewDocument(() => {
     window.__sem3d = true;
     window.__auto = true;

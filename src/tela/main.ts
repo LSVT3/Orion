@@ -259,7 +259,7 @@ async function altura(ra:number,dec:number){
 }
 /* escolhe o alvo (de um botão, do catálogo do ASTAP ou de coordenadas digitadas) e mostra altura e detalhes */
 async function escolherAlvo(a:Alvo,chip:Element|null,extra=""){
-  if($<HTMLButtonElement>("auto").disabled)return aviso("Espere a sequência terminar ou aperte Parar.");
+  if($<HTMLButtonElement>("solveagora").disabled)return aviso("Espere a sequência terminar ou aperte Parar.");
   alvo=a;[...$("alvos").children].forEach(x=>x.classList.toggle("on",x===chip));
   $("alvonome").textContent=a[0];$("avisosol").hidden=a[3]!=="sol";
   const mais=extra?" · "+extra:"";
@@ -284,13 +284,19 @@ async function definirAlvo(){
   if(ok1!=="1"||ok2!=="1")throw new Error("A placa não aceitou as coordenadas.");
 }
 const ERROS=["","abaixo do horizonte","alto demais","placa em espera","montagem estacionada","já há um movimento","fora dos limites","falha de hardware","já em movimento","erro não especificado"];
+/* o Go-To centraliza com plate solve quando a câmera está pronta (ou na simulação), exceto no Sol */
+const CHAVE_SOLVE="orion-goto-solve";
+try{if(localStorage.getItem(CHAVE_SOLVE)==="0")$<HTMLInputElement>("gotosolve").checked=false;}catch(e){}
+$("gotosolve").onchange=()=>{try{localStorage.setItem(CHAVE_SOLVE,$<HTMLInputElement>("gotosolve").checked?"1":"0");}catch(e){}};
+const vaiCorrigir=(a:NonNullable<typeof alvo>)=>$<HTMLInputElement>("gotosolve").checked&&a[3]!=="sol"&&(simulando||camera);
 $("ir").onclick=tenta(async()=>{
   if(!alvo)return aviso("Escolha um alvo.");
-  const a=alvo,sol=a[3]==="sol";
+  const a=alvo,sol=a[3]==="sol",corrige=vaiCorrigir(a);
   if(a[3]&&await altura(...await coordsData(a))<0)return aviso((sol?"O Sol":"A Lua")+" está abaixo do horizonte agora.");
-  const texto=sol?"Apontar para o SOL? A luz do Sol sem filtro causa cegueira e queima a câmera. Só continue com filtro solar certificado no telescópio, na luneta guia e no buscador.":"Apontar para "+a[0]+"? Confira se o caminho está livre.";
+  const texto=sol?"Apontar para o SOL? A luz do Sol sem filtro causa cegueira e queima a câmera. Só continue com filtro solar certificado no telescópio, na luneta guia e no buscador.":"Apontar para "+a[0]+(corrige?" e corrigir sozinho com plate solve (fotografa, resolve e ajusta)":"")+"? Confira se o caminho está livre.";
   const exige=sol?"Confirmo que o telescópio, a luneta guia e o buscador têm filtro solar certificado, bem fixo, e que estou ao lado do telescópio.":"";
   if(!await confirmar(texto,sol?"Apontar ao Sol":"Apontar",exige))return;
+  if(corrige)return centralizarPorFoto(a);
   alvo=a;await guiagem.pararGuiagemSeAtiva();await definirAlvo();
   const r=await cmd(":MS#","1");
   if(r==="0"){await ajustarTaxa(a);rastrearAoChegar=Date.now();}
@@ -404,22 +410,38 @@ async function irEEsperar(){
   await espera(3000);conferirCancelado(); /* assentar */
   await garantirRastreio();
 }
+/* última foto: miniatura que aparece sozinha; clique amplia, × fecha */
+function mostrarPrevia(url:string,texto:string){
+  $<HTMLImageElement>("previa-img").src=url;$("previa-txt").textContent=texto;$("previa").hidden=false;
+}
+$("previa-img").onclick=()=>$("previa").classList.toggle("grande");
+$("previa-x").onclick=()=>{$("previa").hidden=true;$("previa").classList.remove("grande");};
+function previaSimulada(){ /* na simulação não há câmera: desenha um campo de estrelas de mentira */
+  const c=document.createElement("canvas");c.width=640;c.height=480;const x=c.getContext("2d")!;
+  x.fillStyle="#05080c";x.fillRect(0,0,640,480);
+  for(let i=0;i<260;i++){const r=Math.random()**4*2.4+0.4;x.fillStyle="rgba(255,255,255,"+(0.3+Math.random()*0.7)+")";x.beginPath();x.arc(Math.random()*640,Math.random()*480,r,0,7);x.fill();}
+  mostrarPrevia(c.toDataURL("image/png"),"Foto simulada · "+new Date().toLocaleTimeString("pt-BR"));
+}
+/* tira a foto no servidor; enquanto o ASTAP resolve, a imagem já aparece na tela */
+async function fotografarEResolver():Promise<{ra:number,dec:number}>{
+  let ultima=(await servidor("/camera/previa",JSON.stringify({desde:1e9}))).seq as number;
+  const buscar=async()=>{try{const r=await servidor("/camera/previa",JSON.stringify({desde:ultima}));if(r.previa){ultima=r.seq;mostrarPrevia(r.previa,"Última foto · "+new Date().toLocaleTimeString("pt-BR"));}}catch(e){}};
+  const t=setInterval(buscar,1000);
+  try{return await servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:focalMm()||""}));}
+  finally{clearInterval(t);await buscar();}
+}
 async function fotoResolvida(volta:number){
-  if(simulando){await espera(1500);const [ra0,dec0]=await j2000(alvo!);return volta===1?{ra:ra0+0.04,dec:dec0-0.3}:{ra:ra0,dec:dec0};}
-  return servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:focalMm()||""}));
+  if(simulando){await espera(1500);previaSimulada();const [ra0,dec0]=await j2000(alvo!);return volta===1?{ra:ra0+0.04,dec:dec0-0.3}:{ra:ra0,dec:dec0};}
+  return fotografarEResolver();
 }
 const tolerancia=()=>Math.max(0.5,+$<HTMLInputElement>("tol").value||3)/60; /* graus */
 const tentativas=()=>Math.min(8,Math.max(1,Math.round(+$<HTMLInputElement>("tent").value||4)));
-const botoesSolve=(desligar:boolean)=>["auto","solveagora"].forEach(id=>$<HTMLButtonElement>(id).disabled=desligar);
+const botoesSolve=(desligar:boolean)=>["ir","solveagora"].forEach(id=>$<HTMLButtonElement>(id).disabled=desligar);
 const coord=(ra:number,dec:number)=>"AR "+sexa(ra)+", Dec "+(dec<0?"-":"+")+sexa(dec);
-$("auto").onclick=tenta(async()=>{
-  if(!ligado())return aviso("Conecte a placa ou use a simulação.");
-  if(!alvo)return aviso("Escolha um alvo na aba Controle.");
-  if(alvo[3]==="sol")return passo("Por segurança, o Orion não fotografa nem centraliza o Sol automaticamente.");
-  if(!simulando&&!camera)return aviso("Conecte a câmera.");
-  if(!await confirmar("Apontar para "+alvo[0]+" e corrigir sozinho? Confira se o caminho está livre.","Iniciar"))return;
+/* vai até o alvo, fotografa, resolve com o ASTAP e corrige até ficar dentro da tolerância (é o que o Go-To faz com a câmera pronta) */
+async function centralizarPorFoto(destino:NonNullable<typeof alvo>){
   cancelado=false;botoesSolve(true);
-  const destino=alvo,max=tentativas(),tol=tolerancia();
+  const max=tentativas(),tol=tolerancia();
   try{
     for(let volta=1;volta<=max;volta++){
       alvo=destino;passo("Apontando ("+volta+")...");await irEEsperar();
@@ -433,7 +455,7 @@ $("auto").onclick=tenta(async()=>{
     }
   }catch(e){passo(e.message);}
   finally{alvo=destino;botoesSolve(false);}
-});
+}
 /* só fotografar, resolver e sincronizar (não move o telescópio) */
 $("solveagora").onclick=tenta(async()=>{
   if(!ligado())return aviso("Conecte a placa ou use a simulação.");
@@ -735,7 +757,7 @@ async function fotoSimAlinhamento():Promise<{ra:number,dec:number}>{
 /* uma foto resolvida: onde o telescópio estava apontando (ENU) e o ângulo horário que a placa informava */
 async function capturarAlinhamento(){
   const lst1=await lstHoras(),[raM]=await lerRADec();
-  const sol:{ra:number,dec:number}=simulando?(await espera(500),await fotoSimAlinhamento()):await servidor("/camera/foto",JSON.stringify({segundos:$<HTMLInputElement>("expo").value,focal:focalMm()||""}));
+  const sol:{ra:number,dec:number}=simulando?(await espera(500),previaSimulada(),await fotoSimAlinhamento()):await fotografarEResolver();
   conferirCancelado();
   let lst2=await lstHoras();if(lst2-lst1>12)lst2-=24;if(lst1-lst2>12)lst2+=24; /* virada da hora sideral */
   const lst=mod24((lst1+lst2)/2),[rd,dd]=hoje(sol.ra,sol.dec);

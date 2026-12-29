@@ -97,6 +97,14 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 /* guiagem (PHD2) */
 .dir.larga{width:var(--larg-dir,min(720px,calc(100vw - 56px)))}
 .dir.recolhido{display:none}
+/* última foto: miniatura que aparece sozinha quando uma foto nova chega; clique para ampliar */
+#previa{position:absolute;left:28px;top:230px;width:280px;z-index:7;background:var(--card);border-radius:16px;padding:8px;box-shadow:0 12px 32px #0009}
+#previa[hidden]{display:none}
+#previa img{width:100%;display:block;border-radius:10px;cursor:zoom-in;background:#000}
+#previa small{display:block;padding:6px 4px 0}
+#previa-x{position:absolute;right:6px;top:6px;padding:2px 9px;border-radius:10px;background:#000a;font-size:18px;line-height:1.2}
+#previa.grande{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,1100px);z-index:50}
+#previa.grande img{cursor:zoom-out}
 /* alça para mudar a largura do painel da direita: só aparece com o mouse em cima */
 .alca-dir{position:absolute;top:2px;bottom:18px;width:18px;z-index:5;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
 .alca-dir::before{content:"";width:5px;height:72px;border-radius:5px;background:var(--acc);box-shadow:0 0 0 3px #0006}
@@ -180,6 +188,8 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
   </div>
   <canvas id="cena" aria-label="Telescópio em 3D. Arraste para girar a vista."></canvas>
 
+  <div id="previa" hidden><img id="previa-img" alt="Última foto" title="Clique para ampliar"><button id="previa-x" aria-label="Fechar a foto">×</button><small id="previa-txt"></small></div>
+
   <div class="esq">
     <div>
       <small id="modo">Desconectado</small>
@@ -239,8 +249,8 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
       </section>
       <section class="card" data-card="solve">
         <h2>Plate solve automático</h2>
-        <small>O programa fotografa, resolve com o ASTAP e corrige sozinho. Escolha o alvo na aba Início.</small>
-        <p class="linha"><button id="auto" class="pri">Ir, fotografar e corrigir</button></p>
+        <small>Com a câmera conectada, o Go-To (aba Início) vai até o alvo, fotografa, resolve com o ASTAP e corrige sozinho. Aqui ficam os ajustes.</small>
+        <p class="linha"><label><input type="checkbox" id="gotosolve" checked> Go-To centraliza com plate solve</label></p>
         <p class="linha"><button id="solveagora">Só fotografar e sincronizar</button></p>
         <div class="linha">Tolerância (′) <input id="tol" type="number" value="3" min="0.5" max="30" step="0.5" style="width:80px">
           Tentativas <input id="tent" type="number" value="4" min="1" max="8" step="1" style="width:70px"></div>

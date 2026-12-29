@@ -20,6 +20,7 @@ try {
   await pag.setViewport({ width: 1200, height: 1000 });
   pag.on("pageerror", e => erros.push("pageerror: " + e.message));
   pag.on("console", m => { if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) erros.push("console: " + m.text() + " " + m.location().url); });
+  await pag.evaluateOnNewDocument(() => { try { if (localStorage.getItem("orion-goto-solve") === null) localStorage.setItem("orion-goto-solve", "0"); } catch (e) {} }); // Go-To simples nos testes gerais; o plate solve pelo Go-To tem teste próprio
   await pag.evaluateOnNewDocument(() => { window.__agora = "2026-06-10T15:00:00Z"; }); // Sol e Lua acima do horizonte na simulação
   const nativos = [];
   pag.on("dialog", d => { nativos.push(d.message()); d.dismiss(); });
@@ -153,23 +154,43 @@ try {
   await pag.click("#sync"); await espera(800);
   ok("Sync enviado", (await txt("aviso")) === "Sync enviado.");
 
-  // aba câmera + sequência automática simulada
+  // aba câmera: ajustes do plate solve; o Go-To é que faz a sequência automática (simulada)
   await botoes[i42].click();
   await pag.click("[data-aba=camera]");
-  ok("aba câmera mostra seção da câmera", await pag.$eval("#auto", e => e.getBoundingClientRect().height > 0));
-  await pag.click("#auto");
+  ok("aba câmera mostra seção da câmera", await pag.$eval("#solveagora", e => e.getBoundingClientRect().height > 0));
+  ok("o botão 'Ir, fotografar e corrigir' não existe mais", (await pag.$("#auto")) === null);
+  ok("a opção 'Go-To centraliza com plate solve' fica na aba câmera", await pag.$eval("#gotosolve", e => e.getBoundingClientRect().height > 0));
+  await pag.click("#gotosolve"); await espera(150);
+  ok("ligar a opção fica lembrado", await pag.evaluate(() => localStorage.getItem("orion-goto-solve")) === "1" && await pag.$eval("#gotosolve", e => e.checked));
+  ok("a prévia da foto começa escondida", await pag.$eval("#previa", e => e.hidden));
+  await pag.click("[data-aba=controle]");
+  await pag.click("#ir");
+  await pag.waitForFunction(() => /Apontar para M42 e corrigir sozinho com plate solve/.test(document.getElementById("modal-texto").textContent) || /centralizado/.test(document.getElementById("passos").textContent), { timeout: 20000 });
+  ok("Go-To avisa na confirmação que vai corrigir com plate solve", (await pag.evaluate(() => window.__dialogos)).some(m => /^Apontar para M42 e corrigir sozinho com plate solve/.test(m)));
   await pag.waitForFunction(() => /centralizado/.test(document.getElementById("passos").textContent), { timeout: 120000 });
   bruto.auto = await txt("passos");
-  ok("sequência automática centraliza (simulada)", /M42 centralizado.*Foto simulada/.test(bruto.auto));
-  ok("botão auto reabilitado", await pag.$eval("#auto", e => !e.disabled));
+  ok("Go-To centraliza com plate solve (simulado)", /M42 centralizado.*Foto simulada/.test(bruto.auto));
+  ok("a foto nova aparece na prévia, com data e hora", await pag.$eval("#previa", e => !e.hidden) && await pag.$eval("#previa-img", e => e.src.startsWith("data:image/png")) && /Foto simulada/.test(await txt("previa-txt")));
+  await pag.click("#previa-img"); await espera(150);
+  ok("clicar na prévia amplia", await pag.$eval("#previa", e => e.classList.contains("grande")));
+  await pag.click("#previa-img"); await espera(150);
+  ok("clicar de novo volta ao tamanho pequeno", await pag.$eval("#previa", e => !e.classList.contains("grande")));
+  await pag.click("#previa-x"); await espera(150);
+  ok("o × fecha a prévia", await pag.$eval("#previa", e => e.hidden));
+  ok("Go-To reabilitado depois da sequência", await pag.$eval("#ir", e => !e.disabled));
   ok("cartão manual de arquivo não existe mais", (await pag.$("#foto")) === null && (await pag.$("#resolver")) === null);
+  await pag.click("[data-aba=camera]");
   await pag.click("#solveagora");
   await pag.waitForFunction(() => /sincronizada/.test(document.getElementById("passos").textContent), { timeout: 20000 });
   bruto.solveagora = await txt("passos");
   ok("fotografar e sincronizar (simulado)", /Montagem sincronizada com a foto \(AR .*Foto simulada/.test(bruto.solveagora), bruto.solveagora);
-  ok("botões de solve reabilitados", await pag.$eval("#solveagora", e => !e.disabled) && await pag.$eval("#auto", e => !e.disabled));
+  ok("botões de solve reabilitados", await pag.$eval("#solveagora", e => !e.disabled) && await pag.$eval("#ir", e => !e.disabled));
+  ok("a foto do 'só fotografar' também aparece na prévia", await pag.$eval("#previa", e => !e.hidden));
+  await pag.click("#previa-x");
+  await pag.click("#gotosolve"); await espera(150);
+  ok("desligar a opção volta ao Go-To simples", await pag.evaluate(() => localStorage.getItem("orion-goto-solve")) === "0");
   await pag.click("[data-aba=controle]");
-  ok("aba controle esconde câmera", await pag.$eval("#auto", e => e.getBoundingClientRect().height === 0));
+  ok("aba controle esconde câmera", await pag.$eval("#solveagora", e => e.getBoundingClientRect().height === 0));
 
   // modo noturno e canvas 3D
   await pag.click("#noite");
@@ -220,9 +241,11 @@ try {
   ok("Sol: cancelar não move o telescópio", !(await modalVisivel()) && !/Indo para/.test(await txt("aviso")), await txt("aviso"));
   await pag.click("#ir"); await espera(300); await pag.click("#parar"); await espera(300);
   ok("Sol: Parar fecha a janela de segurança", !(await modalVisivel()));
-  await pag.click("[data-aba=camera]"); await pag.click("#auto"); await espera(400);
-  ok("Sol: não fotografa nem centraliza automaticamente", /não fotografa nem centraliza o Sol/.test(await txt("passos")) && !(await modalVisivel()), await txt("passos"));
-  await pag.click("[data-aba=controle]");
+  await pag.click("[data-aba=camera]"); await pag.click("#gotosolve"); await pag.click("[data-aba=controle]");
+  await pag.click("#ir"); await espera(400);
+  ok("Sol: mesmo com plate solve ligado, o Go-To só mostra o aviso do Sol (sem fotografar nem centralizar)", (await modalVisivel()) && !/plate solve/.test(await txt("modal-texto")) && /SOL/.test(await txt("modal-texto")), await txt("modal-texto"));
+  await pag.click("#modal-cancelar"); await espera(300);
+  await pag.click("[data-aba=camera]"); await pag.click("#gotosolve"); await pag.click("[data-aba=controle]");
   await pag.evaluate(() => { window.__agora = "2026-12-29T15:00:00Z"; });
   await (await chip("☀ Sol")).click(); await pag.click("#ir"); await espera(500);
   ok("Sol abaixo do horizonte: recusa antes de pedir confirmação", /O Sol está abaixo do horizonte/.test(await txt("aviso")) && !(await modalVisivel()), await txt("aviso"));
@@ -336,7 +359,7 @@ try {
 
   // aba Telescópio
   await pag.click("[data-aba=telescopio]");
-  ok("aba Telescópio mostra o painel e esconde os outros", await pag.$eval("#tfocal", e => e.getBoundingClientRect().height > 0) && await pag.$eval("#auto", e => e.getBoundingClientRect().height === 0));
+  ok("aba Telescópio mostra o painel e esconde os outros", await pag.$eval("#tfocal", e => e.getBoundingClientRect().height > 0) && await pag.$eval("#solveagora", e => e.getBoundingClientRect().height === 0));
   ok("placa (simulada): firmware, latitude e montagem", (await txt("p-fw")) === "On-Step (simulado)" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
   ok("sem câmera: pede para conectar", /Conecte a câmera/.test(await txt("c-aviso")) && (await txt("c-pixel")) === "—");
   await pag.type("#tnome", "RC 8"); await pag.type("#tabertura", "200"); await pag.type("#tfocal", "1600");
