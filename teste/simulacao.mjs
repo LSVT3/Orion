@@ -1,0 +1,154 @@
+// Teste da tela em SIMULAÇÃO. Nada é enviado a placa, câmera ou ASTAP.
+// Uso: node teste/simulacao.mjs [arquivo-de-saida.json]
+import puppeteer from "puppeteer-core";
+import { spawn } from "node:child_process";
+import { writeFileSync } from "node:fs";
+
+const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const saida = process.argv[2];
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+// sobe o servidor sem abrir o navegador (não mexe no .py)
+const py = spawn("python", ["-c",
+  "import meu_telescopio as m;from http.server import ThreadingHTTPServer;" +
+  "ThreadingHTTPServer(('127.0.0.1',m.PORTA),m.Pedidos).serve_forever()"], { stdio: "ignore" });
+const navegador = await puppeteer.launch({ executablePath: EDGE, headless: true });
+const checks = {}, bruto = {}, erros = [];
+const ok = (nome, cond) => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome); };
+
+try {
+  await espera(1500);
+  const pag = await navegador.newPage();
+  await pag.setViewport({ width: 1200, height: 1000 });
+  pag.on("pageerror", e => erros.push("pageerror: " + e.message));
+  pag.on("console", m => { if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) erros.push("console: " + m.text() + " " + m.location().url); });
+  const dialogos = [];
+  pag.on("dialog", d => { dialogos.push(d.message()); d.accept(); });
+  const txt = id => pag.$eval("#" + id, e => e.textContent);
+  const estadoIgual = async (valor, ms = 6000) => {
+    try { await pag.waitForFunction(v => document.getElementById("estado").textContent === v, { timeout: ms }, valor); return true; }
+    catch { bruto["estado_esperado_" + valor] = await txt("estado") + " | " + await txt("aviso"); return false; }
+  };
+  const num = async id => parseFloat((await txt(id)).replace("°", ""));
+  const segurar = async (seletor, ms) => {
+    const b = await (await pag.$(seletor)).boundingBox();
+    await pag.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await pag.mouse.down(); await espera(ms);
+    return () => pag.mouse.up();
+  };
+
+  await pag.goto("http://127.0.0.1:8765/");
+  ok("tela abre e título certo", (await pag.title()) === "Meu Telescópio");
+  ok("Parar visível antes de conectar", await pag.$eval("#parar", e => e.getBoundingClientRect().height > 0));
+
+  await pag.click("#sim");
+  await pag.waitForFunction(() => document.getElementById("modo").textContent.startsWith("Simulação"), { timeout: 8000 });
+  ok("modo Simulação", (await txt("modo")) === "Simulação: On-Step (simulado)");
+  ok("aviso de simulação", (await txt("aviso")) === "Nada é enviado ao telescópio.");
+  await espera(1800);
+  bruto.inicio = { alt: await txt("alt"), az: await txt("az"), estado: await txt("estado") };
+  ok("altura inicial 24°", bruto.inicio.alt === "24°");
+  ok("azimute inicial 180°", bruto.inicio.az === "180°");
+  ok("estado inicial Parado", bruto.inicio.estado === "Parado");
+
+  // segurar seta N, soltar, conferir que parou
+  const a0 = await num("alt");
+  const soltaN = await segurar("[data-dir=n]", 2200);
+  const a1 = await num("alt");
+  await soltaN(); await espera(1500);
+  const a2 = await num("alt"); await espera(1500); const a3 = await num("alt");
+  bruto.setaN = [a0, a1, a2, a3];
+  ok("seta N sobe a altura enquanto segura", a1 > a0);
+  ok("seta N para ao soltar", a2 === a3);
+
+  // setas S/L/O
+  for (const d of ["s", "e", "w"]) {
+    const campo = d === "s" ? "alt" : "az";
+    const antes = await num(campo);
+    const solta = await segurar(`[data-dir=${d}]`, 1800); await solta(); await espera(1500);
+    const depois = await num(campo);
+    bruto["seta_" + d] = [antes, depois];
+    ok("seta " + d + " move no sentido certo", d === "w" ? depois > antes : depois < antes);
+  }
+
+  // velocidade 48x
+  await pag.select("#vel", "7");
+  const v0 = await num("alt");
+  const soltaV = await segurar("[data-dir=n]", 1500); await soltaV(); await espera(1200);
+  bruto.vel = [v0, await num("alt")];
+  ok("velocidade selecionável e seta ainda move", bruto.vel[1] > v0);
+  await pag.select("#vel", "2");
+
+  // alvo, Ir agora, Parar no meio
+  const botoes = await pag.$$("#alvos button");
+  const nomes = await Promise.all(botoes.map(b => b.evaluate(e => e.textContent)));
+  ok("11 alvos na lista", nomes.length === 11);
+  const i42 = nomes.indexOf("M42");
+  await botoes[i42].click(); await espera(600);
+  ok("alvo mostra nome", (await txt("alvonome")) === "M42");
+  ok("alvo mostra altura", /° de altura/.test(await txt("alvoinfo")));
+  await pag.click("#ir"); await espera(1500);
+  ok("Ir agora pediu confirmação", dialogos.some(m => m.startsWith("Apontar para M42")));
+  ok("estado Indo ao alvo", (await txt("estado")) === "Indo ao alvo");
+  await pag.click("#parar"); await espera(1800);
+  const p1 = await num("alt"); await espera(1200); const p2 = await num("alt");
+  ok("Parar interrompe o movimento", (await txt("estado")) !== "Indo ao alvo" && p1 === p2);
+  ok("Parar continua visível", await pag.$eval("#parar", e => e.getBoundingClientRect().height > 0));
+
+  // Ir agora até terminar
+  await pag.click("#ir");
+  await pag.waitForFunction(() => document.getElementById("estado").textContent === "Rastreando", { timeout: 60000 });
+  ok("chega ao alvo e rastreia", true);
+  bruto.chegada = { alt: await txt("alt"), az: await txt("az") };
+
+  // botões básicos
+  await pag.click("#track");
+  ok("Rastrear desliga", await estadoIgual("Parado"));
+  await pag.click("#park");
+  ok("Estacionar", await estadoIgual("Estacionado"));
+  await pag.click("#unpark");
+  ok("Liberar", await estadoIgual("Parado"));
+  await pag.click("#home");
+  await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 60000 });
+  ok("Home volta a Parado", true);
+  await pag.click("#hora"); await espera(800);
+  ok("Enviar hora mostra aviso", (await txt("aviso")).startsWith("Data e hora enviadas"));
+  await botoes[nomes.indexOf("Sirius")].click(); await espera(300);
+  await pag.click("#sync"); await espera(800);
+  ok("Sync enviado", (await txt("aviso")) === "Sync enviado.");
+
+  // aba câmera + sequência automática simulada
+  await botoes[i42].click();
+  await pag.click("[data-aba=camera]");
+  ok("aba câmera mostra seção da câmera", await pag.$eval("#auto", e => e.getBoundingClientRect().height > 0));
+  await pag.click("#auto");
+  await pag.waitForFunction(() => /centralizado/.test(document.getElementById("passos").textContent), { timeout: 120000 });
+  bruto.auto = await txt("passos");
+  ok("sequência automática centraliza (simulada)", /M42 centralizado.*Foto simulada/.test(bruto.auto));
+  ok("botão auto reabilitado", await pag.$eval("#auto", e => !e.disabled));
+  await pag.click("[data-aba=controle]");
+  ok("aba controle esconde câmera", await pag.$eval("#auto", e => e.getBoundingClientRect().height === 0));
+
+  // modo noturno e canvas 3D
+  await pag.click("#noite");
+  ok("modo noturno liga", await pag.$eval("body", e => e.classList.contains("noite")));
+  await pag.click("#noite");
+  bruto.pixels3d = await pag.$eval("#cena", c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+  ok("3D desenhado no canvas", bruto.pixels3d > 5000);
+  const cv = await (await pag.$("#cena")).boundingBox();
+  const antes = await pag.screenshot({ clip: cv });
+  await pag.mouse.move(cv.x + 300, cv.y + 200); await pag.mouse.down();
+  await pag.mouse.move(cv.x + 420, cv.y + 220, { steps: 5 }); await pag.mouse.up(); await espera(400);
+  const depois = await pag.screenshot({ clip: cv });
+  ok("arrastar gira a vista 3D", Buffer.compare(antes, depois) !== 0);
+  await pag.screenshot({ path: (saida || "teste/ultima").replace(/\.json$/, "") + ".png" });
+
+  ok("sem erros no console", erros.length === 0);
+  bruto.erros = erros;
+} finally {
+  await navegador.close(); py.kill();
+}
+const falhas = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+if (saida) writeFileSync(saida, JSON.stringify({ checks, bruto }, null, 1));
+console.log(falhas.length ? "\nFALHAS: " + falhas.join(" | ") : "\nTudo certo (" + Object.keys(checks).length + " verificações).");
+process.exit(falhas.length ? 1 : 0);

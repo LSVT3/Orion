@@ -1,0 +1,75 @@
+{
+ "checks": {
+  "tela abre e título certo": true,
+  "Parar visível antes de conectar": true,
+  "modo Simulação": true,
+  "aviso de simulação": true,
+  "altura inicial 24°": true,
+  "azimute inicial 180°": true,
+  "estado inicial Parado": true,
+  "seta N sobe a altura enquanto segura": true,
+  "seta N para ao soltar": true,
+  "seta s move no sentido certo": true,
+  "seta e move no sentido certo": true,
+  "seta w move no sentido certo": true,
+  "velocidade selecionável e seta ainda move": true,
+  "11 alvos na lista": true,
+  "alvo mostra nome": true,
+  "alvo mostra altura": true,
+  "Ir agora pediu confirmação": true,
+  "estado Indo ao alvo": true,
+  "Parar interrompe o movimento": true,
+  "Parar continua visível": true,
+  "chega ao alvo e rastreia": true,
+  "Rastrear desliga": true,
+  "Estacionar": true,
+  "Liberar": true,
+  "Home volta a Parado": true,
+  "Enviar hora mostra aviso": true,
+  "Sync enviado": true,
+  "aba câmera mostra seção da câmera": true,
+  "sequência automática centraliza (simulada)": true,
+  "botão auto reabilitado": true,
+  "aba controle esconde câmera": true,
+  "modo noturno liga": true,
+  "3D desenhado no canvas": true,
+  "arrastar gira a vista 3D": true,
+  "sem erros no console": true
+ },
+ "bruto": {
+  "inicio": {
+   "alt": "24°",
+   "az": "180°",
+   "estado": "Parado"
+  },
+  "setaN": [
+   24,
+   29,
+   30,
+   30
+  ],
+  "seta_s": [
+   30,
+   25
+  ],
+  "seta_e": [
+   180,
+   175
+  ],
+  "seta_w": [
+   175,
+   180
+  ],
+  "vel": [
+   25,
+   29
+  ],
+  "chegada": {
+   "alt": "37°",
+   "az": "150°"
+  },
+  "auto": "M42 centralizado (erro de 0.0′). Foto simulada.",
+  "pixels3d": 27249,
+  "erros": []
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "meu-telescopio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "teste": "node teste/simulacao.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}
