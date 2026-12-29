@@ -20,9 +20,11 @@ function iniciar() {
   const script = path.join(__dirname, "camera.ps1");
   const ps32 = process.env.TELESCOPIO_PS32 && process.env.SystemRoot /* driver ASCOM só de 32 bits */
     ? path.join(process.env.SystemRoot, "SysWOW64", "WindowsPowerShell", "v1.0", "powershell.exe") : "powershell.exe";
-  const args = ["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-File", script];
+  /* o console fica escondido pelo próprio PowerShell (-WindowStyle Hidden). Esconder pelo Node (windowsHide) esconderia junto a janela
+     do seletor de câmera do ASCOM, que nasce escondida e nunca aparece. */
+  const args = ["-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", script];
   if (process.env.TELESCOPIO_CAMERA_FALSA) args.push("-Falsa");
-  const p = spawn(ps32, args, { windowsHide: true });
+  const p = spawn(ps32, args);
   proc = p;
   let resto = "";
   p.stdout.setEncoding("utf8");
