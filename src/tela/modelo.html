@@ -25,6 +25,7 @@ h1,h2{margin:0}
 .abas button{background:transparent;padding:11px 18px;border-radius:14px}
 .abas button.on{background:var(--acc);color:var(--accink)}
 .direita{display:flex;gap:10px;align-items:center;position:relative}
+.direita>button.atencao{box-shadow:inset 0 0 0 2px #ffb347}
 .direita>button,.conexao summary{background:var(--card);padding:11px 18px;border-radius:14px}
 .conexao summary{list-style:none;cursor:pointer;font-weight:600}
 .conexao summary::-webkit-details-marker{display:none}
@@ -114,6 +115,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <button id="sair">Fechar o OnStepBR</button>
       </div>
     </details>
+    <button id="sincronizar" title="Envia data, hora e local para a placa">Sincronizar</button>
     <button id="noite">Modo noturno</button>
   </div>
 </header>
@@ -145,7 +147,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <div class="alvotopo"><div><small id="alvoinfo">Escolha um alvo</small><h2 id="alvonome">—</h2></div><button id="ir" class="pri">Ir agora</button></div>
         <div class="chips" id="alvos"></div>
         <p class="perigo" id="avisosol" hidden>☀ SOL: só aponte com filtro solar certificado no telescópio, na luneta guia e no buscador. Sem filtro, a luz do Sol causa cegueira e queima a câmera. Nunca olhe pelo buscador nem pelo ocular.</p>
-        <p style="margin:12px 0 0"><button id="hora" class="link">Enviar hora do computador</button><br><small>Antes de usar "Ir agora", confira local, data e hora.</small></p>
+        <p style="margin:12px 0 0"><small>Antes de usar "Ir agora", clique em Sincronizar (no topo) para enviar data, hora e local à placa.</small></p>
       </section>
       <section class="card">
         <small>Segure a seta para mover</small>
@@ -191,6 +193,14 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <div class="dados"><span>Razão focal</span><b id="t-fnum">—</b></div>
       </section>
       <section class="card">
+        <h2>Local do observador</h2>
+        <small>Usado pelo botão Sincronizar. Copie do Google Maps (sul e oeste são negativos).</small>
+        <div class="campos">
+          <label>Latitude (graus)<input id="tlat" type="number" min="-90" max="90" step="0.0001" placeholder="ex.: -23.5505"></label>
+          <label>Longitude (graus)<input id="tlon" type="number" min="-180" max="180" step="0.0001" placeholder="ex.: -46.6333"></label>
+        </div>
+      </section>
+      <section class="card">
         <h2>Câmera</h2>
         <small id="c-aviso">Conecte a câmera na aba Câmera: os dados são lidos sozinhos.</small>
         <div class="dados">
@@ -217,6 +227,8 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
           <span>Firmware</span><b id="p-fw">—</b>
           <span>Latitude</span><b id="p-lat">—</b>
           <span>Montagem detectada</span><b id="p-montagem">—</b>
+          <span>Data e hora da placa</span><b id="p-hora">—</b>
+          <span>Relógio da placa</span><b id="p-relogio">—</b>
         </div>
       </section>
     </div>

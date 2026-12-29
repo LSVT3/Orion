@@ -121,6 +121,7 @@ try {
 
   // Ir agora até terminar
   await pag.click("#ir");
+  await pag.waitForFunction(() => /^Indo para M42/.test(document.getElementById("aviso").textContent), { timeout: 8000 }); // o GoTo foi aceito
   await pag.waitForFunction(() => document.getElementById("estado").textContent === "Rastreando", { timeout: 60000 });
   ok("chega ao alvo e rastreia", true);
   bruto.chegada = { alt: await txt("alt"), az: await txt("az") };
@@ -135,8 +136,20 @@ try {
   await pag.click("#home");
   await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 60000 });
   ok("Home volta a Parado", true);
-  await pag.click("#hora"); await espera(800);
-  ok("Enviar hora mostra aviso", (await txt("aviso")).startsWith("Data e hora enviadas"));
+  // botão Sincronizar (data, hora e local)
+  ok("botão antigo de hora saiu e o Sincronizar existe", (await pag.$("#hora")) === null && (await pag.$("#sincronizar")) !== null);
+  await pag.click("#sincronizar"); await espera(400);
+  ok("sem local preenchido: pede latitude e longitude na aba Telescópio", /^Preencha a latitude e a longitude/.test(await txt("aviso")) && await pag.$eval("#tlat", e => e.getBoundingClientRect().height > 0), await txt("aviso"));
+  await pag.type("#tlat", "95"); await pag.type("#tlon", "-46.6333");
+  await pag.click("#sincronizar"); await espera(400);
+  ok("latitude fora do intervalo (95°) é recusada", /^Preencha a latitude e a longitude/.test(await txt("aviso")), await txt("aviso"));
+  await pag.$eval("#tlat", e => { e.value = "-23.5505"; e.dispatchEvent(new Event("input")); });
+  await pag.click("#sincronizar");
+  await pag.waitForFunction(() => /^Placa sincronizada/.test(document.getElementById("aviso").textContent), { timeout: 8000 });
+  ok("Sincronizar na simulação funciona e diz que nada foi enviado", /local -23,5505° \/ -46,6333°.*Simulação: nada foi enviado/.test(await txt("aviso")), await txt("aviso"));
+  ok("relógio da placa (simulada) confere", (await txt("p-relogio")) === "confere com o computador", await txt("p-relogio"));
+  ok("Sincronizar pediu confirmação na tela", (await pag.evaluate(() => window.__dialogos)).some(m => /^Enviar para a placa a data e hora deste computador \(UTC[−+]\d\d/.test(m)));
+  await pag.click("[data-aba=controle]");
   await botoes[nomes.indexOf("Sirius")].click(); await espera(300);
   await pag.click("#sync"); await espera(800);
   ok("Sync enviado", (await txt("aviso")) === "Sync enviado.");

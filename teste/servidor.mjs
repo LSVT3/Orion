@@ -187,6 +187,47 @@ try {
   ok("alvo fixo seguido de outro fixo não repete :TQ#", !desde(i0).includes(":TQ#"), desde(i0).join(" "));
   ok("sem erros na tela", erros.length === 0, erros.join("|"));
 
+  // Sincronizar: data, hora e local, com conferência da hora sideral (placa que usa oeste positivo, como o LX200)
+  await pag.evaluate(() => { window.__auto = true; });
+  await pag.click("[data-aba=telescopio]");
+  await pag.$eval("#tlat", e => { e.value = "-23.5505"; e.dispatchEvent(new Event("input")); });
+  await pag.$eval("#tlon", e => { e.value = "-46.6333"; e.dispatchEvent(new Event("input")); });
+  await pag.evaluate(() => localStorage.removeItem("onstepbr:longitude-oeste"));
+  const min = new Date().getTimezoneOffset(), hh = String(Math.floor(Math.abs(min) / 60)).padStart(2, "0"), mm2 = String(Math.abs(min) % 60).padStart(2, "0");
+  let j0 = placa.recebidos.length;
+  await pag.click("#sincronizar");
+  await pag.waitForFunction(() => /^(Placa sincronizada|A placa|A hora sideral)/.test(document.getElementById("aviso").textContent), { timeout: 15000 });
+  let cs = desde(j0);
+  ok("Sincronizar: aviso de sucesso com hora sideral conferida", /^Placa sincronizada.*Hora sideral confere\.$/.test(await txt("aviso")), await txt("aviso"));
+  ok("Sincronizar manda fuso, data, hora, latitude e longitude", cs.includes(`:SG${min < 0 ? "-" : "+"}${hh}:${mm2}#`) && cs.some(x => /^:SC\d\d\/\d\d\/\d\d#$/.test(x)) && cs.some(x => /^:SL\d\d:\d\d:\d\d#$/.test(x)) && cs.includes(":St-23*33#"), cs.join(" "));
+  ok("longitude enviada como oeste positivo (+046*38) uma única vez", cs.filter(x => x.startsWith(":Sg")).join() === ":Sg+046*38#", cs.filter(x => x.startsWith(":Sg")).join());
+  ok("depois de sincronizar o relógio da placa confere", (await txt("p-relogio")) === "confere com o computador", await txt("p-relogio"));
+  ok("convenção da longitude fica salva (oeste)", (await pag.evaluate(() => localStorage.getItem("onstepbr:longitude-oeste"))) === "1");
+
+  // placa que espera longitude positiva a leste: o app descobre sozinho
+  const placa2 = await iniciarPlaca({ longitudeOeste: false });
+  const pag2 = await navegador.newPage(); await pag2.setViewport({ width: 1200, height: 1000 });
+  await pag2.evaluateOnNewDocument(() => { window.__auto = true; setInterval(() => { const m = document.getElementById("modal"); if (m && !m.hidden) { const c = document.getElementById("modal-check"); if (!document.getElementById("modal-exige").hidden && !c.checked) c.click(); document.getElementById("modal-ok").click(); } }, 50); });
+  const txt2 = id => pag2.$eval("#" + id, e => e.textContent);
+  await pag2.goto(`http://127.0.0.1:${PORTA}/`);
+  await pag2.evaluate(() => localStorage.removeItem("onstepbr:longitude-oeste"));
+  await pag2.$eval("#ip", e => { e.value = "127.0.0.1"; });
+  await pag2.$eval("#porta", (e, p) => { e.value = p; }, String(placa2.porta));
+  await pag2.click("#wifi");
+  await pag2.waitForFunction(() => document.getElementById("modo").textContent.startsWith("Conectado"), { timeout: 8000 });
+  await pag2.click("#sincronizar");
+  await pag2.waitForFunction(() => /^(Placa sincronizada|A placa|A hora sideral)/.test(document.getElementById("aviso").textContent), { timeout: 15000 });
+  const sg2 = () => placa2.recebidos.filter(x => x.cmd.startsWith(":Sg")).map(x => x.cmd).join();
+  ok("placa de longitude positiva a leste: app tenta, percebe e inverte o sinal", sg2() === ":Sg+046*38#,:Sg-046*38#", sg2());
+  ok("avisa que o sinal da longitude foi ajustado", /sinal da longitude foi ajustado/.test(await txt2("aviso")) && /Hora sideral confere/.test(await txt2("aviso")), await txt2("aviso"));
+  ok("convenção descoberta fica salva (leste)", (await pag2.evaluate(() => localStorage.getItem("onstepbr:longitude-oeste"))) === "0");
+  const antes2 = placa2.recebidos.length;
+  await pag2.click("#sincronizar");
+  await pag2.waitForFunction(() => /^Placa sincronizada.*Hora sideral confere\.$/.test(document.getElementById("aviso").textContent), { timeout: 15000 });
+  ok("na vez seguinte usa a convenção salva (uma só tentativa)", placa2.recebidos.slice(antes2).filter(x => x.cmd.startsWith(":Sg")).map(x => x.cmd).join() === ":Sg-046*38#");
+  await pag2.close(); placa2.fechar();
+  await req("POST", "/wifi", { corpo: JSON.stringify({ ip: "127.0.0.1", porta: String(placa.porta) }) }); // volta para a primeira placa
+
   // --- /sair: encerra o servidor mandando parar antes ---
   const antesSair = placa.recebidos.length;
   const codigoSaida = new Promise(res => srv.once("exit", c => res(c)));

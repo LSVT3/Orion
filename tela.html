@@ -25,6 +25,7 @@ h1,h2{margin:0}
 .abas button{background:transparent;padding:11px 18px;border-radius:14px}
 .abas button.on{background:var(--acc);color:var(--accink)}
 .direita{display:flex;gap:10px;align-items:center;position:relative}
+.direita>button.atencao{box-shadow:inset 0 0 0 2px #ffb347}
 .direita>button,.conexao summary{background:var(--card);padding:11px 18px;border-radius:14px}
 .conexao summary{list-style:none;cursor:pointer;font-weight:600}
 .conexao summary::-webkit-details-marker{display:none}
@@ -114,6 +115,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <button id="sair">Fechar o OnStepBR</button>
       </div>
     </details>
+    <button id="sincronizar" title="Envia data, hora e local para a placa">Sincronizar</button>
     <button id="noite">Modo noturno</button>
   </div>
 </header>
@@ -145,7 +147,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <div class="alvotopo"><div><small id="alvoinfo">Escolha um alvo</small><h2 id="alvonome">—</h2></div><button id="ir" class="pri">Ir agora</button></div>
         <div class="chips" id="alvos"></div>
         <p class="perigo" id="avisosol" hidden>☀ SOL: só aponte com filtro solar certificado no telescópio, na luneta guia e no buscador. Sem filtro, a luz do Sol causa cegueira e queima a câmera. Nunca olhe pelo buscador nem pelo ocular.</p>
-        <p style="margin:12px 0 0"><button id="hora" class="link">Enviar hora do computador</button><br><small>Antes de usar "Ir agora", confira local, data e hora.</small></p>
+        <p style="margin:12px 0 0"><small>Antes de usar "Ir agora", clique em Sincronizar (no topo) para enviar data, hora e local à placa.</small></p>
       </section>
       <section class="card">
         <small>Segure a seta para mover</small>
@@ -191,6 +193,14 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
         <div class="dados"><span>Razão focal</span><b id="t-fnum">—</b></div>
       </section>
       <section class="card">
+        <h2>Local do observador</h2>
+        <small>Usado pelo botão Sincronizar. Copie do Google Maps (sul e oeste são negativos).</small>
+        <div class="campos">
+          <label>Latitude (graus)<input id="tlat" type="number" min="-90" max="90" step="0.0001" placeholder="ex.: -23.5505"></label>
+          <label>Longitude (graus)<input id="tlon" type="number" min="-180" max="180" step="0.0001" placeholder="ex.: -46.6333"></label>
+        </div>
+      </section>
+      <section class="card">
         <h2>Câmera</h2>
         <small id="c-aviso">Conecte a câmera na aba Câmera: os dados são lidos sozinhos.</small>
         <div class="dados">
@@ -217,6 +227,8 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
           <span>Firmware</span><b id="p-fw">—</b>
           <span>Latitude</span><b id="p-lat">—</b>
           <span>Montagem detectada</span><b id="p-montagem">—</b>
+          <span>Data e hora da placa</span><b id="p-hora">—</b>
+          <span>Relógio da placa</span><b id="p-relogio">—</b>
         </div>
       </section>
     </div>
@@ -444,6 +456,14 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       const g = k.slice(2).match(/([+-])(\d+)\D(\d+)/);
       sim.dec = (g[1] === "-" ? -1 : 1) * (+g[2] + g[3] / 60);
     }
+    if (k === "GL") {
+      const t = /* @__PURE__ */ new Date();
+      return [t.getHours(), t.getMinutes(), t.getSeconds()].map(d2).join(":");
+    }
+    if (k === "GC") {
+      const t = /* @__PURE__ */ new Date();
+      return d2(t.getMonth() + 1) + "/" + d2(t.getDate()) + "/" + d2(t.getFullYear() % 100);
+    }
     if (k === "GS") return "04:00:00";
     if (k === "Gt") return "-23*30";
     if (/^M[nsew]$/.test(k)) {
@@ -539,6 +559,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     $("modo").textContent = (simulando ? "Simulação: " : "Conectado: ") + nome;
     $("conexao").removeAttribute("open");
     atualizarPlaca();
+    lerRelogio();
     aviso(simulando ? "Nada é enviado ao telescópio." : "Conectado. Teste as setas em 1× primeiro.");
   }
   $("usb").onclick = async () => {
@@ -769,15 +790,89 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     await cmd(":CS#", "");
     aviso("Sync enviado.");
   });
-  $("hora").onclick = tenta(async () => {
-    if (!await confirmar("Enviar data, hora e fuso deste computador para a placa?", "Enviar")) return;
-    const n = /* @__PURE__ */ new Date(), min = n.getTimezoneOffset(), m = Math.abs(min);
+  var CHAVE_OESTE = "onstepbr:longitude-oeste";
+  function dms(v, casas) {
+    const t = Math.round(Math.abs(v) * 60);
+    return (v < 0 ? "-" : "+") + String(Math.floor(t / 60)).padStart(casas, "0") + "*" + d2(t % 60);
+  }
+  function hmsParaHoras(t) {
+    return t.split(":").reduce((a, v, i) => a + Number(v) / 60 ** i, 0);
+  }
+  function lstEsperada(t, lonLeste) {
+    const D = t.getTime() / 864e5 + 24405875e-1 - 2451545;
+    return ((18.697374558 + 24.06570982441908 * D + lonLeste / 15) % 24 + 24) % 24;
+  }
+  function dataHoraDaPlaca(lc, lh) {
+    const [mm, dd, aa] = lc.split("/").map(Number), [h, m, s] = lh.split(":").map(Number);
+    return new Date(2e3 + aa, mm - 1, dd, h, m, s);
+  }
+  var duracao = (s) => s < 120 ? Math.round(s) + " s" : s < 7200 ? Math.round(s / 60) + " min" : Math.round(s / 3600) + " h";
+  async function lerRelogio() {
+    try {
+      const lc = await cmd(":GC#"), lh = await cmd(":GL#"), dif = Math.abs(dataHoraDaPlaca(lc, lh).getTime() - Date.now()) / 1e3;
+      const [mm, dd, aa] = lc.split("/");
+      $("p-hora").textContent = dd + "/" + mm + "/20" + aa + " " + lh;
+      $("p-relogio").textContent = dif < 5 ? "confere com o computador" : "difere " + duracao(dif);
+      $("sincronizar").classList.toggle("atencao", dif >= 5);
+    } catch (e) {
+    }
+  }
+  $("sincronizar").onclick = tenta(async () => {
+    if (!ligado()) return aviso("Conecte a placa ou use a simulação.");
+    const sLat = campoT("tlat").value.trim(), sLon = campoT("tlon").value.trim(), lat = +sLat, lon = +sLon;
+    if (sLat === "" || sLon === "" || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) {
+      aba("telescopio");
+      return aviso("Preencha a latitude e a longitude do local na aba Telescópio (em graus; sul e oeste são negativos).");
+    }
+    const previa = /* @__PURE__ */ new Date(), mp = Math.abs(previa.getTimezoneOffset());
+    const fuso = "UTC" + (previa.getTimezoneOffset() > 0 ? "−" : "+") + d2(Math.floor(mp / 60)) + (mp % 60 ? ":" + d2(mp % 60) : "");
+    if (!await confirmar("Enviar para a placa a data e hora deste computador (" + fuso + ") e o local " + num1(lat, 4) + "° / " + num1(lon, 4) + "°?", "Sincronizar")) return;
+    aviso("Enviando data, hora e local...");
+    const t = /* @__PURE__ */ new Date(), min = t.getTimezoneOffset(), m = Math.abs(min);
     const r = [
       await cmd(":SG" + (min < 0 ? "-" : "+") + d2(Math.floor(m / 60)) + ":" + d2(m % 60) + "#", "1"),
-      await cmd(":SC" + d2(n.getMonth() + 1) + "/" + d2(n.getDate()) + "/" + d2(n.getFullYear() % 100) + "#", "1"),
-      await cmd(":SL" + [n.getHours(), n.getMinutes(), n.getSeconds()].map(d2).join(":") + "#", "1")
+      await cmd(":SC" + d2(t.getMonth() + 1) + "/" + d2(t.getDate()) + "/" + d2(t.getFullYear() % 100) + "#", "1")
     ];
-    aviso(r.every((x) => x === "1") ? "Data e hora enviadas. O local (latitude e longitude) não é alterado." : "A placa recusou a data ou a hora.");
+    await espera(250);
+    r.push(await cmd(":SL" + [t.getHours(), t.getMinutes(), t.getSeconds()].map(d2).join(":") + "#", "1"));
+    if (!r.every((x) => x === "1")) throw new Error("A placa recusou a data, a hora ou o fuso.");
+    if (await cmd(":St" + dms(lat, 2) + "#", "1") !== "1") throw new Error("A placa recusou a latitude.");
+    await espera(250);
+    const dif = Math.abs(dataHoraDaPlaca(await cmd(":GC#"), await cmd(":GL#")).getTime() - Date.now()) / 1e3;
+    if (dif > 10) throw new Error("A placa não guardou a hora certa (diferença de " + duracao(dif) + ").");
+    let nota = "";
+    if (simulando) {
+      await cmd(":Sg" + dms(-lon, 3) + "#", "1");
+    } else {
+      let oeste = true;
+      try {
+        oeste = localStorage.getItem(CHAVE_OESTE) !== "0";
+      } catch (e) {
+      }
+      const tentar = async (o) => {
+        if (await cmd(":Sg" + dms(o ? -lon : lon, 3) + "#", "1") !== "1") throw new Error("A placa recusou a longitude.");
+        await espera(400);
+        const l = hmsParaHoras(await cmd(":GS#")), e = lstEsperada(/* @__PURE__ */ new Date(), lon);
+        let d = Math.abs(l - e);
+        d = Math.min(d, 24 - d);
+        return d * 60 < 1.5;
+      };
+      if (!await tentar(oeste)) {
+        if (!await tentar(!oeste)) throw new Error("A hora sideral da placa não bate com a longitude informada. Confira a longitude, a data e o fuso.");
+        oeste = !oeste;
+        nota = " O sinal da longitude foi ajustado sozinho para o que a placa espera.";
+      }
+      try {
+        localStorage.setItem(CHAVE_OESTE, oeste ? "1" : "0");
+      } catch (e) {
+      }
+      const latPlaca = angulo(await cmd(":Gt#"));
+      if (Math.abs(latPlaca - lat) > 0.03) nota += " Atenção: a placa guardou latitude " + num1(latPlaca, 3) + "°.";
+      cena.lat = latPlaca;
+    }
+    await lerRelogio();
+    atualizarPlaca();
+    aviso("Placa sincronizada: " + t.toLocaleString("pt-BR") + ", local " + num1(lat, 4) + "° / " + num1(lon, 4) + "°." + (simulando ? " (Simulação: nada foi enviado ao telescópio.)" : " Hora sideral confere.") + nota);
   });
   function aba(nome) {
     ["controle", "camera", "telescopio"].forEach((n) => $("painel-" + n).style.display = n === nome ? "" : "none");
@@ -1110,7 +1205,7 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
   }
   function salvarTelescopio() {
     try {
-      localStorage.setItem(CHAVE, JSON.stringify({ nome: campoT("tnome").value, abertura: campoT("tabertura").value, focal: campoT("tfocal").value, montagem: $("tmontagem").value }));
+      localStorage.setItem(CHAVE, JSON.stringify({ nome: campoT("tnome").value, abertura: campoT("tabertura").value, focal: campoT("tfocal").value, montagem: $("tmontagem").value, lat: campoT("tlat").value, lon: campoT("tlon").value }));
     } catch (e) {
     }
   }
@@ -1120,6 +1215,8 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
       campoT("tnome").value = j.nome ?? "";
       campoT("tabertura").value = j.abertura ?? "";
       campoT("tfocal").value = j.focal ?? "";
+      campoT("tlat").value = j.lat ?? "";
+      campoT("tlon").value = j.lon ?? "";
       $("tmontagem").value = j.montagem ?? "";
     } catch (e) {
     }
@@ -1147,8 +1244,13 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
     $("p-fw").textContent = on && placa.nome ? placa.nome : "—";
     $("p-lat").textContent = on ? num1(cena.lat, 2) + "°" : "—";
     $("p-montagem").textContent = on ? cena.altaz ? "Altazimutal" : "Equatorial" : "—";
+    if (!on) {
+      $("p-hora").textContent = "—";
+      $("p-relogio").textContent = "—";
+      $("sincronizar").classList.remove("atencao");
+    }
   }
-  ["tnome", "tabertura", "tfocal"].forEach((id) => campoT(id).addEventListener("input", () => {
+  ["tnome", "tabertura", "tfocal", "tlat", "tlon"].forEach((id) => campoT(id).addEventListener("input", () => {
     salvarTelescopio();
     atualizarTelescopio();
   }));
