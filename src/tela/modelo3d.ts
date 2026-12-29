@@ -191,14 +191,19 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   const tampa = malha(new THREE.PlaneGeometry(0.1, 0.06), M.ventilacao); tampa.position.z = 0.0228; caixaPlaca.add(tampa);
   const ledPlaca = malha(new THREE.SphereGeometry(0.0025, 10, 10), M.led, false); ledPlaca.position.set(0.058, -0.04, 0.0235); caixaPlaca.add(ledPlaca);
   {
-    const i = 0, t = pernaTopo[i], p = pernaPe[i], f = 0.34; // na perna do norte, a um terço da altura
-    const pos: V3 = [t[0] + (p[0] - t[0]) * f, t[1] + (p[1] - t[1]) * f, t[2] + (p[2] - t[2]) * f];
-    const dir = new THREE.Vector3(p[0] - t[0], p[1] - t[1], p[2] - t[2]).normalize(), fora = new THREE.Vector3(dirPernas[i][0], dirPernas[i][1], 0);
-    const yy = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(-fora.y, fora.x, 0)).normalize(), xx = new THREE.Vector3().crossVectors(yy, dir).normalize();
-    caixaPlaca.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(yy, dir).normalize().multiplyScalar(-1), dir.clone().multiplyScalar(-1), yy));
-    caixaPlaca.position.set(pos[0] + yy.x * 0.036, pos[1] + yy.y * 0.036, pos[2] + yy.z * 0.036); void xx;
+    /* a caixa vai presa na lateral da perna do norte, com o comprimento acompanhando a perna e a tampa com ventilação para fora */
+    const i = 0, t = pernaTopo[i], p = pernaPe[i], f = 0.36;
+    const pos = new THREE.Vector3(t[0] + (p[0] - t[0]) * f, t[1] + (p[1] - t[1]) * f, t[2] + (p[2] - t[2]) * f);
+    const dir = new THREE.Vector3(p[0] - t[0], p[1] - t[1], p[2] - t[2]).normalize();
+    const lado = new THREE.Vector3(-dirPernas[i][1], dirPernas[i][0], 0), cima = new THREE.Vector3().crossVectors(dir, lado).normalize(); // mesma base da perna
+    caixaPlaca.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir, lado, cima)); // X (comprimento) ao longo da perna, Z (espessura) para fora
+    caixaPlaca.position.copy(pos).addScaledVector(cima, 0.0135 + 0.0225 + 0.001);
     mundo.add(caixaPlaca);
-    for (const k of [-0.045, 0.045]) { const fita = caixa(0.15, 0.012, 0.004, new THREE.MeshStandardMaterial({ color: 0x8b8e93, roughness: 0.7 }), 0.001); fita.position.set(0, 0, 0); void k; }
+    const fitaMat = new THREE.MeshStandardMaterial({ color: 0x8b8e93, roughness: 0.75, metalness: 0.1 });
+    for (const along of [-0.048, 0.048]) {   // duas fitas que dão a volta na caixa e na perna
+      const fita = caixa(0.012, 0.1, 0.0485, fitaMat, 0.0008); fita.position.set(along, 0, 0); caixaPlaca.add(fita);
+      const volta = caixa(0.012, 0.1, 0.004, fitaMat, 0.0008); volta.position.set(along, 0, -(0.0225 + 0.0135 * 2 + 0.002)); caixaPlaca.add(volta);
+    }
   }
   const fonte = caixa(0.092, 0.046, 0.03, M.fosco, 0.007);
   const ledFonte = malha(new THREE.SphereGeometry(0.0022, 10, 10), M.led, false); ledFonte.position.set(0.035, 0.0, 0.0155); fonte.add(ledFonte);
@@ -326,7 +331,7 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   let largura = 0, altura = 0, chave = "", chaveGeometria = "";
   const n3 = (v: number) => v.toFixed(3);
   function render(e: EstadoCena) {
-    const W = canvas.clientWidth || 640, H = canvas.clientHeight || 480, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.clientWidth || 640, H = canvas.clientHeight || 480, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     /* só redesenha se algo mudou (poupa a placa de vídeo com o telescópio parado); a sombra só é refeita quando a montagem se mexe */
     const geometria = [n3(e.lat), n3(e.a), n3(e.b), e.altaz].join("|");
     const k = [W, H, dpr, geometria, n3(e.giro), n3(e.incl), n3(e.zoom || 1), e.noite, e.alvo ? e.alvo.join() : "", e.seta ? e.seta.mover.map(n3).join() + n3(e.seta.total) : ""].join("#");
