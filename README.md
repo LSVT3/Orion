@@ -1,0 +1,29 @@
+OnStepBR
+
+1. Instale o Node.js (nodejs.org, versao LTS). So isso; nao precisa de internet depois.
+2. Extraia o zip inteiro e de dois cliques em Abrir.bat.
+3. A tela abre numa janela de aplicativo (usa o Edge ou o Chrome, sem barra de
+   endereco). Deixe a janela preta aberta; fechar ela encerra o programa.
+
+USB:   feche outros programas que usem a porta e clique em "Conectar USB" (menu Conexao).
+Wi-Fi: ligue o PC na rede da placa, confira IP e porta, clique em "Conectar Wi-Fi".
+       Os valores preenchidos (192.168.0.1 e 9999) sao um palpite do padrao.
+Teste: clique em "Simulacao" para ver a tela sem a placa.
+
+CAMERA (aba Camera)
+1. Instale a plataforma ASCOM (ascom-standards.org) e o driver ASCOM da sua camera.
+2. Nao precisa instalar mais nada (o PowerShell ja vem no Windows).
+3. Abra o programa, clique em "Conectar camera" e escolha a sua.
+Feche o NINA e o programa da camera antes. Teste primeiro com o telescopio parado,
+em simulacao, e depois de dia com a tampa e o caminho livre.
+Se o driver da sua camera for antigo (so 32 bits) e nao aparecer, avise.
+
+PLATE SOLVE: usa o ASTAP, instalado em C:\Program Files\astap.
+
+
+  npm install      instala as ferramentas (TypeScript, esbuild, testes)
+  npm run build    gera tela.html e servidor.cjs a partir de src/
+  npm run tipos    confere os tipos (tela e servidor)
+  npm test         testes em simulacao, com placa, camera e ASTAP falsos
+O codigo fica em src/tela (interface) e src/servidor (servidor Node).
+tela.html e servidor.cjs sao gerados: nao edite esses dois a mao.
