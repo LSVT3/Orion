@@ -1,5 +1,6 @@
 import * as Efem from "./efemerides";
 import * as Al from "./alinhamento";
+import { iniciarLayout } from "./layout";
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (posição calculada na hora) */
 const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"]];
@@ -8,17 +9,24 @@ let port:SerialPort|null=null,reader:ReadableStreamDefaultReader<Uint8Array>|nul
 const sim={ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:23.5,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0};
 /* confirmação dentro da tela (no lugar do confirm do navegador) */
 let modalAtual:((v:boolean)=>void)|null=null;
-function confirmar(texto:string,rotulo="Confirmar",exigir=""):Promise<boolean>{
+function confirmar(texto:string,rotulo="Confirmar",exigir="",entrada:string|null=null):Promise<boolean>{
   modalAtual?.(false);
   return new Promise(res=>{
     const check=$<HTMLInputElement>("modal-check"),ok=$<HTMLButtonElement>("modal-ok");
     $("modal-texto").textContent=texto;ok.textContent=rotulo;
     $("modal-exige").hidden=!exigir;$("modal-exige-texto").textContent=exigir;
     check.checked=false;ok.disabled=!!exigir;check.onchange=()=>{ok.disabled=!check.checked;}; /* com exigência, só confirma depois de marcar */
+    const campo=$<HTMLInputElement>("modal-entrada");campo.hidden=entrada===null;if(entrada!==null)campo.value=entrada;
     $("modal").hidden=false;
     modalAtual=v=>{$("modal").hidden=true;modalAtual=null;res(v);};
-    $("modal-cancelar").focus(); /* Enter sem querer cancela, não confirma */
+    if(entrada!==null){campo.focus();campo.select();}else $("modal-cancelar").focus(); /* Enter sem querer cancela, não confirma */
   });
+}
+$("modal-entrada").addEventListener("keydown",e=>{if(e.key==="Enter")$("modal-ok").click();});
+/* pergunta um nome (usado ao salvar layouts) */
+async function perguntarNome(texto:string,inicial:string):Promise<string|null>{
+  if(!await confirmar(texto,"Salvar","",inicial))return null;
+  return $<HTMLInputElement>("modal-entrada").value.trim()||null;
 }
 $("modal-ok").onclick=()=>modalAtual?.(true);
 $("modal-cancelar").onclick=()=>modalAtual?.(false);
@@ -749,4 +757,5 @@ $("aliniciar").onclick=tenta(async()=>{
   }catch(e){passoAl(e.message);}
   finally{alin.ativo=false;$<HTMLButtonElement>("aliniciar").disabled=false;$<HTMLButtonElement>("alconcluir").disabled=true;}
 });
+iniciarLayout({confirmar:(t,r)=>confirmar(t,r),perguntarNome,aviso});
 desenhar();
