@@ -47,7 +47,7 @@ h1,h2{margin:0}
 #aviso{min-height:22px;color:var(--soft);font-size:15px}
 .medidas{display:grid;gap:18px}
 .num{font-size:36px;font-weight:700;line-height:1}
-.dir{position:absolute;right:28px;top:2px;width:350px;max-height:calc(100% - 20px);overflow:auto;display:grid;gap:14px;scrollbar-width:none}
+.dir{position:absolute;right:28px;top:2px;width:var(--larg-dir,350px);max-height:calc(100% - 20px);overflow:auto;display:grid;gap:14px;scrollbar-width:none}
 .card{background:var(--card);border-radius:22px;padding:18px;position:relative}
 /* modo Layout: alça para mover (lado esquerdo) e canto para redimensionar */
 .alca,.canto{display:none}
@@ -95,7 +95,12 @@ input[type=range]{width:100%;accent-color:var(--acc);background:none;padding:6px
 .campos input,.campos select{width:100%;color:var(--ink)}
 .dados{display:grid;grid-template-columns:1fr auto;gap:8px 14px;margin-top:10px;font-size:15px}
 /* guiagem (PHD2) */
-.dir.larga{width:min(720px,calc(100vw - 56px))}
+.dir.larga{width:var(--larg-dir,min(720px,calc(100vw - 56px)))}
+.dir.recolhido{display:none}
+/* alça para mudar a largura do painel da direita: só aparece com o mouse em cima */
+.alca-dir{position:absolute;top:2px;bottom:18px;width:18px;z-index:5;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.alca-dir::before{content:"";width:5px;height:72px;border-radius:5px;background:var(--acc);box-shadow:0 0 0 3px #0006}
+.alca-dir:hover,.alca-dir:focus-visible,.alca-dir.puxando{opacity:.95;outline:none}
 .g-estado{margin:10px 0 4px;font-weight:600;font-size:17px}
 .g-estado[data-estado=Guiding]{color:var(--acc)}.g-estado[data-estado=LostLock]{color:var(--stop)}
 .g-grafico{position:relative;margin-top:6px}
@@ -142,7 +147,8 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
 .caixa button{padding:12px 22px}
 
 @media (max-width:980px){
-  #layout,.barra-layout{display:none!important}
+  #layout,.barra-layout,.alca-dir{display:none!important}
+  .dir.recolhido{display:grid}
   .palco{height:auto;min-height:0;padding-bottom:110px}
   .fundo{height:420px;bottom:auto}
   #cena{position:relative;height:420px;margin-top:230px}

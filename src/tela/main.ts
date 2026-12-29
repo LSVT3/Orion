@@ -3,6 +3,7 @@ import * as Al from "./alinhamento";
 import { iniciarLayout } from "./layout";
 import { iniciarGuiagem } from "./guiagem";
 import { iniciarCatalogo } from "./catalogo";
+import { iniciarAlcaLateral } from "./alcalateral";
 import { criarCena3D, webglDisponivel, type Cena3D } from "./modelo3d";
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (posição calculada na hora) */
@@ -809,5 +810,6 @@ $("aliniciar").onclick=tenta(async()=>{
   finally{alin.ativo=false;$<HTMLButtonElement>("aliniciar").disabled=false;$<HTMLButtonElement>("alconcluir").disabled=true;}
 });
 const guiagem=iniciarGuiagem({servidor,confirmar:(t,r,e)=>confirmar(t,r,e),aviso});
+iniciarAlcaLateral();
 iniciarLayout({confirmar:(t,r)=>confirmar(t,r),perguntarNome,aviso});
 desenhar();

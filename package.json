@@ -6,9 +6,9 @@
   "scripts": {
     "build": "node build.mjs",
     "tipos": "tsc && tsc -p tsconfig.servidor.json",
-    "teste": "node teste/efemerides.mjs && node teste/alinhamento.mjs && node teste/catalogo.mjs && node teste/simulacao.mjs && node teste/layout.mjs && node teste/servidor.mjs && node teste/phd2.mjs && node teste/guiagem-ui.mjs && node teste/camera-fits.mjs && node teste/janela-app.mjs && node teste/lancador.mjs && node teste/lancador-splash.mjs",
+    "teste": "node teste/efemerides.mjs && node teste/alinhamento.mjs && node teste/catalogo.mjs && node teste/simulacao.mjs && node teste/layout.mjs && node teste/alca-painel.mjs && node teste/servidor.mjs && node teste/phd2.mjs && node teste/guiagem-ui.mjs && node teste/camera-fits.mjs && node teste/janela-app.mjs && node teste/lancador.mjs && node teste/lancador-splash.mjs",
     "servidor": "node servidor.cjs",
-    "test": "node teste/efemerides.mjs && node teste/alinhamento.mjs && node teste/catalogo.mjs && node teste/simulacao.mjs && node teste/layout.mjs && node teste/servidor.mjs && node teste/phd2.mjs && node teste/guiagem-ui.mjs && node teste/camera-fits.mjs && node teste/janela-app.mjs && node teste/lancador.mjs && node teste/lancador-splash.mjs",
+    "test": "node teste/efemerides.mjs && node teste/alinhamento.mjs && node teste/catalogo.mjs && node teste/simulacao.mjs && node teste/layout.mjs && node teste/alca-painel.mjs && node teste/servidor.mjs && node teste/phd2.mjs && node teste/guiagem-ui.mjs && node teste/camera-fits.mjs && node teste/janela-app.mjs && node teste/lancador.mjs && node teste/lancador-splash.mjs",
     "lancador": "node lancador/compilar.mjs"
   },
   "devDependencies": {
