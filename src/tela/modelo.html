@@ -236,7 +236,7 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
       <section class="card" data-card="alinhamento">
         <h2>Alinhamento polar (3 pontos)</h2>
         <small>Mede o quanto o eixo da montagem está longe do polo celeste. O telescópio fotografa em 3 posições, girando só em AR, e depois mostra o erro enquanto você mexe nos parafusos de azimute e de altura.</small>
-        <p style="margin:10px 0 6px"><small>Antes: rastreio ligado, câmera conectada, distância focal na aba Telescópio, montagem apontando perto do meridiano e longe do zênite, sem alinhamento por estrelas ativo na placa.</small></p>
+        <p style="margin:10px 0 6px"><small>Antes: câmera conectada, distância focal na aba Telescópio, montagem apontando perto do meridiano e longe do zênite, sem alinhamento por estrelas ativo na placa.</small></p>
         <div class="linha">Passo em AR (°) <input id="alpasso" type="number" value="30" min="15" max="45" step="5" style="width:80px"></div>
         <p class="linha"><button id="aliniciar" class="pri">Iniciar alinhamento</button><button id="alconcluir" disabled>Concluir</button></p>
         <p id="alstatus"></p>
@@ -365,7 +365,6 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
 <div class="acoes">
   <button class="acao" id="home" title="Leva o telescópio à posição de referência (contrapeso para baixo, apontando para o polo). A placa conta os passos desde que foi ligada, então só acerta se ela foi ligada com o telescópio nessa posição."><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></i>Home</button>
   <button class="acao" id="unpark" hidden title="A placa está estacionada e não aceita movimentos. Libere para voltar a usar."><i><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg></i>Liberar</button>
-  <button class="acao" id="track" title="Liga e desliga o rastreio: o motor de AR acompanha a rotação do céu para o alvo ficar parado no quadro. Verde = ligado."><i><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.4-5.7M20 4v5h-5"/></svg></i>Rastrear</button>
   <button class="acao" id="parar" aria-label="Parar" title="Para na hora o Go-To, as setas e o foco. Não estaciona nem desliga nada."><i><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></i>Parar</button>
 </div>
 

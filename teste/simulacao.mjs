@@ -127,9 +127,9 @@ try {
   bruto.chegada = { alt: await txt("alt"), az: await txt("az") };
 
   // botões básicos
-  await pag.click("#track");
-  ok("Rastrear desliga", await estadoIgual("Parado"));
-  ok("a mensagem diz que o rastreio foi desligado", (await txt("aviso")) === "Rastreio desligado.", await txt("aviso"));
+  ok("o botão Rastrear não existe mais (o Go-To já liga o rastreio)", (await pag.$("#track")) === null);
+  await pag.evaluate(() => window.__cmd(":Td#", "1"));   // desliga o rastreio por baixo dos panos, só para testar
+  ok("rastreio desligado: o título mostra Parado", await estadoIgual("Parado"));
   ok("o botão Estacionar saiu e o Liberar fica escondido enquanto não estiver estacionado", (await pag.$("#park")) === null && await pag.$eval("#unpark", e => e.hidden));
   await pag.click("#home");
   await pag.waitForFunction(() => /^Home solicitado/.test(document.getElementById("aviso").textContent), { timeout: 8000 }); // já confirmado
@@ -268,10 +268,8 @@ try {
   await pag.click("[data-aba=controle]"); await (await chip("Canopus")).click(); await pag.click("#ir");
   await pag.waitForFunction(() => /^Indo para Canopus/.test(document.getElementById("aviso").textContent), { timeout: 8000 });
   await esperarArrival();
-  await pag.click("[data-aba=controle]"); await pag.click("#track"); await espera(1800);
-  await pag.click("[data-aba=alinhamento]"); await pag.click("#aliniciar"); await espera(500);
-  ok("rastreio desligado: não começa", /^Ligue o rastreio/.test(await txt("alstatus")) && !(await modalVisivel()), await txt("alstatus"));
-  await pag.click("[data-aba=controle]"); await pag.click("#track"); await espera(1800);
+  await pag.evaluate(() => window.__cmd(":Td#", "1"));   // rastreio desligado: o alinhamento deve ligar sozinho
+  await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 8000 });
 
   // medição
   await pag.evaluate(() => { window.__simErro = { az: 0.6, alt: -0.4 }; });
@@ -348,7 +346,7 @@ try {
   await pag.click("[data-aba=camera]");
   ok("aba Câmera mostra a distância focal do telescópio", (await txt("focalcam")) === "1600 mm", await txt("focalcam"));
   ok("campo de distância focal duplicado saiu da aba Câmera", (await pag.$("#focal")) === null);
-  await pag.reload(); await espera(500);
+  await pag.reload(); await pag.waitForSelector("#tfocal"); await espera(300);
   ok("dados do telescópio ficam salvos ao reabrir", await pag.evaluate(() => ["tnome", "tabertura", "tfocal", "tmontagem"].map(i => document.getElementById(i).value).join("|")) === "RC 8|200|1600|equatorial");
   ok("razão focal recalculada ao reabrir", (await txt("t-fnum")) === "f/8,0");
 

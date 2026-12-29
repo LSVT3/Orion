@@ -107,6 +107,7 @@ try {
   // --- tela conversando com a placa falsa por Wi-Fi ---
   navegador = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const pag = await navegador.newPage(); await pag.setViewport({ width: 1200, height: 1000 });
+  await pag.evaluateOnNewDocument(() => { window.__sem3d = true; });
   const erros = []; pag.on("pageerror", e => erros.push(e.message));
   pag.on("dialog", d => d.dismiss());
   await pag.evaluateOnNewDocument(() => {   // confirma a janela da própria tela (flag __auto liga/desliga)
@@ -155,6 +156,23 @@ try {
   const ip0 = placa.recebidos.length;
   await pag.click("#unpark"); await pag.waitForFunction(() => document.getElementById("unpark").hidden, { timeout: 6000 });
   ok("Liberar manda :hR# e volta a se esconder", placa.recebidos.slice(ip0).some(x => x.cmd === ":hR#") && (await txt("estado")) !== "Estacionado", await txt("estado"));
+  // Go-To liga o rastreio sozinho quando a montagem chega (a placa falsa não liga por conta própria)
+  ok("não existe botão Rastrear", (await pag.$("#track")) === null);
+  await cmd(":Td#", "1"); await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 8000 }); // (Go-Tos anteriores já ligaram o rastreio)
+  ok("antes do Go-To o rastreio está desligado", placa.placa.rastreando === false && (await txt("estado")) === "Parado", await txt("estado"));
+  await (await pag.$$("#alvos button"))[1].click(); await espera(300);
+  const ir0 = placa.recebidos.length;
+  await pag.click("#ir");
+  await pag.waitForFunction(() => document.getElementById("estado").textContent === "Rastreando", { timeout: 15000 });
+  const cmdsIr = placa.recebidos.slice(ir0).map(x => x.cmd);
+  ok("depois do Go-To o app manda :Te# e a placa passa a rastrear", cmdsIr.includes(":MS#") && cmdsIr.indexOf(":Te#") > cmdsIr.indexOf(":MS#") && placa.placa.rastreando === true, cmdsIr.join(" "));
+  ok("a tela avisa que ligou o rastreio", /Rastreio ligado/.test(await txt("aviso")), await txt("aviso"));
+  await espera(3500);
+  ok("manda :Te# uma vez só (não fica repetindo)", placa.recebidos.slice(ir0).filter(x => x.cmd === ":Te#").length === 1);
+  const ir1 = placa.recebidos.length; await pag.click("#parar"); await espera(600);
+  await cmd(":Td#", "1"); await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 8000 });
+  await espera(3000);
+  ok("sem Go-To pedido o app não liga o rastreio por conta própria", placa.placa.rastreando === false && !placa.recebidos.slice(ir1).some(x => x.cmd === ":Te#"));
   const listaVisivel = () => pag.waitForFunction(() => { const l = document.getElementById("cat-lista"); return !l.hidden && l.children.length > 0; }, { timeout: 5000 });
   await pag.type("#cat-q", "ngc 7000"); await listaVisivel();
   const itemA = await pag.$eval("#cat-lista .cat-item", e => ({ nome: e.querySelector("b").textContent, det: e.querySelector("small").textContent }));
@@ -260,6 +278,7 @@ try {
   // placa que espera longitude positiva a leste: o app descobre sozinho
   const placa2 = await iniciarPlaca({ longitudeOeste: false });
   const pag2 = await navegador.newPage(); await pag2.setViewport({ width: 1200, height: 1000 });
+  await pag2.evaluateOnNewDocument(() => { window.__sem3d = true; });
   await pag2.evaluateOnNewDocument(() => { window.__auto = true; setInterval(() => { const m = document.getElementById("modal"); if (m && !m.hidden) { const c = document.getElementById("modal-check"); if (!document.getElementById("modal-exige").hidden && !c.checked) c.click(); document.getElementById("modal-ok").click(); } }, 50); });
   const txt2 = id => pag2.$eval("#" + id, e => e.textContent);
   await pag2.goto(`http://127.0.0.1:${PORTA}/`);

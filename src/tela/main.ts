@@ -39,6 +39,8 @@ const placa={nome:""};
 /* alinhamento polar: estado lido pelo telescópio 3D (a seta) e pelos testes */
 const alin:{ativo:boolean,erro:Al.ErroPolar|null,ref:Al.Referencia|null,faces:number}={ativo:false,erro:null,ref:null,faces:0};
 (window as any).__alin=alin;
+(window as any).__cmd=(c:string,t="#")=>cmd(c,t); /* só para os testes */
+let rastrearAoChegar=0; /* hora em que um Go-To foi aceito: ao chegar, o app liga o rastreio sozinho */
 let taxa:string|null=null; /* taxa de rastreio que a placa está usando: sideral, lunar ou solar */
 const aviso=(t:string)=>$("aviso").textContent=t;
 const ligado=()=>port||wifi||simulando;
@@ -76,7 +78,7 @@ function cmd(c:string,tipo="#"):Promise<string>{
 }
 /* Parar fura a fila */
 async function parar(){
-  cancelado=true;modalAtual?.(false);alin.ativo=false;
+  cancelado=true;modalAtual?.(false);alin.ativo=false;rastrearAoChegar=0;
   if(!wifi&&location.protocol.startsWith("http"))servidor("/parar","{}").catch(()=>{}); /* cancela a foto */
   sim.move=null; sim.fm=0; sim.alvo=null;
   if(simulando){sim.est="Parado";return aviso("Parado (simulação).");}
@@ -121,7 +123,7 @@ function simCmd(c:string):string{
   if(k==="MS"){if(sim.park)return "4";const R=Math.PI/180,f=-23.5*R,d=sim.dec*R,H=(4-sim.ra)*15*R;
     const h=Math.asin(Math.sin(f)*Math.sin(d)+Math.cos(f)*Math.cos(d)*Math.cos(H));
     const z=Math.atan2(-Math.cos(d)*Math.sin(H),Math.sin(d)*Math.cos(f)-Math.cos(d)*Math.cos(H)*Math.sin(f));
-    sim.alvo=[h/R,(z/R+360)%360];sim.casa=false;sim.est="Indo ao alvo";sim.track=true;return "0";}
+    sim.alvo=[h/R,(z/R+360)%360];sim.casa=false;sim.est="Indo ao alvo";return "0";}
   return "1";
 }
 setInterval(()=>{
@@ -180,9 +182,13 @@ setInterval(async()=>{
     cena.alt=angulo(await cmd(":GA#"));cena.az=angulo(await cmd(":GZ#"));
     cena.lado=await cmd(":Gm#");cena.altaz=u.includes("A");cena.casa=u.includes("H");
     rastreando=!u.includes("n");atualizarPlaca();
+    /* Go-To pedido e a montagem já parou: liga o rastreio (a placa pode ou não ligar sozinha) */
+    if(rastrearAoChegar&&Date.now()-rastrearAoChegar>1500&&u.includes("N")){
+      rastrearAoChegar=0;
+      if(u.includes("n")&&(await cmd(":Te#","1"))==="1"){rastreando=true;aviso("Chegou ao alvo. Rastreio ligado.");}
+    }
     $("unpark").hidden=!u.includes("P"); /* Liberar só aparece quando a placa diz que está estacionada */
     $("estado").textContent=u.includes("h")?"Indo ao home":u.includes("I")?"Estacionando":!u.includes("N")?"Indo ao alvo":u.includes("P")?"Estacionado":rastreando?"Rastreando":"Parado";
-    $("track").classList.toggle("on",rastreando);
     if(temFoco)$("foco").textContent=(await cmd(":FG#"))+" µm";
   }catch(e){aviso(e.message);}
   lendo=false;
@@ -197,7 +203,6 @@ const conferir=(r:string,ok:string)=>aviso(r==="1"?ok:"A placa recusou o comando
 $("parar").onclick=parar;
 $("home").onclick=tenta(async()=>{if(await confirmar("Mover para o home?","Mover")){await cmd(":hC#","");aviso("Home solicitado.");}});
 $("unpark").onclick=tenta(async()=>conferir(await cmd(":hR#","1"),"Montagem liberada."));
-$("track").onclick=tenta(async()=>{const ligar=!rastreando;conferir(await cmd(ligar?":Te#":":Td#","1"),ligar?"Rastreio ligado.":"Rastreio desligado.");});
 
 /* segurar para mover: soltou, parou */
 function segurar(b:HTMLElement,ini:()=>Promise<unknown>,fim:()=>unknown){
@@ -236,6 +241,8 @@ function aJ2000(ra:number,dec:number):[number,number]{
   return [(ra-dr+24)%24,dec-(d2h-dec)];
 }
 async function j2000(a:Alvo):Promise<[number,number]>{return a[3]?aJ2000(...await coordsData(a)):[a[1],a[2]];}
+/* liga o rastreio se estiver desligado (usado depois de apontar nos fluxos automáticos) */
+async function garantirRastreio(){if((await cmd(":GU#")).includes("n"))await cmd(":Te#","1");}
 const TAXAS:Record<string,string>={sideral:":TQ#",lunar:":TL#",solar:":TS#"};
 /* depois que a placa aceita o GoTo: rastreio na taxa do alvo (lunar, solar ou de volta à sideral) */
 async function ajustarTaxa(a:Alvo){
@@ -285,7 +292,7 @@ $("ir").onclick=tenta(async()=>{
   if(!await confirmar(texto,sol?"Apontar ao Sol":"Apontar",exige))return;
   alvo=a;await guiagem.pararGuiagemSeAtiva();await definirAlvo();
   const r=await cmd(":MS#","1");
-  if(r==="0")await ajustarTaxa(a);
+  if(r==="0"){await ajustarTaxa(a);rastrearAoChegar=Date.now();}
   aviso(r==="0"?"Indo para "+a[0]+".":"Não foi: "+(ERROS[+r]||r)+".");
 });
 $("sync").onclick=tenta(async()=>{
@@ -394,6 +401,7 @@ async function irEEsperar(){
   do{await espera(1000);conferirCancelado();if(Date.now()>fim){await parar();throw new Error("O movimento demorou demais.");}}
   while(!(await cmd(":GU#")).includes("N"));
   await espera(3000);conferirCancelado(); /* assentar */
+  await garantirRastreio();
 }
 async function fotoResolvida(volta:number){
   if(simulando){await espera(1500);const [ra0,dec0]=await j2000(alvo!);return volta===1?{ra:ra0+0.04,dec:dec0-0.3}:{ra:ra0,dec:dec0};}
@@ -590,12 +598,14 @@ function montar(a:number,b:number){
 
 const tela=$<HTMLCanvasElement>("cena");
 /* WebGL (telescópio realista); sem WebGL, cai para o desenho simples em 2D */
+const sem3d=!!(window as any).__sem3d; /* interruptor dos testes que não tratam do 3D: não desenha nada (nem 3D, nem 2D) */
 let r3d:Cena3D|null=null;
-if(webglDisponivel()){try{r3d=criarCena3D(tela);}catch(e){r3d=null;}}
+if(!sem3d&&webglDisponivel()){try{r3d=criarCena3D(tela);}catch(e){r3d=null;}}
 const ctx=(r3d?document.createElement("canvas"):tela).getContext("2d")!;
 (window as any).__3d={modo:r3d?"webgl":"simples",quadros:0,pixels:()=>r3d?r3d.pixelsDesenhados():-1};
 let ultimoQuadro=0;
 function desenhar(){
+  if(sem3d){requestAnimationFrame(desenhar);return;}
   if(r3d){const t=performance.now();if(t-ultimoQuadro<33){requestAnimationFrame(desenhar);return;}ultimoQuadro=t;} /* o 3D realista não precisa de 60 quadros por segundo: 30 já é fluido e poupa a placa de vídeo */
   const [a,b]=eixos();
   if(cena.a===null){cena.a=a;cena.b=b;}
@@ -727,6 +737,7 @@ async function irRADec(ra:number,dec:number){
   do{await espera(1000);conferirCancelado();if(Date.now()>fim){await parar();throw new Error("O movimento demorou demais.");}}
   while(!(await cmd(":GU#")).includes("N"));
   await espera(3000);conferirCancelado(); /* assentar */
+  await garantirRastreio();
 }
 function mostrarErroAlinhamento(e:Al.ErroPolar,residuo:number){
   alin.erro=e;
@@ -743,7 +754,7 @@ $("aliniciar").onclick=tenta(async()=>{
   if(!ligado())return passoAl("Conecte a placa ou use a simulação.");
   if(!simulando&&!camera)return passoAl("Conecte a câmera (aba Câmera).");
   if(cena.altaz)return passoAl("O alinhamento polar só vale para montagem equatorial.");
-  if(!rastreando)return passoAl("Ligue o rastreio (botão Rastrear) antes de começar.");
+  if(!rastreando){await garantirRastreio();await espera(1500);} /* o alinhamento precisa de rastreio: o app liga sozinho */
   if(!(await cmd(":GU#")).includes("N"))return passoAl("Espere o telescópio parar de se mover antes de começar.");
   const passoGraus=Math.min(45,Math.max(15,+campoT("alpasso").value||30)),lat=cena.lat;
   const lst0=await lstHoras(),[ra0,dec0]=await lerRADec(),ha0=dif12(lst0-ra0)*15;

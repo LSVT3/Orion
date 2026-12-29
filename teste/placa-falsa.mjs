@@ -20,7 +20,7 @@ export function iniciarPlaca(opcoes = {}) {
   const recebidos = [];
   const conexoes = new Set();
   // estado do relógio e do local
-  const placa = { estacionada: false, offsetH: 0, data: null, hora: null, lat: "-23*30", lonTexto: null, lonLeste: null, ajustadoEm: 0, base: null };
+  const placa = { rastreando: false, estacionada: false, offsetH: 0, data: null, hora: null, lat: "-23*30", lonTexto: null, lonLeste: null, ajustadoEm: 0, base: null };
   const agoraUTC = () => (placa.base === null ? new Date() : new Date(placa.base + (Date.now() - placa.ajustadoEm)));
   const recalcularBase = () => {
     if (!placa.data || !placa.hora) return;
@@ -41,7 +41,9 @@ export function iniciarPlaca(opcoes = {}) {
       const v = (Number(m[1]) < 0 || m[1].startsWith("-") ? -1 : 1) * (Math.abs(Number(m[1])) + Number(m[2]) / 60);
       placa.lonTexto = m[1] + "*" + m[2]; placa.lonLeste = oeste ? -v : v; return "1";
     }
-    if (cmd === ":GU#") return "nN" + (placa.estacionada ? "P" : "p") + "H#";
+    if (cmd === ":GU#") return (placa.rastreando ? "" : "n") + "N" + (placa.estacionada ? "P" : "p") + "H#";
+    if (cmd === ":Te#") { placa.rastreando = true; return "1"; }
+    if (cmd === ":Td#") { placa.rastreando = false; return "1"; }
     if (cmd === ":hP#") { placa.estacionada = true; return "1"; }
     if (cmd === ":hR#") { placa.estacionada = false; return "1"; }
     if (cmd === ":GL#") { const t = local(); return `${d2(t.getUTCHours())}:${d2(t.getUTCMinutes())}:${d2(t.getUTCSeconds())}#`; }
