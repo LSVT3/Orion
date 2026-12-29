@@ -1,6 +1,6 @@
 OnStepBR
 
-1. Instale o Node.js (nodejs.org, versao LTS). So isso; nao precisa de internet depois.
+1. Instale o Node.js (nodejs.org, versao LTS).
 2. Extraia o zip inteiro e de dois cliques em OnStepBR.exe.
    (Dica: botao direito > Enviar para > Area de trabalho, para criar o atalho.)
 3. A tela abre numa janela de aplicativo (usa o Edge ou o Chrome, sem barra de
@@ -32,4 +32,4 @@ PLATE SOLVE: usa o ASTAP, instalado em C:\Program Files\astap.
   npm run tipos    confere os tipos (tela e servidor)
   npm test         testes em simulacao, com placa, camera e ASTAP falsos
 O codigo fica em src/tela (interface) e src/servidor (servidor Node).
-tela.html e servidor.cjs sao gerados: nao edite esses dois a mao.
+tela.html e servidor.cjs sao gerados:
