@@ -20,11 +20,11 @@
 
 ### Apontar
 
-- **Go-To** por catálogo (cerca de 30 mil objetos, o catálogo do ASTAP), por coordenadas AR/Dec ou clicando no mapa do céu. Uma barra mostra o tempo que falta.
+- **Go-To** por catálogo (cerca de 30 mil objetos, o catálogo do ASTAP), por coordenadas AR/Dec ou clicando no mapa do céu.
 - **Velocidade do Go-To** de 50% a 200% da velocidade-base da placa (comando `:SX93`).
 - **Rastreio** sideral, lunar, solar ou King, ou automático pelo alvo. O Orion lê a taxa real da placa (`:GT#`) e confere em Hz com o valor esperado.
 - **Setas** com quatro velocidades (1×, 8×, 20× e 48×) e o botão **Sync** para dizer à placa que o telescópio está no alvo.
-- **Sol**: o Go-To só segue depois de marcar a caixa de que há filtro solar no telescópio, na luneta guia e no buscador. O Sol nunca entra no plate solve automático.
+- **Sol**: o Go-To só segue depois de marcar a caixa de que há filtro solar no telescópio, na luneta guia e no buscador.
 
 ### Mapa do céu
 
@@ -41,7 +41,6 @@
 <img src="docs/imagens/platesolve.png" alt="Go-To em andamento, com barra de progresso, estado Rastreando e a miniatura da foto tirada" width="560" align="right">
 
 - Com a câmera conectada, o Go-To chega ao alvo, fotografa, resolve com o **ASTAP** e corrige até ficar dentro da tolerância (padrão: 3′ e 4 tentativas, ajustáveis na aba OnStep).
-- "Só fotografar e sincronizar" resolve a foto e sincroniza a placa sem mover o telescópio.
 - A foto do plate solve aparece numa miniatura; ela não é salva em disco.
 
 <br clear="right">
@@ -80,9 +79,9 @@
 
 <img src="docs/imagens/clima.png" alt="Tela de clima com ponto de orvalho, pressão, vento, camadas de nuvens e a previsão de 24 horas" width="560" align="right">
 
-- Ao lado do telescópio: fase da Lua (com o lado iluminado certo para o seu hemisfério) e nuvens, temperatura, umidade e vento do seu local, da [Open-Meteo](https://open-meteo.com). O último resultado fica guardado para quando não houver internet. O local sai arredondado (cerca de 1 km).
+- Ao lado do telescópio: fase da Lua (com o lado iluminado certo para o seu hemisfério) e nuvens, temperatura, umidade e vento do seu local, da [Open-Meteo](https://open-meteo.com). O último resultado fica guardado para quando não houver internet.
 - Aviso de **orvalho** quando a temperatura chega a menos de 2 °C do ponto de orvalho, e previsão de 24 horas.
-- O ícone de mapa abre o **satélite do [Windy](https://www.windy.com)** (modo azul) logo abaixo.
+- O ícone de mapa abre o **satélite do [Windy](https://www.windy.com)** logo abaixo.
 - O cartão **Próximos eclipses** calcula, sem internet, os eclipses solares e lunares para o seu local, com a fração do Sol coberta e o horário do máximo. O erro da posição da Lua é de cerca de 1,3′, então os horários podem variar alguns minutos.
 
 <br clear="right">
