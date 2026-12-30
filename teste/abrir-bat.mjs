@@ -2,12 +2,12 @@
 import { spawn, execSync } from "node:child_process";
 import path from "node:path";
 
-const p = spawn("cmd.exe", ["/c", path.resolve("Abrir.bat")], { env: { ...process.env, TELESCOPIO_SEM_NAVEGADOR: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+const p = spawn("cmd.exe", ["/c", path.resolve("Abrir.bat")], { env: { ...process.env, TELESCOPIO_SEM_NAVEGADOR: "1", TELESCOPIO_PORTA: "8793" }, stdio: ["pipe", "pipe", "pipe"] });
 let saida = ""; p.stdout.on("data", d => saida += d); p.stderr.on("data", d => saida += d);
 await new Promise(r => setTimeout(r, 3000));
 let ok = false, detalhe = "";
 try {
-  const r = await fetch("http://127.0.0.1:8765/");
+  const r = await fetch("http://127.0.0.1:8793/");
   const t = await r.text();
   ok = r.status === 200 && t.includes("<title>Orion</title>");
   detalhe = "GET / -> " + r.status;

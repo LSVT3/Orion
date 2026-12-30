@@ -3,6 +3,8 @@
 import { spawn } from "node:child_process";
 import http from "node:http";
 import path from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import puppeteer from "puppeteer-core";
 import { iniciarPlaca } from "./placa-falsa.mjs";
 
@@ -113,6 +115,7 @@ try {
   // --- tela conversando com a placa falsa por Wi-Fi ---
   navegador = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const pag = await navegador.newPage(); await pag.setViewport({ width: 1200, height: 1000 });
+  { const clicar = pag.click.bind(pag); pag.click = async (sel, ...r) => { if (/data-aba/.test(sel)) { const aberta = await pag.$eval(sel, e => e.classList.contains("on") && getComputedStyle(document.querySelector(".dir")).display !== "none").catch(() => false); if (aberta) return; } return clicar(sel, ...r); }; } // clicar na aba já aberta fecha o painel; os testes só querem estar nela
   await pag.evaluateOnNewDocument(() => { window.__sem3d = true; try { localStorage.setItem("orion-goto-solve", "0"); } catch (e) {} }); // Go-To simples; o plate solve pelo Go-To é testado na simulação
   const erros = []; pag.on("pageerror", e => erros.push(e.message));
   pag.on("dialog", d => d.dismiss());
@@ -156,7 +159,7 @@ try {
   // alvos: busca no catálogo do ASTAP, coordenadas digitadas e Go-To
   await pag.click("[data-aba=controle]");
   ok("o botão do alvo se chama Go-To", (await txt("ir")) === "Go-To");
-  ok("a velocidade das setas agora se chama 'Velocidade dos motores'", await pag.$$eval(".rotulo", rs => rs.some(r => /Velocidade dos motores/.test(r.textContent))) && !(await pag.$$eval(".rotulo", rs => rs.some(r => /Velocidade das setas/.test(r.textContent)))));
+  ok("a velocidade das setas agora se chama 'Velocidade dos motores'", /^Velocidade dos motores/.test(await pag.$eval(".vel-botoes span", e => e.textContent)) && !/Velocidade das setas/.test(await pag.$eval("#painel-controle", e => e.textContent)));
   ok("Estacionar não existe e o Liberar está escondido com a montagem solta", (await pag.$("#park")) === null && await pag.$eval("#unpark", e => e.hidden));
   await cmd(":hP#", "1");   // alguém estacionou (por exemplo pelo app do celular)
   await pag.waitForFunction(() => !document.getElementById("unpark").hidden, { timeout: 6000 });
@@ -241,6 +244,21 @@ try {
   await pag.waitForFunction(() => /sincronizada|ASTAP|Erro|erro/.test(document.getElementById("passos").textContent), { timeout: 30000 });
   ok("a foto da câmera aparece na prévia da tela (PNG)", await pag.$eval("#previa", e => !e.hidden) && await pag.$eval("#previa-img", e => e.src.startsWith("data:image/png;base64,iVBOR")), await txt("passos"));
   await pag.click("#previa-x");
+  // aba Fotografia: a última foto ocupa o palco (no lugar do 3D) e as fotos da sessão viram miniaturas
+  const pastaFotos = mkdtempSync(path.join(tmpdir(), "orion-fotos-"));
+  await pag.click("[data-aba=fotografia]"); await espera(300);
+  ok("aba Fotografia mostra o palco das fotos e esconde o telescópio 3D", await pag.$eval("#fo-palco", e => !e.hidden && e.getBoundingClientRect().height > 100) && (await pag.$eval("#cena", e => getComputedStyle(e).visibility)) === "hidden");
+  ok("antes da primeira foto o palco diz que não há fotos", await pag.$eval("#fo-img", e => e.hidden) && /Sem fotos/.test(await txt("fo-vazio")));
+  for (const [id, v] of [["fo-pasta", pastaFotos], ["fo-qtd", "2"], ["fo-expo", "1"], ["fo-atraso", "0"], ["fo-intervalo", "0"]]) await pag.$eval("#" + id, (e, x) => { e.value = x; e.dispatchEvent(new Event("change")); }, v);
+  await pag.click("#fo-iniciar");
+  await pag.waitForFunction(() => document.querySelectorAll("#fo-fotos button").length === 2, { timeout: 60000 });
+  ok("a última foto aparece grande no palco, com a legenda da sequência", await pag.$eval("#fo-img", e => !e.hidden && e.src.startsWith("data:image/png")) && /^Foto 2 de 2 · 1 s · ISO 1600/.test(await txt("fo-legenda")), await txt("fo-legenda"));
+  ok("as duas fotos viram miniaturas e a barra de progresso chega a 100%", (await pag.$eval("#fo-barra", e => e.style.width)) === "100%" && await pag.$eval("#fo-fotos button:first-child", e => e.classList.contains("on")));
+  await pag.click("#fo-fotos button:last-child"); await espera(150);
+  ok("clicar numa miniatura troca a foto grande", /^Foto 1 de 2/.test(await txt("fo-legenda")) && await pag.$eval("#fo-fotos button:last-child", e => e.classList.contains("on")));
+  await pag.click("[data-aba=controle]"); await espera(300);
+  ok("saindo da aba Fotografia o telescópio 3D volta", await pag.$eval("#fo-palco", e => e.hidden) && (await pag.$eval("#cena", e => getComputedStyle(e).visibility)) === "visible");
+  try { rmSync(pastaFotos, { recursive: true, force: true }); } catch {}
   // velocidade do Go-To e tipo de rastreio: o que chega na placa e a conferência da taxa em Hz
   await pag.click("[data-aba=controle]");
   ok("velocidade do Go-To começa em 'não mudar' e nada é enviado à placa", (await pag.$eval("#gotovel", e => e.value)) === "" && !placa.recebidos.some(x => x.cmd.startsWith(":SX93")));
@@ -312,6 +330,7 @@ try {
   // placa que espera longitude positiva a leste: o app descobre sozinho
   const placa2 = await iniciarPlaca({ longitudeOeste: false });
   const pag2 = await navegador.newPage(); await pag2.setViewport({ width: 1200, height: 1000 });
+  { const clicar = pag2.click.bind(pag2); pag2.click = async (sel, ...r) => { if (/data-aba/.test(sel)) { const aberta = await pag2.$eval(sel, e => e.classList.contains("on") && getComputedStyle(document.querySelector(".dir")).display !== "none").catch(() => false); if (aberta) return; } return clicar(sel, ...r); }; } // clicar na aba já aberta fecha o painel; os testes só querem estar nela
   await pag2.evaluateOnNewDocument(() => { window.__sem3d = true; });
   await pag2.evaluateOnNewDocument(() => { window.__auto = true; setInterval(() => { const m = document.getElementById("modal"); if (m && !m.hidden) { const c = document.getElementById("modal-check"); if (!document.getElementById("modal-exige").hidden && !c.checked) c.click(); document.getElementById("modal-ok").click(); } }, 50); });
   const txt2 = id => pag2.$eval("#" + id, e => e.textContent);

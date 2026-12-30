@@ -9,7 +9,7 @@ const saida = process.argv[2];
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
 // sobe o servidor sem abrir o navegador
-const py = spawn("node", ["servidor.cjs"], { stdio: "ignore", env: { ...process.env, TELESCOPIO_SEM_NAVEGADOR: "1" } });
+const py = spawn("node", ["servidor.cjs"], { stdio: "ignore", env: { ...process.env, TELESCOPIO_SEM_NAVEGADOR: "1", TELESCOPIO_PORTA: "8794" } }); // porta só dos testes: a 8765 é a do Orion de verdade
 const navegador = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const checks = {}, bruto = {}, erros = [];
 const ok = (nome, cond, extra = "") => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome + (cond ? "" : "  " + extra)); };
@@ -17,6 +17,7 @@ const ok = (nome, cond, extra = "") => { checks[nome] = !!cond; console.log((con
 try {
   await espera(1500);
   const pag = await navegador.newPage();
+  { const clicar = pag.click.bind(pag); pag.click = async (sel, ...r) => { if (/data-aba/.test(sel)) { const aberta = await pag.$eval(sel, e => e.classList.contains("on") && getComputedStyle(document.querySelector(".dir")).display !== "none").catch(() => false); if (aberta) return; } return clicar(sel, ...r); }; } // clicar na aba já aberta fecha o painel; os testes só querem estar nela
   await pag.setViewport({ width: 1200, height: 1000 });
   pag.on("pageerror", e => erros.push("pageerror: " + e.message));
   pag.on("console", m => { if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) erros.push("console: " + m.text() + " " + m.location().url); });
@@ -43,7 +44,7 @@ try {
   };
 
   await pag.evaluateOnNewDocument(() => { window.__semSync = true; });
-  await pag.goto("http://127.0.0.1:8765/");
+  await pag.goto("http://127.0.0.1:8794/");
   ok("tela abre e título certo", (await pag.title()) === "Orion");
   ok("Parar visível antes de conectar", await pag.$eval("#parar", e => e.getBoundingClientRect().height > 0));
 
@@ -106,6 +107,10 @@ try {
   // velocidade 48x
   await pag.$eval("#vel", e => { e.value = "3"; e.dispatchEvent(new Event("input")); });
   ok("rótulo de velocidade 48×", (await txt("velrot")) === "48×");
+  ok("o botão 48× fica marcado ao lado do direcional", await pag.$eval('[data-vel="3"]', e => e.classList.contains("on") && e.getAttribute("aria-pressed") === "true") && await pag.$eval('[data-vel="0"]', e => !e.classList.contains("on")));
+  await pag.click('[data-vel="2"]');
+  ok("clicar no botão 20× muda a velocidade dos motores", (await txt("velrot")) === "20×" && (await pag.$eval("#vel", e => e.value)) === "2" && await pag.$eval('[data-vel="2"]', e => e.classList.contains("on")));
+  await pag.click('[data-vel="3"]');
   const v0 = await eq("dec");
   const soltaV = await segurar("[data-dir=n]", 1500); await soltaV(); await espera(1200);
   bruto.vel = [v0, await eq("dec")];

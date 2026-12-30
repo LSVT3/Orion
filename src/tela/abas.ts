@@ -1,6 +1,9 @@
 // Troca de abas do painel da direita e ícones do clima.
 import { iniciarClima, icone } from "./clima";
+import { iniciarEventos } from "./eventos";
+import { iniciarHud, mostrarHud } from "./hud";
 import { mostrarCeu } from "./ceu";
+import { mostrarFotos } from "./fotografia";
 import { $ } from "./base";
 import { servidor } from "./comunicacao";
 
@@ -8,7 +11,11 @@ import { servidor } from "./comunicacao";
 export function aba(nome:string){
   ["controle","ceu","fotografia","guiagem","clima","conexao","config"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
   mostrarCeu(nome==="ceu");
+  mostrarFotos(nome==="fotografia");
+  mostrarHud(nome==="controle");
   document.querySelector(".dir")!.classList.toggle("larga",nome==="guiagem"||nome==="clima");
+  document.querySelector(".dir")!.classList.remove("fechado"); /* escolher uma aba sempre abre o painel */
+  window.dispatchEvent(new Event("orion:abrir-painel")); /* inclusive se ele estiver recolhido pela alça */
   document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.classList.toggle("on",b.dataset.aba===nome));
 }
 /* cada cartão do Início pode ser minimizado, ficando só o título; a escolha fica guardada */
@@ -25,9 +32,18 @@ function iniciarDobras(){
 }
 export function iniciarAbas(){
   iniciarDobras();
-  document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.onclick=()=>aba(b.dataset.aba!));
+  /* clicar de novo na aba que já está aberta fecha o painel da direita (sobra só o menu e o telescópio); clicar outra vez reabre */
+  document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(b=>b.onclick=e=>{
+    const dir=document.querySelector(".dir")!;
+    if(b.classList.contains("on")){
+      if(e.detail>1)return; /* o segundo clique de um clique duplo não fecha: senão a aba abriria e fecharia na hora */
+      dir.classList.add("fechado");document.querySelectorAll<HTMLButtonElement>("[data-aba]").forEach(x=>x.classList.remove("on"));return;} /* fechado: nenhuma aba fica marcada */
+    aba(b.dataset.aba!);
+  });
   aba("conexao");
   /* ícones do clima (os mesmos desenhos nos widgets e na aba) */
   Object.entries({"ic-nuvem":"nuvem","ic-temp":"termometro","ic-gota":"gota","ic-vento":"vento","ic-orv":"orvalho","ic-pres":"pressao","ic-vento2":"vento","ic-nuvem2":"nuvem","ic-atualizar":"atualizar"}).forEach(([id,n])=>{$(id).innerHTML=icone(n).replace(/^<svg[^>]*>|<\/svg>$/g,"");});
   iniciarClima({servidor,aba});
+  iniciarEventos();
+  iniciarHud();
 }

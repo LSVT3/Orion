@@ -16,6 +16,7 @@ const nav = await puppeteer.launch({ executablePath: EDGE, headless: true, args:
 try {
   await espera(1200);
   const pag = await nav.newPage(); await pag.setViewport({ width: 1500, height: 1000 });
+  { const clicar = pag.click.bind(pag); pag.click = async (sel, ...r) => { if (/data-aba/.test(sel)) { const aberta = await pag.$eval(sel, e => e.classList.contains("on") && getComputedStyle(document.querySelector(".dir")).display !== "none").catch(() => false); if (aberta) return; } return clicar(sel, ...r); }; } // clicar na aba já aberta fecha o painel; os testes só querem estar nela
   const erros = []; pag.on("pageerror", e => erros.push(e.message)); pag.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text() + m.location().url)) erros.push(m.text()); });
   await pag.evaluateOnNewDocument(() => { try { localStorage.setItem("orion-goto-solve", "0"); } catch (e) {} });
   await pag.evaluateOnNewDocument(() => {
@@ -93,11 +94,12 @@ try {
   ok("janela de 60 passos: linhas com 60 pontos e RMS recalculado sobre eles", (await pontos("#g-grafico .g-linha.g-ra")) === 60 && (await txt("g-n")) === "60" && (await txt("g-rms-ra")) === nf(Math.sqrt(passos.slice(-60).reduce((a, p) => a + (p.ra * 1.5) ** 2, 0) / 60)) + "″");
   await pag.select("#g-janela", "120");
 
-  // cores: dia (azul e laranja) e noite (vermelho, Dec tracejado)
+  // cores: dia (cinza-claro e vermelho) e noite (vermelho, Dec tracejado)
   const cor = (sel, prop = "stroke") => pag.$eval(sel, (e, p) => getComputedStyle(e)[p], prop);
-  ok("de dia: RA azul (#3987e5) e Dec laranja (#d95926)", (await cor("#g-grafico .g-linha.g-ra")) === "rgb(57, 135, 229)" && (await cor("#g-grafico .g-linha.g-dec")) === "rgb(217, 89, 38)", `${await cor("#g-grafico .g-linha.g-ra")} ${await cor("#g-grafico .g-linha.g-dec")}`);
+  ok("de dia: RA cinza-claro (#d9dbde) e Dec vermelho (#c4564a)", (await cor("#g-grafico .g-linha.g-ra")) === "rgb(217, 219, 222)" && (await cor("#g-grafico .g-linha.g-dec")) === "rgb(196, 86, 74)", `${await cor("#g-grafico .g-linha.g-ra")} ${await cor("#g-grafico .g-linha.g-dec")}`);
   ok("de dia: as duas linhas são contínuas", (await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")) === "none");
-  await pag.click("#noite"); await pag.waitForFunction(() => document.body.classList.contains("noite"), { timeout: 5000 }); await espera(700);
+  await pag.click("#noite"); await pag.waitForFunction(() => document.body.classList.contains("noite"), { timeout: 5000 });
+  await pag.waitForFunction(() => { const l = document.querySelector("#g-grafico .g-linha.g-ra"), d = document.querySelector("#g-grafico .g-linha.g-dec"); return l && d && getComputedStyle(l).stroke === "rgb(255, 107, 90)" && getComputedStyle(d).strokeDasharray !== "none"; }, { timeout: 8000 }).catch(() => {}); // o gráfico se redesenha a cada segundo
   ok("modo noturno: tons de vermelho e Dec tracejado (não depende só da cor)", /^rgb\(255, 107, 90\)$/.test(await cor("#g-grafico .g-linha.g-ra")) && (await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")) !== "none", `${await cor("#g-grafico .g-linha.g-ra")} ${await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")}`);
   await pag.screenshot({ path: "teste/guiagem.png" });
   await pag.click("#noite");
