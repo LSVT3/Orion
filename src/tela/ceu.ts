@@ -8,7 +8,7 @@ import { Alvo, cena, alvo } from "./estado";
 import { ligado, lstHoras } from "./comunicacao";
 import { hoje, agora, lstEsperada } from "./coordenadas";
 import { escolherAlvo } from "./alvos";
-import { campoT } from "./equipamento";
+import { campoT, campoDeVisao } from "./equipamento";
 
 type V = Al.V3;
 /** algo que dá para clicar: posição J2000 (AR em horas) ou, para Sol e Lua, a do momento */
@@ -231,15 +231,47 @@ function desenhar() {
     });
   }
 
-  /* escolhido e mira do telescópio */
+  /* o alvo escolhido, o telescópio (um quadro branco do tamanho do campo de visão da câmera) e um arco até o alvo com a distância */
   const qsel = sel ? p(sel.v) : null;
-  const qm = ligado() && mira.pronta ? p(doHorizonte(mira.alt, mira.az)) : null;
-  if (qm && qsel && Math.hypot(qm[0] - qsel[0], qm[1] - qsel[1]) > 24) { ctx.strokeStyle = T.mira; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(...qm); ctx.lineTo(...qsel); ctx.stroke(); ctx.setLineDash([]); }
+  const v0 = ligado() && mira.pronta ? doHorizonte(mira.alt, mira.az) : null, qm = v0 ? p(v0) : null, claro = "#e9ebee";
+  (window as any).__campoNoMapa = null;
+  if (v0 && qm && sel) {
+    const dist = Math.acos(Math.max(-1, Math.min(1, v0[0] * sel.v[0] + v0[1] * sel.v[1] + v0[2] * sel.v[2]))) / G, w = Math.sin(dist * G);
+    if (dist > 0.5 && w > 1e-6) {
+      const arco: V[] = [];
+      for (let i = 0; i <= 32; i++) { const t = i / 32, a = Math.sin((1 - t) * dist * G) / w, b = Math.sin(t * dist * G) / w; arco.push([a * v0[0] + b * sel.v[0], a * v0[1] + b * sel.v[1], a * v0[2] + b * sel.v[2]]); }
+      ctx.strokeStyle = "rgba(233,235,238,.62)"; ctx.lineWidth = 1.4; traco(arco);
+      const f1 = p(arco[29]), f2 = p(arco[31]); /* ponta de seta, um pouco antes do anel do alvo */
+      if (f1 && f2) { const ang = Math.atan2(f2[1] - f1[1], f2[0] - f1[0]); ctx.fillStyle = "rgba(233,235,238,.8)"; ctx.beginPath(); ctx.moveTo(f2[0], f2[1]); ctx.lineTo(f2[0] - 9 * Math.cos(ang - 0.45), f2[1] - 9 * Math.sin(ang - 0.45)); ctx.lineTo(f2[0] - 9 * Math.cos(ang + 0.45), f2[1] - 9 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill(); }
+      const meio = p(arco[16]); if (dentro(meio, 0)) texto(Math.round(dist) + "°", meio[0], meio[1] - 8, claro, "600 12px", "center");
+    }
+  }
   if (qsel) { ctx.strokeStyle = T.destaque; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(qsel[0], qsel[1], 13, 0, 7); ctx.stroke(); texto(sel!.nome, qsel[0] + 18, qsel[1] - 14, "#fff", "600 13px"); }
-  if (qm) {
-    const [x, y] = qm; ctx.strokeStyle = T.mira; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7);
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x + a * 10, y + b * 10); ctx.lineTo(x + a * 26, y + b * 26); }
-    ctx.stroke(); texto("telescópio", x, y + 37, T.mira, "600 12px", "center");
+  if (v0 && qm) {
+    const fov = campoDeVisao();
+    let x = qm[0], y = qm[1], texto2 = "telescópio";
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8;
+    if (fov) { /* o quadro do tamanho real do campo: as bordas são pontos do céu, e o lado "norte" segue o céu (ou a vertical, se for altazimutal) */
+      const pol = Al.enu(0, 90, lst, lat), dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const ref: V = cena.altaz ? [0, 0, 1] : pol, k = dot(ref, v0);
+      let n: V = [ref[0] - k * v0[0], ref[1] - k * v0[1], ref[2] - k * v0[2]]; const ln = Math.hypot(...n);
+      if (ln > 1e-6) {
+        n = [n[0] / ln, n[1] / ln, n[2] / ln];
+        const e: V = [n[1] * v0[2] - n[2] * v0[1], n[2] * v0[0] - n[0] * v0[2], n[0] * v0[1] - n[1] * v0[0]]; /* leste = norte × direção */
+        const tw = Math.tan(fov.larg * G / 2), th = Math.tan(fov.alt * G / 2);
+        const quinas = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as [number, number][]).map(([sx, sy]) => {
+          const v: V = [v0[0] + sx * tw * e[0] + sy * th * n[0], v0[1] + sx * tw * e[1] + sy * th * n[1], v0[2] + sx * tw * e[2] + sy * th * n[2]], m = Math.hypot(...v); return p([v[0] / m, v[1] / m, v[2] / m]);
+        });
+        if (quinas.every(q => q)) {
+          const q = quinas as [number, number][], lado1 = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), lado2 = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
+          ctx.beginPath(); ctx.moveTo(...q[0]); q.slice(1).forEach(c => ctx.lineTo(...c)); ctx.closePath(); ctx.stroke();
+          if (Math.max(lado1, lado2) < 16) { ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.stroke(); } /* campo pequeno: um anel para achar o quadro */
+          y = Math.max(...q.map(c => c[1])) + 4; texto2 = "campo " + fov.larg.toFixed(1).replace(".", ",") + "° × " + fov.alt.toFixed(1).replace(".", ",") + "°";
+          (window as any).__campoNoMapa = { lado1, lado2, larg: fov.larg, alt: fov.alt };
+        }
+      }
+    } else { ctx.strokeRect(x - 10, y - 10, 20, 20); y += 10; texto2 = "telescópio (sem campo: falta a câmera ou a distância focal)"; } /* sem dados da câmera: um quadradinho */
+    texto(texto2, x, y + 16, claro, "600 12px", "center");
   }
   alvosNaTela = astros.map(a => { const q2 = p(a.v); return dentro(q2, 0) ? { a, x: q2[0], y: q2[1] } : null; }).filter((x): x is { a: Astro; x: number; y: number } => !!x);
 }
@@ -261,9 +293,11 @@ function escolher(nome: string | null, centralizar = false) {
 }
 
 /* ---------- laço ---------- */
+let ultimoCampo = "";
 function quadro(t: number) {
   if (!visivel) return;
   requestAnimationFrame(quadro);
+  const kc = JSON.stringify(campoDeVisao()); if (kc !== ultimoCampo) { ultimoCampo = kc; sujo = true; } /* a câmera ou a distância focal mudou */
   if (ligado()) { /* a mira desliza até a posição que a placa informa */
     if (!mira.pronta) { mira.alt = cena.alt; mira.az = cena.az; mira.pronta = true; Object.assign(trecho, { alt: mira.alt, az: mira.az, dalt: 0, daz: 0, palt: cena.alt, paz: cena.az, inicio: t }); sujo = true; }
     if (cena.alt !== trecho.palt || cena.az !== trecho.paz) { /* chegou leitura nova: parte de onde está e leva o tempo de uma leitura */

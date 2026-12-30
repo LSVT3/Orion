@@ -37,6 +37,13 @@ function atualizarTelescopio(){
   $("g-escala2").textContent=ok&&(c?.maxBin||1)>=2?num1(206.265*pix*2/f,2)+" ″/px":"—";
   $("g-campo").textContent=ok&&c?.resX&&c.resY?num1(c.resX*pix/1000/f*180/Math.PI)+"° × "+num1(c.resY*(c.pixY||pix)/1000/f*180/Math.PI)+"°":"—";
 }
+/** campo de visão da câmera no telescópio, em graus (largura × altura), ou null se faltar a distância focal ou os dados da câmera */
+export function campoDeVisao():{larg:number,alt:number}|null{
+  const f=focalMm(),c=camInfo,pix=c?.pixX||0;
+  if(!f||!pix||!c?.resX||!c.resY)return null;
+  const graus=180/Math.PI;
+  return{larg:2*Math.atan(c.resX*pix/1000/(2*f))*graus,alt:2*Math.atan(c.resY*(c.pixY||pix)/1000/(2*f))*graus};
+}
 export function atualizarPlaca(){
   const on=!!ligado();
   $("p-fw").textContent=on&&placa.nome?placa.nome:"—";
