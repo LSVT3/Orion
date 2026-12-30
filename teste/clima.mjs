@@ -26,6 +26,7 @@ const nav = await puppeteer.launch({ executablePath: EDGE, headless: true, args:
 try {
   await espera(1200);
   const pag = await nav.newPage(); await pag.setViewport({ width: 1400, height: 900 });
+  { const clicar = pag.click.bind(pag); pag.click = async (sel, ...r) => { if (/data-aba/.test(sel)) { const aberta = await pag.$eval(sel, e => e.classList.contains("on") && getComputedStyle(document.querySelector(".dir")).display !== "none").catch(() => false); if (aberta) return; } return clicar(sel, ...r); }; } // clicar na aba já aberta fecha o painel; os testes só querem estar nela
   await pag.evaluateOnNewDocument(() => { window.__sem3d = true; });
   await pag.setRequestInterception(true);
   pag.on("request", r => (/windy\.com/.test(r.url()) ? r.abort() : r.continue())); // o mapa de verdade não entra no teste
@@ -53,6 +54,14 @@ try {
   if (process.env.FOTOS) await pag.screenshot({ path: process.env.FOTOS + "-inicio.png" });
   ok("margem de orvalho de 5,5 °C: sem aviso de orvalho", await pag.$eval("#w-orvalho", e => e.hidden));
 
+  // ícone de mapa ao lado do aviso do clima: abre o mapa de nuvens logo abaixo, na faixa do Início
+  ok("o ícone de mapa fica ao lado do aviso do clima, sem texto, e o mapa começa fechado", await pag.$eval("#hud #w-mapa", e => e.getBoundingClientRect().height > 0 && e.textContent.trim() === "" && e.querySelector("svg") !== null) && await pag.$eval("#w-mapa-quadro", e => e.hidden));
+  await pag.click("#w-mapa"); await espera(300);
+  const srcHud = await pag.$eval("#w-mapa-quadro", e => e.src);
+  ok("clicar no ícone abre o mapa de nuvens (Windy) logo abaixo, no local", await pag.$eval("#w-mapa-quadro", e => !e.hidden && e.getBoundingClientRect().height > 100) && /^https:\/\/embed\.windy\.com\/embed2\.html\?lat=-23\.55&lon=-46\.63/.test(srcHud) && /overlay=clouds/.test(srcHud), srcHud);
+  ok("o ícone fica marcado enquanto o mapa está aberto", await pag.$eval("#w-mapa", e => e.classList.contains("on") && e.getAttribute("aria-expanded") === "true"));
+  await pag.click("#w-mapa"); await espera(200);
+  ok("clicar de novo fecha o mapa", await pag.$eval("#w-mapa-quadro", e => e.hidden));
   // aba Clima
   await pag.click("#w-clima"); await espera(400);
   ok("clicar no cartão abre a aba Clima", await pag.$eval("#painel-clima", e => e.getBoundingClientRect().height > 0));

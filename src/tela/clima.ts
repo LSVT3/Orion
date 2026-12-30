@@ -19,6 +19,7 @@ const SVG: Record<string, string> = {
   lua: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
   sol: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
   atualizar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  mapa: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
 };
 export const icone = (nome: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[nome]}</svg>`;
 
@@ -84,15 +85,24 @@ export function iniciarClima(dep: { servidor: (rota: string, corpo: string) => P
     finally { buscando = false; el("cl-atualizar").classList.remove("girando"); }
   }
 
+  const urlMapa = (lat: string, lon: string) => `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}&zoom=6&level=surface&overlay=clouds&product=ecmwf&marker=true&calendar=now&type=map&location=coordinates&metricWind=km%2Fh&metricTemp=%C2%B0C`;
   /* mapa de nuvens (Windy, precisa de internet): só carrega quando a aba é aberta ou o local muda */
   function mapa() {
     const loc = campos(); if (!loc || (el("painel-clima").style.display === "none")) return;
     const lat = loc.lat.toFixed(2), lon = loc.lon.toFixed(2);
     if (lat === mapaLat && lon === mapaLon) return;
     mapaLat = lat; mapaLon = lon;
-    (el("cl-mapa") as HTMLIFrameElement).src = `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}&zoom=6&level=surface&overlay=clouds&product=ecmwf&marker=true&calendar=now&type=map&location=coordinates&metricWind=km%2Fh&metricTemp=%C2%B0C`;
+    (el("cl-mapa") as HTMLIFrameElement).src = urlMapa(lat, lon);
   }
 
+  /* o ícone de mapa ao lado do aviso do clima, na faixa do Início: abre e fecha o mapa de nuvens logo abaixo */
+  el("w-mapa").innerHTML = icone("mapa");
+  el("w-mapa").onclick = () => {
+    const quadro = el("w-mapa-quadro") as HTMLIFrameElement, abrir = !!quadro.hidden, loc = campos();
+    if (abrir && !loc) { estado("Preencha latitude e longitude nas Configurações"); return; }
+    quadro.hidden = !abrir; el("w-mapa").classList.toggle("on", abrir); el("w-mapa").setAttribute("aria-expanded", String(abrir));
+    if (abrir && loc) { const lat = loc.lat.toFixed(2), lon = loc.lon.toFixed(2), alvo = urlMapa(lat, lon); if (quadro.dataset.url !== alvo) { quadro.dataset.url = alvo; quadro.src = alvo; } }
+  };
   el("cl-atualizar").onclick = () => { void atualizar(true); };
   const aoAbrir = () => { mapa(); if (!ultimo || Date.now() - ultimo.atualizado > 10 * 60000) void atualizar(); };
   el("w-clima").onclick = () => { dep.aba("clima"); aoAbrir(); };
