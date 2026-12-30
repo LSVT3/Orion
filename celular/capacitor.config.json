@@ -1,0 +1,6 @@
+{
+  "appId": "br.onstep.orion",
+  "appName": "Orion",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
