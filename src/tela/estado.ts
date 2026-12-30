@@ -25,7 +25,7 @@ export const setRastrearAoChegar=(v:number)=>{rastrearAoChegar=v;};
 export const placa={nome:""};
 /* alinhamento polar: estado lido pelo telescópio 3D (a seta) e pelos testes */
 export const alin:{ativo:boolean,erro:Al.ErroPolar|null,ref:Al.Referencia|null,faces:number}={ativo:false,erro:null,ref:null,faces:0};
-export const cena={lat:-23.5,alt:23.5,az:180,lado:"N",altaz:false,casa:true,giro:0.9,incl:0.22,zoom:1,a:null as number|null,b:null as number|null};
+export const cena={lat:-23.5,alt:23.5,az:180,lado:"N",altaz:false,casa:true,giro:0.9,incl:0.22,zoom:1,modelo:"" as ""|"dobson"|"hubble",a:null as number|null,b:null as number|null};
 /* a aba Guiagem é criada no main.ts; os fluxos de Go-To a usam para parar a guiagem */
 export let guiagem:ReturnType<typeof iniciarGuiagem>;
 export const definirGuiagem=(g:ReturnType<typeof iniciarGuiagem>)=>{guiagem=g;};

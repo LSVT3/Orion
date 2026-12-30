@@ -4,12 +4,14 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { montar3d, type Modelo, type Montado } from "./modelos3d";
 
 export type V3 = [number, number, number];
 export type EstadoCena = {
   lat: number;            // latitude (graus)
   a: number; b: number;   // equatorial: ângulos de AR e Dec; altazimutal: azimute e altura (graus)
   altaz: boolean;
+  modelo?: Modelo;        // outro telescópio no lugar do meu (vazio = o meu)
   giro: number; incl: number; zoom: number;   // câmera orbitando (radianos)
   noite: boolean;
   alvo?: V3;              // ponto para onde a câmera olha (padrão: o centro do telescópio)
@@ -220,18 +222,7 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
     caixaPlaca.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir, lado, cima)); // X (comprimento) ao longo da perna, Z (espessura) para fora
     caixaPlaca.position.copy(pos).addScaledVector(cima, 0.0135 + 0.0225 + 0.001);
     mundo.add(caixaPlaca);
-    /* cabo USB saindo por baixo e o conduíte preto descendo até a bandeja */
-    cena.updateMatrixWorld(true);
-    const local = (x: number, y: number, z: number) => caixaPlaca.localToWorld(new THREE.Vector3(x, y, z));
-    const cabo = (pontos: THREE.Vector3[], raio: number, m: THREE.Material) => mundo.add(malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pontos), 48, raio, 10, false), m));
-    const plugue = caixa(0.022, 0.014, 0.01, M.fosco, 0.003); plugue.position.set(0.078, -0.012, 0); caixaPlaca.add(plugue);
-    cabo([local(0.088, -0.012, 0), local(0.15, -0.012, 0.004), local(0.3, -0.03, 0.01), new THREE.Vector3(0.16, 0.34, 0.012), new THREE.Vector3(0.36, 0.42, 0.006)], 0.0028, M.borracha);
-    cabo([local(0.066, 0.028, -0.008), local(0.12, 0.07, -0.01), local(0.2, 0.075, -0.03), new THREE.Vector3(-0.1, 0.14, 0.45), new THREE.Vector3(-0.04, 0.06, 0.40)], 0.0065, M.borracha);
   }
-  const fonte = caixa(0.092, 0.046, 0.03, M.fosco, 0.007);
-  const ledFonte = malha(new THREE.SphereGeometry(0.0022, 10, 10), M.led, false); ledFonte.position.set(0.035, 0.0, 0.0155); fonte.add(ledFonte);
-  fonte.position.set(pernaPe[1][0] * 0.55 + 0.08, pernaPe[1][1] * 0.55 - 0.05, 0.0155); fonte.rotation.set(0, 0, 0.7); mundo.add(fonte);
-
   /* ================= MONTAGEM EQ3 (partes fixas) ================= */
   const topoCabeca: V3 = [0, 0, ALT];
   const base0 = cil(0.064, 0.064, 0.048, M.tinta, 64); base0.position.set(0, 0, ALT); mundo.add(base0);              // base azimutal
@@ -286,7 +277,7 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   em(poloGrupo, apontar(cil(0.004, 0.004, 0.004, M.fosco, 12), "-x"), -0.07, 0.035, 0.065);
   em(poloGrupo, apontar(serrilhado(0.0105, 0.018, M.aluEscuro), "-x"), -0.052, 0.103, 0.065);
   for (const s of [-1, 1]) { const c0 = em(poloGrupo, caixa(0.008, 0.072, 0.0025, M.borracha, 0.001), -0.061, 0.069, 0.065 + s * 0.0185); c0.rotation.x = -s * 0.235; }
-  const motorAR = em(poloGrupo, caixa(0.04, 0.043, 0.043, M.motor, 0.002), -0.024, 0.103, 0.065);
+  em(poloGrupo, caixa(0.04, 0.043, 0.043, M.motor, 0.002), -0.024, 0.103, 0.065);
   em(poloGrupo, caixa(0.006, 0.044, 0.044, M.alu, 0.002), -0.001, 0.103, 0.065);
 
   const decGrupo = new THREE.Group(); cena.add(decGrupo);     // X local = eixo de Dec (para o tubo), Z local = eixo polar
@@ -302,7 +293,7 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   em(decGrupo, cil(0.022, 0.022, 0.004, M.borracha, 40), 0.052, 0, 0.063);
   em(decGrupo, cil(0.026, 0.026, 0.005, M.inox, 40), 0.052, 0, 0.067);
   em(decGrupo, cil(0.003, 0.003, 0.03, M.inox, 12), 0.05, 0, -0.064);
-  const motorDec = em(decGrupo, caixa(0.043, 0.043, 0.04, M.motor, 0.002), -0.01, 0.062, 0.0);
+  em(decGrupo, caixa(0.043, 0.043, 0.04, M.motor, 0.002), -0.01, 0.062, 0.0);
   em(decGrupo, caixa(0.044, 0.006, 0.044, M.alu, 0.002), -0.01, 0.087, 0);
   /* contrapeso: haste de inox, peso preto e batente */
   em(decGrupo, apontar(cil(0.0085, 0.0085, 0.375, M.inox, 24), "-x"), -0.10, 0, 0);
@@ -364,8 +355,12 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   em(foc, apontar(cil(0.0195, 0.0195, 0.001, M.borracha, 40), "x"), RT + 0.0825, 0, 0);
   for (const s of [-1, 1]) em(foc, caixa(0.032, 0.003, 0.007, M.alu, 0.001), RT + 0.058, 0.0238, s * 0.009); // trilhos de alumínio
   em(foc, serrilhado(0.0065, 0.006, M.aluEscuro), RT + 0.065, 0, 0.0235);
-  em(foc, cil(0.006, 0.006, 0.014, M.fosco, 16), RT + 0.04, -0.031, 0.012);
-  em(foc, serrilhado(0.0175, 0.016, M.impresso), RT + 0.04, -0.031, 0.024);
+  /* rodas de foco: um eixo atravessa o focalizador no sentido do tubo, com uma roda serrilhada de cada lado */
+  em(foc, cil(0.006, 0.006, 0.076, M.inox, 16), RT + 0.032, -0.016, -0.038);
+  for (const s of [-1, 1]) {
+    em(foc, serrilhado(0.019, 0.017, M.fosco), RT + 0.032, -0.016, s > 0 ? 0.036 : -0.053);
+    em(foc, cil(0.012, 0.012, 0.0015, M.tinta, 32), RT + 0.032, -0.016, s > 0 ? 0.053 : -0.0545);
+  }
   em(foc, apontar(cil(0.021, 0.021, 0.03, M.impresso, 40, true), "-x"), RT + 0.001, 0, 0); // tubo que entra no telescópio
 
   /* parafuso prateado no alto, perto da boca */
@@ -407,14 +402,6 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   azGrupo.add((() => { const c = cil(0.07, 0.07, 0.04, M.tinta, 48); c.position.z = 0; return c; })());
   const braco = caixa(0.05, 0.04, 0.22, M.tinta, 0.006); braco.position.set(0, 0, 0.13); azGrupo.add(braco);
 
-  /* ---------- cabos dos motores (fios vermelho, azul, verde e preto, como nas fotos) ---------- */
-  const fio = (cor: number, dx: number) => ({ cor, dx, malha: new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.55 })) });
-  const fiosAR = [fio(0xc7211f, -0.004), fio(0x1f4fc7, -0.0013), fio(0x1a1a1a, 0.0013), fio(0x2a9d4a, 0.004)];
-  const fiosDec = [fio(0xc7211f, -0.004), fio(0x1f4fc7, -0.0013), fio(0x1a1a1a, 0.0013), fio(0x2a9d4a, 0.004)];
-  [...fiosAR, ...fiosDec].forEach(f => { f.malha.castShadow = true; cena.add(f.malha); });
-  let ultimoCabo = { a: 1e9, b: 1e9, lat: 1e9 };
-  const pontoCaixa = new THREE.Vector3(); // onde o cabo chega na caixa
-
   /* ---------- seta do alinhamento polar ---------- */
   const seta = new THREE.Group(); seta.visible = false; seta.renderOrder = 20; cena.add(seta);
   const matSeta = new THREE.MeshBasicMaterial({ color: 0xffbe3c, depthTest: false, transparent: true, opacity: 0.96 });
@@ -424,8 +411,19 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   const trianguloSeta = [hastSeta, pontaSeta].reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3), 0);
   let facesSeta = 0;
 
+  /* outros telescópios: montados só quando escolhidos; o meu some enquanto um deles está na tela */
+  const outros: Partial<Record<Modelo, Montado>> = {};
+  const meu = [mundo, tuboGrupo], letreiros: THREE.Object3D[] = [];
+  function trocarModelo(m: Modelo) {
+    if (m && !outros[m]) { outros[m] = montar3d(m); cena.add(outros[m]!.raiz); }
+    for (const [nome, o] of Object.entries(outros)) o!.raiz.visible = nome === m;
+    meu.forEach(o => o.visible = !m);
+    const noEspaco = m === "hubble";
+    chao.visible = !noEspaco; letreiros.forEach(l => l.visible = !noEspaco);
+  }
+
   /* ---------- letreiros N S L O no chão ---------- */
-  for (const [t, x, y] of [["N", 0, 1.05], ["S", 0, -1.05], ["L", 1.05, 0], ["O", -1.05, 0]] as [string, number, number][]) { const s = rotulo(t); s.position.set(x, y, 0.08); cena.add(s); }
+  for (const [t, x, y] of [["N", 0, 1.05], ["S", 0, -1.05], ["L", 1.05, 0], ["O", -1.05, 0]] as [string, number, number][]) { const s = rotulo(t); s.position.set(x, y, 0.08); cena.add(s); letreiros.push(s); }
 
   /* ---------- quadro a quadro ---------- */
   let largura = 0, altura = 0, chave = "", chaveGeometria = "";
@@ -433,11 +431,11 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   function render(e: EstadoCena) {
     const W = canvas.clientWidth || 640, H = canvas.clientHeight || 480, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     /* só redesenha se algo mudou (poupa a placa de vídeo com o telescópio parado); a sombra só é refeita quando a montagem se mexe */
-    const geometria = [n3(e.lat), n3(e.a), n3(e.b), e.altaz].join("|");
+    const geometria = [n3(e.lat), n3(e.a), n3(e.b), e.altaz, e.modelo].join("|");
     const k = [W, H, dpr, geometria, n3(e.giro), n3(e.incl), n3(e.zoom || 1), e.noite, e.alvo ? e.alvo.join() : "", e.seta ? e.seta.mover.map(n3).join() + n3(e.seta.total) : ""].join("#");
     if (k === chave) return;
     chave = k;
-    if (geometria !== chaveGeometria) { chaveGeometria = geometria; renderer.shadowMap.needsUpdate = true; }
+    if (geometria !== chaveGeometria) { trocarModelo(e.modelo || ""); chaveGeometria = geometria; renderer.shadowMap.needsUpdate = true; }
     if (W !== largura || H !== altura) { largura = W; altura = H; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H; }
     camera.setViewOffset(W, H, W > 980 ? W * 0.03 : 0, 0, W, H); /* o modelo fica um pouco à esquerda, longe do painel da direita */
     canvas.style.filter = e.noite ? "grayscale(1) sepia(1) saturate(7) hue-rotate(-38deg) brightness(0.8) contrast(1.05)" : "";
@@ -448,8 +446,6 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
     const equ = (t: number): V3 => soma(mul(Mv, Math.cos(t * R)), O, Math.sin(t * R));
 
     poloGrupo.visible = decGrupo.visible = !e.altaz; azGrupo.visible = e.altaz;
-    const fixoCabo = (o: THREE.Object3D) => { o.visible = !e.altaz; };
-    [...fiosAR, ...fiosDec].forEach(x => fixoCabo(x.malha));
     let cx: V3;
     if (!e.altaz) {
       const d = equ(e.a), T = soma(mul(P, Math.cos(e.b * R)), equ(e.a + 90), Math.sin(e.b * R));
@@ -460,24 +456,6 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
       const ladoTubo = cruz(d, T); // X local do tubo
       base(tuboGrupo, ladoTubo, d, T, soma(pivo, d, 0.20));
       cx = soma(pivo, P, 0.05);
-      /* cabos: do motor de AR (fixo) e do motor de Dec (que gira) até a caixa, com uma folga */
-      if (Math.abs(e.a - ultimoCabo.a) > 0.2 || Math.abs(e.b - ultimoCabo.b) > 0.2 || e.lat !== ultimoCabo.lat) {
-        ultimoCabo = { a: e.a, b: e.b, lat: e.lat }; cena.updateMatrixWorld(true);
-        caixaPlaca.getWorldPosition(pontoCaixa);
-        const caixaTopo = pontoCaixa.clone().add(new THREE.Vector3(0, -0.02, 0.066));
-        const da = new THREE.Vector3(); motorAR.getWorldPosition(da); da.add(new THREE.Vector3(0, 0, -0.022));
-        const dd = new THREE.Vector3(); motorDec.getWorldPosition(dd);
-        const juncao = new THREE.Vector3(0.03, -0.01, ALT - 0.01);
-        const monta = (conj: typeof fiosAR, inicio: THREE.Vector3, folga: number) => conj.forEach(fi => {
-          const p0 = inicio.clone().add(new THREE.Vector3(fi.dx, 0, 0)), pf = caixaTopo.clone().add(new THREE.Vector3(fi.dx * 2, 0.01, 0));
-          const m1 = p0.clone().lerp(juncao, 0.5).add(new THREE.Vector3(folga, 0, -0.05));
-          const m2 = juncao.clone().add(new THREE.Vector3(fi.dx, 0, -0.02));
-          const m3 = juncao.clone().lerp(pf, 0.55).add(new THREE.Vector3(0.0, 0.02, -0.12));
-          fi.malha.geometry.dispose();
-          fi.malha.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, m1, m2, m3, pf]), 36, 0.0017, 6, false);
-        });
-        monta(fiosAR, da, 0.02); monta(fiosDec, dd, -0.03);
-      }
     } else {
       const z = e.a * R, hh = e.b * R;
       const T: V3 = [Math.cos(hh) * Math.sin(z), Math.cos(hh) * Math.cos(z), Math.sin(hh)], d: V3 = [Math.cos(z), -Math.sin(z), 0];
@@ -486,8 +464,18 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
       cx = [0, 0, ALT + 0.3];
     }
 
+    const outro = e.modelo ? outros[e.modelo] : undefined;
+    if (outro) { /* a mesma direção que o meu tubo teria, em azimute e altura */
+      let az = e.a, alt = e.b;
+      if (!e.altaz) {
+        const T = soma(mul(P, Math.cos(e.b * R)), equ(e.a + 90), Math.sin(e.b * R));
+        az = Math.atan2(T[0], T[1]) / R; alt = Math.asin(Math.max(-1, Math.min(1, T[2]))) / R;
+      }
+      outro.mirar(az, alt); poloGrupo.visible = decGrupo.visible = azGrupo.visible = false;
+    }
+
     /* seta do alinhamento (só no modo equatorial) */
-    if (e.seta && !e.altaz && Math.hypot(...e.seta.mover) > 0) {
+    if (e.seta && !e.altaz && !e.modelo && Math.hypot(...e.seta.mover) > 0) {
       const m = e.seta.mover, L = 0.32 + Math.min(0.35, e.seta.total * 0.25), cor = e.seta.total < 0.05 ? 0x50dc8c : e.seta.total < 0.25 ? 0xffbe3c : 0xff5a46;
       matSeta.color.setHex(cor); seta.visible = true;
       seta.position.set(...soma([0, 0, ALT + 0.05], P, 0.30));

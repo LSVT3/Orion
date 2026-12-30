@@ -1,5 +1,7 @@
 // Aba Configurações: aparência do programa. A escolha fica guardada neste computador.
 import { $ } from "./base";
+import { cena } from "./estado";
+import type { Modelo } from "./modelos3d";
 
 const CHAVE = "onstepbr:tema", CHAVE_FUNDO = "onstepbr:fundo";
 const FUNDOS: [string, string][] = [["", "Montanhas"], ["colinas", "Colinas"], ["horizonte", "Horizonte"], ["estrelas", "Céu estrelado"], ["liso", "Só o degradê"]];
@@ -32,7 +34,34 @@ function semearEstrelas() {
       caixa.appendChild(e);
     }
 }
+const CHAVE_MODELO = "onstepbr:modelo", CHAVE_SEGREDO = "onstepbr:espaciais";
+/** telescópio desenhado na tela. O Hubble é o segredo: aparece com 5 cliques no título do cartão */
+function iniciarModelos() {
+  const ler = (k: string) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const aplicarModelo = (m: Modelo) => {
+    cena.modelo = m;
+    document.querySelectorAll<HTMLButtonElement>("#modelos button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.valor === m)));
+  };
+  const botao = (valor: Modelo, nome: string) => {
+    const b = document.createElement("button");
+    b.dataset.valor = valor; b.textContent = nome; b.onclick = () => { aplicarModelo(valor); guardar(CHAVE_MODELO, valor); };
+    $("modelos").appendChild(b);
+  };
+  botao("", "Meu 130/900"); botao("dobson", "Dobson 203/1200");
+  let abertos = false;
+  const abrirSegredo = () => { if (abertos) return; abertos = true; botao("hubble", "Hubble"); guardar(CHAVE_SEGREDO, "1"); };
+  if (ler(CHAVE_SEGREDO)) abrirSegredo();
+  let cliques = 0, ultimo = 0;
+  $("modelos-titulo").onclick = () => {
+    cliques = Date.now() - ultimo < 1200 ? cliques + 1 : 1; ultimo = Date.now();
+    if (cliques >= 5) { abrirSegredo(); aplicarModelo(cena.modelo); }
+  };
+  const salvo = ler(CHAVE_MODELO) as Modelo;
+  aplicarModelo(["dobson", "hubble"].includes(salvo) ? salvo : "");
+}
 export function iniciarConfig() {
+  iniciarModelos();
   semearEstrelas();
   for (const [valor, nome] of FUNDOS) {
     const b = document.createElement("button");
