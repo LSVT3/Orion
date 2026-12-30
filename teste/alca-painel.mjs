@@ -60,6 +60,32 @@ try {
   ok("duplo clique volta ao tamanho padrão", (await larg()) === 350, String(await larg()));
   await pag.reload(); await pag.click('.abas [data-aba="controle"]'); await espera(400);
   ok("e o padrão também é lembrado", (await larg()) === 350, String(await larg()));
+  // painel recolhido pela alça: escolher uma aba reabre; e o "recolhido" não é lembrado ao reabrir o app
+  await pag.reload(); await pag.click('.abas [data-aba="controle"]'); await espera(400);
+  await puxar(800); await espera(200);
+  ok("recolhido pela alça: o painel some e a alça continua visível na borda", !(await dirVisivel()) && (await opac()) > 0.5, String(await opac()));
+  await pag.click('.abas [data-aba="fotografia"]'); await espera(400);
+  ok("escolher uma aba reabre o painel recolhido", await dirVisivel() && await pag.$eval("#fo-pasta", e => e.getBoundingClientRect().height > 0));
+  await puxar(800); await espera(200); await pag.reload(); await pag.click('.abas [data-aba="controle"]'); await espera(500);
+  ok("depois de reabrir o app o painel não volta recolhido", await dirVisivel() && await pag.$eval('[data-card="alvos"]', e => e.getBoundingClientRect().height > 0));
+  await pag.evaluate(() => localStorage.setItem("orion-largura-painel", "0")); await pag.reload(); await pag.click('.abas [data-aba="controle"]'); await espera(500);
+  ok("um '0' antigo guardado (painel recolhido) é ignorado e o painel abre", await dirVisivel() && await pag.$eval('[data-card="setas"]', e => e.getBoundingClientRect().height > 0));
+  // clicar de novo na aba aberta fecha o painel
+  const dirVis = () => pag.$eval(".dir", e => getComputedStyle(e).display !== "none");
+  await pag.click('.abas [data-aba="controle"]'); await espera(300);
+  ok("clicar de novo na aba aberta fecha o painel (sobra só o menu)", !(await dirVis()) && await pag.$eval(".topo", e => e.getBoundingClientRect().height > 0));
+  ok("com o painel fechado nenhuma aba fica marcada", (await pag.$$eval("[data-aba].on", l => l.length)) === 0);
+  ok("com o painel fechado a alça de largura também some", await pag.$eval(".alca-dir", e => getComputedStyle(e).display === "none"));
+  await pag.click('.abas [data-aba="controle"]'); await espera(300);
+  ok("clicar mais uma vez reabre o painel", await dirVis());
+  await pag.click('.abas [data-aba="controle"]'); await espera(200); await pag.click('.abas [data-aba="guiagem"]'); await espera(300);
+  ok("com o painel fechado, clicar em outra aba abre essa aba", await dirVis() && await pag.$eval("#painel-guiagem", e => getComputedStyle(e).display !== "none"));
+  await pag.click('.abas [data-aba="fotografia"]'); await espera(300);
+  ok("aba Fotografia abre e mostra os ajustes (pasta, quantidade, exposição)", await dirVis() && await pag.$eval("#fo-pasta", e => e.getBoundingClientRect().height > 0) && await pag.$eval("#fo-expo", e => e.getBoundingClientRect().height > 0));
+  await pag.click('.abas [data-aba="controle"]', { count: 2 }); await espera(400);
+  ok("clique duplo numa aba que estava fechada a deixa aberta (não abre e fecha)", await dirVis() && await pag.$eval('[data-card="alvos"]', e => e.getBoundingClientRect().height > 0) && await pag.$eval('[data-card="setas"]', e => e.getBoundingClientRect().height > 0));
+  await pag.click('.abas [data-aba="controle"]', { count: 2 }); await espera(400);
+  ok("clique duplo na aba já aberta também não fecha o painel", await dirVis());
   ok("sem erros na página", erros.length === 0, erros.join("|"));
 } finally {
   await nav.close(); srv.kill();

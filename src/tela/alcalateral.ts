@@ -14,7 +14,8 @@ export function iniciarAlcaLateral() {
   palco.appendChild(alca);
 
   let largura: number | null = null, recolhido = false; /* null = tamanho padrão */
-  try { const t = localStorage.getItem(CHAVE); if (t === "0") recolhido = true; else if (t) largura = Math.max(MINIMA, Number(t) || 0) || null; } catch (e) {}
+  /* só a largura é lembrada; o "recolhido" não, para o app nunca abrir com o painel escondido (um valor "0" antigo é ignorado) */
+  try { const t = localStorage.getItem(CHAVE); if (t && t !== "0") largura = Math.max(MINIMA, Number(t) || 0) || null; } catch (e) {}
 
   const maxima = () => Math.max(MINIMA, palco.clientWidth - 2 * MARGEM - RESERVA);
   function aplicar() {
@@ -27,7 +28,7 @@ export function iniciarAlcaLateral() {
     alca.style.left = Math.max(0, x - 9) + "px";
     alca.setAttribute("aria-valuenow", String(recolhido ? 0 : Math.round(dir.offsetWidth)));
   }
-  function salvar() { try { localStorage.setItem(CHAVE, recolhido ? "0" : largura === null ? "" : String(Math.round(largura))); } catch (e) {} }
+  function salvar() { if (recolhido) return; try { localStorage.setItem(CHAVE, largura === null ? "" : String(Math.round(largura))); } catch (e) {} }
   function definir(w: number) {
     if (w < RECOLHE) { recolhido = true; } else { recolhido = false; largura = Math.min(maxima(), Math.max(MINIMA, w)); }
     aplicar();
@@ -54,5 +55,6 @@ export function iniciarAlcaLateral() {
   });
 
   new ResizeObserver(posicionar).observe(dir); new ResizeObserver(() => { if (largura !== null) aplicar(); else posicionar(); }).observe(palco);
+  window.addEventListener("orion:abrir-painel", () => { if (recolhido) { recolhido = false; aplicar(); } }); /* escolher uma aba reabre o painel recolhido */
   aplicar();
 }
