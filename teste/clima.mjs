@@ -58,7 +58,7 @@ try {
   ok("o ícone de mapa fica ao lado do aviso do clima, sem texto, e o mapa começa fechado", await pag.$eval("#hud #w-mapa", e => e.getBoundingClientRect().height > 0 && e.textContent.trim() === "" && e.querySelector("svg") !== null) && await pag.$eval("#w-mapa-quadro", e => e.hidden));
   await pag.click("#w-mapa"); await espera(300);
   const srcHud = await pag.$eval("#w-mapa-quadro", e => e.src);
-  ok("clicar no ícone abre o mapa de nuvens (Windy) logo abaixo, no local", await pag.$eval("#w-mapa-quadro", e => !e.hidden && e.getBoundingClientRect().height > 100) && /^https:\/\/embed\.windy\.com\/embed2\.html\?lat=-23\.55&lon=-46\.63/.test(srcHud) && /overlay=clouds/.test(srcHud), srcHud);
+  ok("clicar no ícone abre o mapa de nuvens (Windy) logo abaixo, no local", await pag.$eval("#w-mapa-quadro", e => !e.hidden && e.getBoundingClientRect().height > 100) && /^https:\/\/embed\.windy\.com\/embed2\.html\?lat=-23\.55&lon=-46\.63/.test(srcHud) && /overlay=satellite/.test(srcHud), srcHud);
   ok("o ícone fica marcado enquanto o mapa está aberto", await pag.$eval("#w-mapa", e => e.classList.contains("on") && e.getAttribute("aria-expanded") === "true"));
   await pag.click("#w-mapa"); await espera(200);
   ok("clicar de novo fecha o mapa", await pag.$eval("#w-mapa-quadro", e => e.hidden));
@@ -70,7 +70,7 @@ try {
   ok("previsão com 24 horas, a primeira é a hora atual", (await pag.$$eval(".cl-h", l => l.length)) === 24 && (await pag.$eval(".cl-h span", e => e.textContent)) === "22h");
   ok("a hora com ponto de orvalho perto da temperatura vem marcada", await pag.$$eval(".cl-h.orvalho", l => l.length) >= 1);
   const src = await pag.$eval("#cl-mapa", e => e.src);
-  ok("o mapa de nuvens (Windy) abre no local, com camada de nuvens", /^https:\/\/embed\.windy\.com\/embed2\.html\?lat=-23\.55&lon=-46\.63/.test(src) && /overlay=clouds/.test(src), src);
+  ok("o mapa de nuvens (Windy) abre no local, com camada de satélite", /^https:\/\/embed\.windy\.com\/embed2\.html\?lat=-23\.55&lon=-46\.63/.test(src) && /overlay=satellite/.test(src), src);
   ok("o painel fica largo na aba Clima", await pag.$eval(".dir", e => e.classList.contains("larga")));
 
   // sem internet: mostra o último clima guardado

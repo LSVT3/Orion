@@ -85,7 +85,7 @@ export function iniciarClima(dep: { servidor: (rota: string, corpo: string) => P
     finally { buscando = false; el("cl-atualizar").classList.remove("girando"); }
   }
 
-  const urlMapa = (lat: string, lon: string) => `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}&zoom=6&level=surface&overlay=clouds&product=ecmwf&marker=true&calendar=now&type=map&location=coordinates&metricWind=km%2Fh&metricTemp=%C2%B0C`;
+  const urlMapa = (lat: string, lon: string) => `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}&zoom=6&level=surface&overlay=satellite&product=satellite&marker=true&calendar=now&type=map&location=coordinates&metricWind=km%2Fh&metricTemp=%C2%B0C`;
   /* mapa de nuvens (Windy, precisa de internet): só carrega quando a aba é aberta ou o local muda */
   function mapa() {
     const loc = campos(); if (!loc || (el("painel-clima").style.display === "none")) return;
