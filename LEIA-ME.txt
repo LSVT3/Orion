@@ -34,7 +34,6 @@ Ceu         mapa do ceu do seu local, sem internet, com o quadro do campo da cam
 Fotografia  pasta, nome, quantidade, exposicao, ISO, temporizador e intervalo. A ultima foto ocupa a tela.
 Guiagem     graficos e comandos do PHD2.
 OnStep      conexao com a placa e com a camera, plate solve (tolerancia e tentativas).
-Clicar de novo na aba aberta fecha o painel da direita; clicar outra vez abre.
 
 PARA QUEM QUER MEXER NO CODIGO
   npm install      instala as ferramentas (TypeScript, esbuild, three.js, testes)

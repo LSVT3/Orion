@@ -5,8 +5,7 @@
 <h1 align="center">Orion</h1>
 
 <p align="center">
-  Controle de telescópio para placas <b>OnStepX</b>, no Windows, em português.<br>
-  Roda no seu computador, sem conta e sem nuvem.
+  Controle de telescópio para placas <b>OnStepX</b>, no Windows, em português.
 </p>
 
 <p align="center">
@@ -41,7 +40,6 @@
 <img src="docs/imagens/platesolve.png" alt="Go-To em andamento, com barra de progresso, estado Rastreando e a miniatura da foto tirada" width="560" align="right">
 
 - Com a câmera conectada, o Go-To chega ao alvo, fotografa, resolve com o **ASTAP** e corrige até ficar dentro da tolerância (padrão: 3′ e 4 tentativas, ajustáveis na aba OnStep).
-- A foto do plate solve aparece numa miniatura; ela não é salva em disco.
 
 <br clear="right">
 
@@ -51,7 +49,6 @@
 
 - **Canon EOS direto** pelo SDK da Canon (exposição com bulb), ou qualquer câmera **ASCOM**. A opção "Dummy" gera fotos de teste.
 - Pasta de destino, nome, quantidade, exposição, ISO, temporizador e intervalo.
-- A última foto ocupa o palco, no lugar do telescópio 3D, e as da sessão ficam numa faixa de miniaturas.
 
 <br clear="right">
 
@@ -71,7 +68,6 @@
 
 - Conecta ao servidor do **PHD2** (no PHD2: *Tools › Enable Server*; porta 4400).
 - Gráfico do erro em AR e Dec, pulsos de correção, RMS, SNR e HFD. Botões para buscar estrela, loop, iniciar, parar, pausar e dither.
-- O Go-To pausa a guiagem antes de mover, e o botão Parar também manda o PHD2 parar de capturar.
 
 <br clear="right">
 
@@ -79,7 +75,7 @@
 
 <img src="docs/imagens/clima.png" alt="Tela de clima com ponto de orvalho, pressão, vento, camadas de nuvens e a previsão de 24 horas" width="560" align="right">
 
-- Ao lado do telescópio: fase da Lua (com o lado iluminado certo para o seu hemisfério) e nuvens, temperatura, umidade e vento do seu local, da [Open-Meteo](https://open-meteo.com). O último resultado fica guardado para quando não houver internet.
+- Ao lado do telescópio: fase da Lua (com o lado iluminado certo para o seu hemisfério) e nuvens, temperatura, umidade e vento do seu local, da [Open-Meteo](https://open-meteo.com).
 - Aviso de **orvalho** quando a temperatura chega a menos de 2 °C do ponto de orvalho, e previsão de 24 horas.
 - O ícone de mapa abre o **satélite do [Windy](https://www.windy.com)** logo abaixo.
 - O cartão **Próximos eclipses** calcula, sem internet, os eclipses solares e lunares para o seu local, com a fração do Sol coberta e o horário do máximo. O erro da posição da Lua é de cerca de 1,3′, então os horários podem variar alguns minutos.
@@ -90,7 +86,6 @@
 
 - Telescópio 3D que acompanha a posição da placa, com o modelo escolhido na tela.
 - Seis temas de cor (Configurações) e um modo noturno vermelho.
-- Clicar na aba aberta fecha o painel da direita, e a largura dele pode ser ajustada arrastando a borda.
 
 ---
 
