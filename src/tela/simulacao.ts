@@ -2,7 +2,31 @@
 import * as Al from "./alinhamento";
 import { d2, sexa } from "./base";
 
-export const sim={taxa:"sideral",vp:3,mult:1,ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:24,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0};
+export const sim={taxa:"sideral",vp:3,mult:1,ra:0,dec:0,alvo:null as [number,number]|null,casa:true,alt:24,az:180,est:"Parado",track:false,park:false,move:null as string|null,foco:0,fm:0,
+  /* posição dos eixos (graus) enquanto se move pelas setas: t = AR, b = Dec, k = lado do tubo. null = vale alt/az */
+  eixo:null as {t:number,b:number,k:number}|null};
+const RAD=Math.PI/180,LAT=-23.5*RAD; /* a simulação fica sempre nesta latitude */
+/* de onde os eixos partem: do home (os dois em zero) ou da posição atual */
+function eixoDaPosicao(){
+  if(sim.casa)return {t:0,b:0.5,k:1}; /* no home a placa informa Dec -89,5° */
+  const al=sim.alt*RAD,az=sim.az*RAD,v=[Math.cos(al)*Math.sin(az),Math.cos(al)*Math.cos(az),Math.sin(al)];
+  const dec=Math.asin(Math.max(-1,Math.min(1,v[1]*Math.cos(LAT)+v[2]*Math.sin(LAT))))/RAD;
+  const H=Math.atan2(-v[0],v[2]*Math.cos(LAT)-v[1]*Math.sin(LAT))/RAD;
+  const k=((sim.az%360)+360)%360<180?-1:1;
+  return {t:((H-90*k+540)%360)-180,b:k*(90+dec),k};
+}
+/* cada seta gira um eixo só, como na montagem de verdade: N/S a Dec, L/O a AR */
+function girarEixos(dir:string,graus:number){
+  const e=sim.eixo??(sim.eixo=eixoDaPosicao());
+  if(dir==="n")e.b=Math.max(-180,Math.min(180,e.b+e.k*graus));
+  if(dir==="s")e.b=Math.max(-180,Math.min(180,e.b-e.k*graus));
+  if(dir==="e")e.t-=graus;
+  if(dir==="w")e.t+=graus;
+  const H=(e.t+90*e.k)*RAD,dec=(-90+e.k*e.b)*RAD;
+  const m=Math.cos(dec)*Math.cos(H),o=Math.cos(dec)*Math.sin(H),n=Math.sin(dec);
+  const x=-o,y=-Math.sin(LAT)*m+Math.cos(LAT)*n,z=Math.cos(LAT)*m+Math.sin(LAT)*n;
+  sim.alt=Math.asin(Math.max(-1,Math.min(1,z)))/RAD;sim.az=(Math.atan2(x,y)/RAD+360)%360;
+}
 /* taxas esperadas em Hz (sideral 15,041″/s = 60,164 Hz; solar 15,000″/s = 60,000 Hz; lunar e King são as da placa) */
 export const REF_HZ:Record<string,number>={sideral:60.16427,solar:60.0,lunar:57.9,king:60.136};
 const SIDERAL=15.041/3600; /* graus por segundo */
@@ -26,7 +50,7 @@ export function simCmd(c:string):string{
   if(k in MULT){sim.mult=MULT[k];return "";}
   if(k==="Fa")return "1";
   if(k==="FG")return String(Math.round(sim.foco));
-  if(k==="Gm")return sim.casa?"N":(((sim.az%360)+360)%360<180?"W":"E");
+  if(k==="Gm")return sim.casa?"N":sim.eixo?(sim.eixo.k>0?"E":"W"):(((sim.az%360)+360)%360<180?"W":"E");
   if(k.startsWith("Sr"))sim.ra=k.slice(2).split(":").reduce((a:number,v:string,i:number)=>a+Number(v)/60**i,0);
   if(k.startsWith("Sd")){const g=k.slice(2).match(/([+-])(\d+)\D(\d+)/);sim.dec=(g![1]==="-"?-1:1)*(+g![2]+(g![3] as any)/60);}
   if(k==="GL"){const t=new Date();return [t.getHours(),t.getMinutes(),t.getSeconds()].map(d2).join(":");}
@@ -39,7 +63,7 @@ export function simCmd(c:string):string{
   }
   if(k==="GS")return "04:00:00";
   if(k==="Gt")return "-23*30";
-  if(/^M[nsew]$/.test(k)){sim.casa=false;sim.alvo=null;sim.move=k[1];return "";}
+  if(/^M[nsew]$/.test(k)){sim.eixo=sim.eixo??eixoDaPosicao();sim.casa=false;sim.alvo=null;sim.move=k[1];return "";}
   if(k[0]==="Q"){sim.alvo=null;sim.move=null;sim.est="Parado";return "";}
   if(k==="F+"){sim.fm=1;return "";}
   if(k==="F-"){sim.fm=-1;return "";}
@@ -48,18 +72,18 @@ export function simCmd(c:string):string{
   if(k==="Td"){sim.track=false;return "1";}
   if(k==="hP"){sim.park=true;sim.track=false;return "1";}
   if(k==="hR"){sim.park=false;return "1";}
-  if(k==="hC"){sim.est="Indo ao home";sim.track=false;sim.alvo=[24,180];return "";}
+  if(k==="hC"){sim.eixo=null;sim.est="Indo ao home";sim.track=false;sim.alvo=[24,180];return "";}
   if(k==="MS"){if(sim.park)return "4";const R=Math.PI/180,f=-23.5*R,d=sim.dec*R,H=(4-sim.ra)*15*R;
     const h=Math.asin(Math.sin(f)*Math.sin(d)+Math.cos(f)*Math.cos(d)*Math.cos(H));
     const z=Math.atan2(-Math.cos(d)*Math.sin(H),Math.sin(d)*Math.cos(f)-Math.cos(d)*Math.cos(H)*Math.sin(f));
-    sim.alvo=[h/R,(z/R+360)%360];sim.casa=false;sim.est="Indo ao alvo";return "0";}
+    sim.eixo=null;sim.alvo=[h/R,(z/R+360)%360];sim.casa=false;sim.est="Indo ao alvo";return "0";}
   return "1";
 }
 export function iniciarSimulacao(){
   let antes=performance.now();
   setInterval(()=>{
     const agora=performance.now(),dt=Math.min(1,(agora-antes)/1000);antes=agora; /* segundos reais desde a última volta */
-    if(sim.move){const v=SIDERAL*sim.mult*dt;if(sim.move==="n")sim.alt=Math.min(90,sim.alt+v);if(sim.move==="s")sim.alt=Math.max(0,sim.alt-v);if(sim.move==="e")sim.az-=v;if(sim.move==="w")sim.az+=v;}
+    if(sim.move)girarEixos(sim.move,SIDERAL*sim.mult*dt);
     sim.foco+=sim.fm*5;
     if(sim.alvo){const da=sim.alvo[0]-sim.alt,dz=((sim.alvo[1]-sim.az)%360+540)%360-180,m=Math.max(Math.abs(da),Math.abs(dz));
       const passo=GOTO_GRAUS_S*FATOR[sim.vp]*dt;

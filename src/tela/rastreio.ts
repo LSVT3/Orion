@@ -23,7 +23,7 @@ const hz=(v:number)=>v.toFixed(3).replace(".",",");
 export function mostrarTaxa(u:string,gt:string){
   setTaxa(u.includes("(")?"lunar":u.includes("O")?"solar":u.includes("k")?"king":"sideral"); /* a placa é quem manda: corrige o que o app achava */
   const v=parseFloat(gt),rastr=!u.includes("n");
-  $("taxainfo").textContent=NOME_TAXA[taxa!]+(rastr&&v>0?" · "+hz(v)+" Hz":rastr?"":" · rastreio desligado");
+  $("taxainfo").textContent=NOME_TAXA[taxa!]+(rastr&&v>0?" · "+hz(v)+" Hz":"");
   if(!rastr||!(v>0)){$("taxaconf").textContent="";return;}
   const esp=REF_HZ[taxa!],seg=v/REF_HZ.sideral*15.04107;
   $("taxaconf").textContent=Math.abs(v-esp)<=0.3?"✓ "+hz(v)+" Hz = "+seg.toFixed(3).replace(".",",")+"″/s por segundo sideral: confere com o esperado para "+NOME_TAXA[taxa!].toLowerCase()+" (≈"+hz(esp)+" Hz).":"⚠ A placa informa "+hz(v)+" Hz, mas para "+NOME_TAXA[taxa!].toLowerCase()+" o esperado é ≈"+hz(esp)+" Hz.";

@@ -1,6 +1,7 @@
 // Modelo simples do telescópio (faces 3D), usado quando não há WebGL. x=leste, y=norte, z=cima.
 import { G } from "./base";
-import { alin, cena } from "./estado";
+import { alin, cena, simulando } from "./estado";
+import { sim } from "./simulacao";
 
 export type V3=[number,number,number];
 export const soma=(...v:V3[]):V3=>v.reduce((a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]);
@@ -13,6 +14,7 @@ export const uni=(v:V3)=>vz(v,1/(Math.hypot(...v)||1));
 export function eixos(){
   const f=cena.lat*G,al=cena.alt*G,z=cena.az*G;
   if(cena.altaz)return [cena.az,cena.alt];
+  if(simulando&&sim.eixo)return [sim.eixo.t,sim.eixo.b]; /* perto do polo, alt/az arredondados não dizem onde os eixos estão */
   if(cena.casa)return [0,0];
   const v:V3=[Math.cos(al)*Math.sin(z),Math.cos(al)*Math.cos(z),Math.sin(al)];
   const N:V3=[0,Math.cos(f),Math.sin(f)],M:V3=[0,-Math.sin(f),Math.cos(f)],O:V3=[-1,0,0];

@@ -82,31 +82,33 @@ try {
   const fino = async id => { const [g, m] = (await pag.evaluate(c => window.__cmd(c), id === "alt" ? ":GA#" : ":GZ#")).split("*"); return Math.abs(+g) * (g.startsWith("-") ? -1 : 1) + +m / 60 * (g.startsWith("-") ? -1 : 1); };
   const velocidade = v => pag.$eval("#vel", (e, x) => { e.value = x; e.dispatchEvent(new Event("input")); }, v);
   await velocidade("3");
-  const a0 = await fino("alt");
+  /* as setas giram os eixos: N/S mudam a Dec, L/O mudam a AR */
+  const eq = async id => { const t = await pag.evaluate(c => window.__cmd(c), id === "dec" ? ":GD#" : ":GR#"); const p = t.replace(/^[+-]/, "").split(/[*:]/).map(Number); return (t.startsWith("-") ? -1 : 1) * (p[0] + p[1] / 60 + (p[2] || 0) / 3600); };
+  const a0 = await eq("dec");
   const soltaN = await segurar("[data-dir=n]", 2200);
-  const a1 = await fino("alt");
+  const a1 = await eq("dec");
   await soltaN(); await espera(1500);
-  const a2 = await fino("alt"); await espera(1500); const a3 = await fino("alt");
+  const a2 = await eq("dec"); await espera(1500); const a3 = await eq("dec");
   bruto.setaN = [a0, a1, a2, a3];
-  ok("seta N sobe a altura enquanto segura", a1 > a0);
+  ok("seta N sobe a Dec enquanto segura", a1 > a0, JSON.stringify(bruto.setaN) + " " + await pag.evaluate(async () => [await window.__cmd(":GD#"), await window.__cmd(":Gm#"), await window.__cmd(":GU#"), await window.__cmd(":GA#")].join(" ")));
   ok("seta N para ao soltar", a2 === a3);
 
   // setas S/L/O
   for (const d of ["s", "e", "w"]) {
-    const campo = d === "s" ? "alt" : "az";
-    const antes = await fino(campo);
+    const campo = d === "s" ? "dec" : "ra";
+    const antes = await eq(campo);
     const solta = await segurar(`[data-dir=${d}]`, 1800); await solta(); await espera(1500);
-    const depois = await fino(campo);
+    const depois = await eq(campo);
     bruto["seta_" + d] = [antes, depois];
-    ok("seta " + d + " move no sentido certo", d === "w" ? depois > antes : depois < antes);
+    ok("seta " + d + " move no sentido certo", d === "e" ? depois > antes : depois < antes);
   }
 
   // velocidade 48x
   await pag.$eval("#vel", e => { e.value = "3"; e.dispatchEvent(new Event("input")); });
   ok("rótulo de velocidade 48×", (await txt("velrot")) === "48×");
-  const v0 = await fino("alt");
+  const v0 = await eq("dec");
   const soltaV = await segurar("[data-dir=n]", 1500); await soltaV(); await espera(1200);
-  bruto.vel = [v0, await fino("alt")];
+  bruto.vel = [v0, await eq("dec")];
   ok("48× anda na velocidade real (cerca de 0,2°/s)", bruto.vel[1] - v0 > 0.2 && bruto.vel[1] - v0 < 0.45, String(bruto.vel));
   await pag.$eval("#vel", e => { e.value = "0"; e.dispatchEvent(new Event("input")); });
 
