@@ -24,7 +24,7 @@ function fimCarregamento(){
   setTimeout(()=>{const c=$("carregando");c.classList.add("saindo");setTimeout(()=>c.remove(),450);},Math.max(0,800-performance.now()));
 }
 (window as any).__3d={modo:"carregando",quadros:0,pixels:()=>r3d?r3d.pixelsDesenhados():-1};
-let ultimoQuadro=0;
+
 /* Movimento contínuo: a cada posição nova, o desenho vai até ela em velocidade constante, no tempo que costuma levar até a próxima
    leitura. Assim a velocidade na tela é a que a placa informa (a do motor), com um atraso de uma leitura. */
 const trecho={de:[0,0],para:[0,0],inicio:0,dura:1,mudou:0};
@@ -42,7 +42,6 @@ function seguir(a:number,b:number){
 export function desenhar(){
   if(carregando3d){requestAnimationFrame(desenhar);return;}
   if(sem3d){fimCarregamento();requestAnimationFrame(desenhar);return;}
-  if(r3d){const t=performance.now();if(t-ultimoQuadro<12){requestAnimationFrame(desenhar);return;}ultimoQuadro=t;} /* perto de 60 quadros por segundo, mesmo em monitor de 144 Hz, para não gastar a placa de vídeo à toa */
   seguir(...eixos() as [number,number]);
   if(r3d){
     const e=alin.ativo?alin.erro:null;

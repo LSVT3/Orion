@@ -194,12 +194,9 @@ function escolher(nome: string | null, centralizar = false) {
 }
 
 /* ---------- laço ---------- */
-let ultimo = 0;
 function quadro(t: number) {
   if (!visivel) return;
   requestAnimationFrame(quadro);
-  if (t - ultimo < 12) return;
-  ultimo = t;
   if (ligado()) { /* a mira desliza até a posição que a placa informa */
     if (!mira.pronta) { mira.alt = cena.alt; mira.az = cena.az; mira.pronta = true; Object.assign(trecho, { alt: mira.alt, az: mira.az, dalt: 0, daz: 0, palt: cena.alt, paz: cena.az, inicio: t }); sujo = true; }
     if (cena.alt !== trecho.palt || cena.az !== trecho.paz) { /* chegou leitura nova: parte de onde está e leva o tempo de uma leitura */
