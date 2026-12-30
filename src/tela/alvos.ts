@@ -1,4 +1,5 @@
 // Escolha do alvo, Go-To e Sync.
+import { exigirSync } from "./sincronizar";
 import * as Efem from "./efemerides";
 import { iniciarCatalogo } from "./catalogo";
 import { $, aviso, sexa } from "./base";
@@ -44,7 +45,7 @@ async function msgHorizonte(a:Alvo,ra:number,dec:number,h:number){
   if(simulando)return base+" Na simulação a hora sideral é fixa (04:00), por isso isso é esperado; com a placa real a conta usa a hora de verdade.";
   const lat=+campoT("tlat").value,lon=+campoT("tlon").value;
   if(campoT("tlat").value.trim()===""||campoT("tlon").value.trim()===""||!isFinite(lat)||!isFinite(lon))
-    return base+" Se não estiver certo, preencha o local na aba Telescópio e clique em Sincronizar (no topo).";
+    return base+" Se não estiver certo, preencha o local nas Configurações e clique em Sincronizar (no topo).";
   const H=(lstEsperada(agora(),lon)-ra)*15*Math.PI/180,d=dec*Math.PI/180,l=lat*Math.PI/180;
   const hPC=Math.asin(Math.sin(l)*Math.sin(d)+Math.cos(l)*Math.cos(d)*Math.cos(H))*180/Math.PI;
   if(hPC>=0&&Math.abs(hPC-h)>5)return "A placa acha que "+nome.toLowerCase()+" está a "+h.toFixed(0)+"° (abaixo do horizonte), mas pelo relógio do computador e pelo local que você digitou ele está a "+hPC.toFixed(0)+"°. A placa está com hora ou local diferente: clique em Sincronizar (no topo) e tente de novo.";
@@ -61,6 +62,7 @@ export function iniciarAlvos(){
   $("gotosolve").onchange=()=>{try{localStorage.setItem(CHAVE_SOLVE,$<HTMLInputElement>("gotosolve").checked?"1":"0");}catch(e){}};
   $("ir").onclick=tenta(async()=>{
     if(!alvo)return aviso("Escolha um alvo.");
+    if(!await exigirSync())return;
     const a=alvo,sol=a[3]==="sol",corrige=vaiCorrigir(a);
     if(a[3]){const [ra,dec]=await coordsData(a),h=await altura(ra,dec);if(h<0)return aviso(await msgHorizonte(a,ra,dec,h));}
     const texto=sol?"Apontar para o SOL? A luz do Sol sem filtro causa cegueira e queima a câmera. Só continue com filtro solar certificado no telescópio, na luneta guia e no buscador.":"Apontar para "+a[0]+(corrige?" e corrigir sozinho com plate solve (fotografa, resolve e ajusta)":"")+"? Confira se o caminho está livre.";

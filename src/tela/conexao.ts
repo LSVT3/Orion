@@ -1,21 +1,22 @@
-// Botões de conexão (USB, Wi-Fi, Simulação) e leitura periódica da placa.
+// Conexão da placa (USB, Wi-Fi ou simulação) e leitura periódica da placa.
 import { $, aviso, espera, angulo } from "./base";
-import { placa, cena, wifi, simulando, temFoco, rastreando, port, rastrearAoChegar, setWifi, setSimulando, setTemFoco, setRastreando, setPort, setReader, setWriter, setTaxa, setRastrearAoChegar } from "./estado";
-import { ligado, servidor, bomba, cmd } from "./comunicacao";
+import { placa, cena, wifi, simulando, temFoco, rastreando, port, rastrearAoChegar, setWifi, setSimulando, setTemFoco, setRastreando, setPort, setReader, setWriter, setTaxa, setRastrearAoChegar, setSincronizado } from "./estado";
+import { ligado, servidor, bomba, cmd, parar } from "./comunicacao";
+import { confirmar } from "./modal";
 import { mostrarTaxa } from "./rastreio";
 import { lerRelogio } from "./sincronizar";
-import { aba } from "./abas";
 import { atualizarPlaca } from "./equipamento";
 
 export async function iniciar(){
+  setSincronizado(false); /* conexão nova: pede o Sincronizar de novo */
   const nome=await cmd(":GVP#");
   cena.lat=angulo(await cmd(":Gt#"));
   setTemFoco((await cmd(":Fa#","1"))==="1");
-  document.querySelectorAll<HTMLButtonElement>("[data-foco]").forEach(b=>b.disabled=!temFoco);
+  $("bloco-foco").hidden=!temFoco||simulando;
   placa.nome=nome;setTaxa(null);
   $("modo").textContent=(simulando?"Simulação: ":"Conectado: ")+nome;
-  aba("controle"); /* conectou: sai da aba Conexão */
   atualizarPlaca();lerRelogio();
+  estadoPlaca(true);
   aviso(simulando?"Nada é enviado ao telescópio.":"Conectado. Teste as setas em 1× primeiro.");
 }
 const graus=(s:string)=>s.split(/[*:']/)[0].replace("+","")+"°";
@@ -28,32 +29,37 @@ async function lerPosicao(){
   cena.alt=angulo(alt);cena.az=angulo(az);cena.lado=lado; /* tudo junto, para o desenho nunca ver uma posição pela metade */
   if(alt+az+lado!==ultimaPosicao){if(ultimaPosicao)marcarMovimento();ultimaPosicao=alt+az+lado;}
 }
+const CHAVE_TIPO="onstepbr:placa-tipo";
+function estadoPlaca(ligada:boolean){const b=$("placa-ligar");b.classList.toggle("ligado",ligada);b.title=ligada?"Placa conectada (clique para desconectar)":"Conectar a placa";b.setAttribute("aria-label",b.title);}
+async function usb(){
+  if(!navigator.serial)return aviso("Abra este arquivo no Chrome ou no Edge do computador.");
+  try{
+    const p=await navigator.serial.requestPort();
+    await p.open({baudRate:+$<HTMLSelectElement>("baud").value});
+    setSimulando(false); setPort(p); setReader(p.readable!.getReader()); setWriter(p.writable!.getWriter()); bomba();
+    aviso("Conectando..."); await espera(2500); /* algumas placas reiniciam ao abrir a porta */
+    await iniciar();
+  }catch(e){aviso("Não conectou: "+e.message+". Confira a porta, a velocidade e feche outros programas.");}
+}
+async function porWifi(){
+  try{
+    aviso("Conectando...");
+    await servidor("/wifi",JSON.stringify({ip:$<HTMLInputElement>("ip").value,porta:$<HTMLInputElement>("porta").value}));
+    setSimulando(false);setWifi(true);await iniciar();
+  }catch(e){setWifi(false);aviso(e.message);}
+}
 export function iniciarConexao(){
-  $("usb").onclick=async()=>{
-    if(!navigator.serial)return aviso("Abra este arquivo no Chrome ou no Edge do computador.");
-    if(port||wifi)return aviso("Já está conectado. Recarregue a página para trocar.");
-    try{
-      const p=await navigator.serial.requestPort();
-      await p.open({baudRate:+$<HTMLSelectElement>("baud").value});
-      setSimulando(false); setPort(p); setReader(p.readable!.getReader()); setWriter(p.writable!.getWriter()); bomba();
-      aviso("Conectando..."); await espera(2500); /* algumas placas reiniciam ao abrir a porta */
-      await iniciar();
-    }catch(e){aviso("Não conectou: "+e.message+". Confira a porta, a velocidade e feche outros programas.");}
+  const tipo=$<HTMLSelectElement>("placa-tipo");
+  try{const t=localStorage.getItem(CHAVE_TIPO);if(t==="usb"||t==="wifi")tipo.value=t;}catch(e){}
+  tipo.onchange=()=>{try{localStorage.setItem(CHAVE_TIPO,tipo.value);}catch(e){}};
+  $("placa-ligar").onclick=async()=>{
+    if(port||wifi||simulando){ /* já ligada: desligar é recarregar a tela */
+      if(await confirmar("Desconectar a placa? O telescópio para e a tela recarrega.","Desconectar")){await parar().catch(()=>{});location.reload();}
+      return;
+    }
+    if(tipo.value==="usb")await usb();else if(tipo.value==="wifi")await porWifi();else{setSimulando(true);await iniciar();}
   };
-  $("sim").onclick=()=>{
-    if(port||wifi)return aviso("Recarregue a página antes de simular.");
-    setSimulando(true); iniciar();
-  };
-
-  $("wifi").onclick=async()=>{
-    if(port||wifi)return aviso("Já está conectado. Recarregue a página para trocar.");
-    try{
-      aviso("Conectando...");
-      await servidor("/wifi",JSON.stringify({ip:$<HTMLInputElement>("ip").value,porta:$<HTMLInputElement>("porta").value}));
-      setSimulando(false);setWifi(true);await iniciar();
-    }catch(e){setWifi(false);aviso(e.message);}
-  };
-
+  document.querySelectorAll<HTMLButtonElement>("[data-abre]").forEach(b=>b.onclick=()=>{const alvo=$(b.dataset.abre!);alvo.hidden=!alvo.hidden;b.setAttribute("aria-expanded",String(!alvo.hidden));});
   /* ---------- leitura periódica ---------- */
   let contaTaxa=0;
   setInterval(async()=>{

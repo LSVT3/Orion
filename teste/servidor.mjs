@@ -121,11 +121,13 @@ try {
     setInterval(() => { const m = document.getElementById("modal"); if (window.__auto && m && !m.hidden) { const c = document.getElementById("modal-check"); if (!document.getElementById("modal-exige").hidden && !c.checked) c.click(); window.__dialogos.push(document.getElementById("modal-texto").textContent); document.getElementById("modal-ok").click(); } }, 50);
   });
   const txt = id => pag.$eval("#" + id, e => e.textContent);
+  await pag.evaluateOnNewDocument(() => { window.__semSync = true; });
   await pag.goto(`http://127.0.0.1:${PORTA}/`);
   await pag.$eval("#ip", e => { e.value = "127.0.0.1"; });
   await pag.$eval("#porta", (e, p) => { e.value = p; }, String(placa.porta));
-  await pag.click("#wifi");
+  await pag.select("#placa-tipo", "wifi"); await pag.click("#placa-ligar");
   await pag.waitForFunction(() => document.getElementById("modo").textContent.startsWith("Conectado"), { timeout: 8000 });
+  await pag.click("[data-aba=controle]");
   ok("tela conecta por Wi-Fi", (await txt("modo")) === "Conectado: On-Step");
   await espera(2500);
   ok("tela lê altura/azimute da placa", (await txt("alt")) === "45°" && (await txt("az")) === "180°", (await txt("alt")) + " " + (await txt("az")));
@@ -221,21 +223,21 @@ try {
   const difA = (horasA(srC) - (5 + 35 / 60 + 17 / 3600)) * 3600;
   ok("época J2000: a placa recebe a posição já corrigida para hoje (cerca de 80 s à frente nessa região)", difA > 60 && difA < 100, `${difA.toFixed(1)} s`);
 
-  // aba Telescópio: placa por Wi-Fi + câmera falsa pela interface
-  await pag.click("[data-aba=telescopio]");
-  ok("aba Telescópio mostra dados da placa (Wi-Fi)", (await txt("p-fw")) === "On-Step" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
+  // Configurações: placa por Wi-Fi + câmera falsa pela interface
+  await pag.click("[data-aba=config]");
+  ok("Configurações mostra dados da placa (Wi-Fi)", (await txt("p-fw")) === "On-Step" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
   await pag.$eval("#tfocal", e => { e.value = "1000"; e.dispatchEvent(new Event("input")); });
   await pag.$eval("#tabertura", e => { e.value = "200"; e.dispatchEvent(new Event("input")); });
-  await pag.click("[data-aba=camera]"); await pag.click("#camconectar");
+  await pag.click("[data-aba=conexao]"); await pag.click("#camconectar"); await pag.click('[data-abre="op-camera"]');
   await pag.waitForFunction(() => document.getElementById("camnome").textContent.startsWith("Conectada"), { timeout: 15000 });
-  await pag.click("[data-aba=telescopio]");
+  await pag.click("[data-aba=config]");
   ok("câmera conectada: modelo", (await txt("c-nome")) === "Camera falsa (teste)", await txt("c-nome"));
   ok("câmera conectada: resolução lida sozinha", (await txt("c-res")).startsWith("64 × 48 px"), await txt("c-res"));
   ok("câmera conectada: pixel, tipo e binning", (await txt("c-pixel")) === "3,76 µm" && (await txt("c-tipo")) === "Colorida" && (await txt("c-bin")) === "4×", [await txt("c-pixel"), await txt("c-tipo"), await txt("c-bin")].join(" | "));
   ok("escala calculada com 1000 mm (206,265 x 3,76 / 1000)", (await txt("g-escala1")) === "0,78 ″/px" && (await txt("g-escala2")) === "1,55 ″/px", (await txt("g-escala1")) + " | " + (await txt("g-escala2")));
   ok("razão focal f/5,0 (1000/200)", (await txt("t-fnum")) === "f/5,0", await txt("t-fnum"));
   // foto de verdade (câmera e ASTAP falsos): a imagem aparece na prévia da tela
-  await pag.click("[data-aba=camera]"); await pag.click("#solveagora");
+  await pag.click("[data-aba=conexao]"); await pag.click("#solveagora");
   await pag.waitForFunction(() => /sincronizada|ASTAP|Erro|erro/.test(document.getElementById("passos").textContent), { timeout: 30000 });
   ok("a foto da câmera aparece na prévia da tela (PNG)", await pag.$eval("#previa", e => !e.hidden) && await pag.$eval("#previa-img", e => e.src.startsWith("data:image/png;base64,iVBOR")), await txt("passos"));
   await pag.click("#previa-x");
@@ -292,7 +294,7 @@ try {
 
   // Sincronizar: data, hora e local, com conferência da hora sideral (placa que usa oeste positivo, como o LX200)
   await pag.evaluate(() => { window.__auto = true; });
-  await pag.click("[data-aba=telescopio]");
+  await pag.click("[data-aba=config]");
   await pag.$eval("#tlat", e => { e.value = "-23.5505"; e.dispatchEvent(new Event("input")); });
   await pag.$eval("#tlon", e => { e.value = "-46.6333"; e.dispatchEvent(new Event("input")); });
   await pag.evaluate(() => localStorage.removeItem("onstepbr:longitude-oeste"));
@@ -317,7 +319,7 @@ try {
   await pag2.evaluate(() => localStorage.removeItem("onstepbr:longitude-oeste"));
   await pag2.$eval("#ip", e => { e.value = "127.0.0.1"; });
   await pag2.$eval("#porta", (e, p) => { e.value = p; }, String(placa2.porta));
-  await pag2.click("#wifi");
+  await pag2.select("#placa-tipo", "wifi"); await pag2.click("#placa-ligar");
   await pag2.waitForFunction(() => document.getElementById("modo").textContent.startsWith("Conectado"), { timeout: 8000 });
   await pag2.click("#sincronizar");
   await pag2.waitForFunction(() => /^(Placa sincronizada|A placa|A hora sideral)/.test(document.getElementById("aviso").textContent), { timeout: 15000 });

@@ -73,7 +73,7 @@ export function iniciarClima(dep: { servidor: (rota: string, corpo: string) => P
 
   async function atualizar(manual = false) {
     const loc = campos();
-    if (!loc) { estado("Preencha latitude e longitude na aba Telescópio"); return; }
+    if (!loc) { estado("Preencha latitude e longitude nas Configurações"); return; }
     if (buscando) return; buscando = true; el("cl-atualizar").classList.add("girando");
     try {
       const r = await dep.servidor("/clima", JSON.stringify(loc));
@@ -97,7 +97,6 @@ export function iniciarClima(dep: { servidor: (rota: string, corpo: string) => P
   const aoAbrir = () => { mapa(); if (!ultimo || Date.now() - ultimo.atualizado > 10 * 60000) void atualizar(); };
   el("w-clima").onclick = () => { dep.aba("clima"); aoAbrir(); };
   for (const id of ["tlat", "tlon"]) document.getElementById(id)!.addEventListener("change", () => { setTimeout(() => void atualizar(), 300); });
-  document.querySelector('[data-aba="clima"]')!.addEventListener("click", aoAbrir);
   setInterval(() => void atualizar(), 15 * 60000);
   setTimeout(() => void atualizar(), 1500);
 }

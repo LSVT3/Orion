@@ -26,13 +26,6 @@ export function iniciarControles(){
   document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach(b=>{const d=b.dataset.dir;
     segurar(b,async()=>{cmd(":R"+VEL[+$<HTMLInputElement>("vel").value]+"#","");await cmd(":M"+d+"#","");marcarMovimento();},()=>cmd(":Q"+d+"#",""));});
   document.querySelectorAll<HTMLButtonElement>("[data-foco]").forEach(b=>segurar(b,async()=>{cmd(":F3#","");await cmd(":F"+b.dataset.foco+"#","");},()=>cmd(":FQ#","")));
-  $("sair").onclick=tenta(async()=>{
-    if(!await confirmar("Fechar o Orion? Será enviado um comando de parar antes de fechar.","Fechar"))return;
-    await parar();
-    try{await servidor("/sair","{}");}catch(e){}
-    document.body.innerHTML='<p style="padding:40px;font:20px Segoe UI,sans-serif">Orion encerrado. Pode fechar esta janela.</p>';
-    window.close();
-  });
   /* ao fechar a janela com a placa no USB: tenta mandar parar (no Wi-Fi o servidor já faz isso) */
   addEventListener("pagehide",()=>{if(writer)writer.write(new TextEncoder().encode(":Q#"+(temFoco?":FQ#":""))).catch(()=>{});});
   $("noite").onclick=()=>document.body.classList.toggle("noite");

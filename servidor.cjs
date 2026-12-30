@@ -179,6 +179,7 @@ var pendentes = /* @__PURE__ */ new Map();
 var seq = 0;
 var conectada = false;
 var tipo = "ascom";
+var dummy = false;
 var info = {};
 var cancelando = false;
 var fila2 = Promise.resolve();
@@ -202,7 +203,7 @@ function iniciar() {
   const ps32 = process.env.TELESCOPIO_PS32 && process.env.SystemRoot ? import_node_path2.default.join(process.env.SystemRoot, "SysWOW64", "WindowsPowerShell", "v1.0", "powershell.exe") : "powershell.exe";
   const args = ["-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", script];
   if (canon) {
-    if (process.env.TELESCOPIO_CANON_FALSA) args.push("-Falsa");
+    if (dummy || process.env.TELESCOPIO_CANON_FALSA) args.push("-Falsa");
     else args.push("-Dll", acharEdsdk());
   } else if (process.env.TELESCOPIO_CAMERA_FALSA) args.push("-Falsa");
   const p = (0, import_node_child_process2.spawn)(ps32, args);
@@ -266,16 +267,18 @@ var naFila = (f) => {
 var cancelar = () => {
   cancelando = true;
 };
-async function abrir2(qual) {
-  if (tipo !== qual) encerrarPonte();
+async function abrir2(qual, falsa = false) {
+  if (tipo !== qual || dummy !== falsa) encerrarPonte();
   tipo = qual;
+  dummy = falsa;
   const r = await chamar("conectar", {}, qual === "ascom" ? 0 : 3e4);
   conectada = true;
   info = r.info ?? {};
-  return { nome: String(r.nome), info };
+  return { nome: falsa ? "Câmera Dummy" : String(r.nome), info };
 }
 function conectar2(driver = "auto") {
   return naFila(async () => {
+    if (driver === "dummy") return abrir2("canon", true);
     if (driver === "ascom") return abrir2("ascom");
     const tentar = driver === "canon" || (process.env.TELESCOPIO_CANON_FALSA ? true : !process.env.TELESCOPIO_CAMERA_FALSA && !!acharEdsdk());
     if (!tentar) return abrir2("ascom");
@@ -900,7 +903,7 @@ async function tratar(req, res) {
     let r = {};
     if (url.pathname === "/camera/conectar") {
       const j = JSON.parse(corpo.toString() || "{}");
-      r = await conectar2(["canon", "ascom"].includes(j.driver) ? j.driver : "auto");
+      r = await conectar2(["canon", "ascom", "dummy"].includes(j.driver) ? j.driver : "auto");
     } else if (url.pathname === "/camera/foto") {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);

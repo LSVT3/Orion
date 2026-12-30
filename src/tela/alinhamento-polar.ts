@@ -1,4 +1,5 @@
 // Aba Alinhamento: fluxo de 3 pontos e ajuste contínuo (a matemática está em alinhamento.ts).
+import { exigirSync } from "./sincronizar";
 import * as Al from "./alinhamento";
 import { $, aviso, espera, sexa, angulo, G, num1 } from "./base";
 import { alin, cena, guiagem, camera, simulando, rastreando, setCancelado } from "./estado";
@@ -69,7 +70,8 @@ export function iniciarAlinhamento(){
   $("aliniciar").onclick=tenta(async()=>{
     if(alin.ativo)return;
     if(!ligado())return passoAl("Conecte a placa ou use a simulação.");
-    if(!simulando&&!camera)return passoAl("Conecte a câmera (aba Câmera).");
+    if(!await exigirSync())return;
+    if(!simulando&&!camera)return passoAl("Conecte a câmera (aba OnStep).");
     if(cena.altaz)return passoAl("O alinhamento polar só vale para montagem equatorial.");
     if(!rastreando){await garantirRastreio();await espera(1500);} /* o alinhamento precisa de rastreio: o app liga sozinho */
     if(!(await cmd(":GU#")).includes("N"))return passoAl("Espere o telescópio parar de se mover antes de começar.");
@@ -84,7 +86,7 @@ export function iniciarAlinhamento(){
     if(Math.abs(Al.enu(ras[2],dec0,lst0,lat)[1])<0.15)return passoAl("O último ponto ficaria perto do zênite (ou direto a leste/oeste), onde a foto não mostra o ajuste. Aponte mais para o norte/sul, mais perto do meridiano.");
     if(!await confirmar("O telescópio vai girar "+passoGraus+"° em AR para o "+(sentido>0?"oeste":"leste")+", duas vezes, parando para fotografar em 3 pontos. Depois o app continua fotografando sem mover. Confira cabos, tripé e contrapeso. O botão Parar interrompe tudo.","Iniciar","Estou ao lado do telescópio e o caminho está livre."))return;
     setCancelado(false);alin.ativo=true;alin.erro=null;alin.ref=null;
-    $<HTMLButtonElement>("aliniciar").disabled=true;$<HTMLButtonElement>("alconcluir").disabled=false;
+    $("al-erros").hidden=false;$<HTMLButtonElement>("aliniciar").disabled=true;$<HTMLButtonElement>("alconcluir").disabled=false;
     const pts:{s:V3,ha:number}[]=[];
     try{
       for(let k=0;k<3;k++){

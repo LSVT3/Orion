@@ -41,7 +41,7 @@ export function iniciarRastreio(){
   /* velocidade do Go-To (só muda a velocidade das viagens; não move nada) */
   $("gotovel").onchange=tenta(async()=>{
     const v=$<HTMLSelectElement>("gotovel").value;
-    if(!v){$("gotovelrot").textContent="como está na placa";return aviso("Velocidade do Go-To: nada foi mudado na placa.");}
+    if(!v){$("gotovelrot").textContent="";return aviso("Velocidade do Go-To: automática.");}
     if(!ligado()){$<HTMLSelectElement>("gotovel").value="";return aviso("Conecte a placa ou use a simulação.");}
     const antes=parseFloat(await cmd(":GX92#"));
     await cmd(":SX93,"+v+"#","");

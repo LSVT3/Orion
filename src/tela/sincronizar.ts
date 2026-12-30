@@ -1,6 +1,6 @@
 // Envia data, hora e local do computador para a placa e confere a hora sideral.
 import { $, aviso, espera, d2, angulo, num1 } from "./base";
-import { cena, simulando } from "./estado";
+import { cena, simulando, sincronizado, setSincronizado } from "./estado";
 import { confirmar } from "./modal";
 import { ligado, cmd } from "./comunicacao";
 import { tenta } from "./controles";
@@ -26,13 +26,20 @@ export async function lerRelogio(){
     $("sincronizar").classList.toggle("atencao",dif>=5);
   }catch(e){}
 }
+/** todo Go-To passa por aqui: placa sem data, hora e local certos aponta para o lugar errado */
+export async function exigirSync():Promise<boolean>{
+  if(sincronizado||(window as any).__semSync)return true; /* __semSync: só os testes usam */
+  $("sincronizar").classList.add("atencao");
+  if(await confirmar("O Go-To só funciona depois de sincronizar: a placa precisa da data, hora e local certos.","Sincronizar agora"))$("sincronizar").click();
+  return false;
+}
 export function iniciarSincronizar(){
   $("sincronizar").onclick=tenta(async()=>{
     if(!ligado())return aviso("Conecte a placa ou use a simulação.");
     const sLat=campoT("tlat").value.trim(),sLon=campoT("tlon").value.trim(),lat=+sLat,lon=+sLon;
     if(sLat===""||sLon===""||!(Math.abs(lat)<=90)||!(Math.abs(lon)<=180)){
-      aba("telescopio");
-      return aviso("Preencha a latitude e a longitude do local na aba Telescópio (em graus; sul e oeste são negativos).");
+      aba("config");
+      return aviso("Preencha a latitude e a longitude do local nas Configurações (em graus; sul e oeste são negativos).");
     }
     const previa=new Date(),mp=Math.abs(previa.getTimezoneOffset());
     const fuso="UTC"+(previa.getTimezoneOffset()>0?"−":"+")+d2(Math.floor(mp/60))+(mp%60?":"+d2(mp%60):"");
@@ -69,6 +76,7 @@ export function iniciarSincronizar(){
       if(Math.abs(latPlaca-lat)>0.03)nota+=" Atenção: a placa guardou latitude "+num1(latPlaca,3)+"°.";
       cena.lat=latPlaca;
     }
+    setSincronizado(true);
     await lerRelogio();atualizarPlaca();
     aviso("Placa sincronizada: "+t.toLocaleString("pt-BR")+", local "+num1(lat,4)+"° / "+num1(lon,4)+"°."+(simulando?" (Simulação: nada foi enviado ao telescópio.)":" Hora sideral confere.")+nota);
   });

@@ -74,7 +74,7 @@ async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {
     let r: unknown = {};
     if (url.pathname === "/camera/conectar") {
       const j = JSON.parse(corpo.toString() || "{}");
-      r = await camera.conectar(["canon", "ascom"].includes(j.driver) ? j.driver : "auto");
+      r = await camera.conectar(["canon", "ascom", "dummy"].includes(j.driver) ? j.driver : "auto");
     } else if (url.pathname === "/camera/foto") {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);

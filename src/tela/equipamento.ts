@@ -32,7 +32,7 @@ function atualizarTelescopio(){
   $("c-tipo").textContent=c&&c.tipo!==undefined?(TIPOS_SENSOR[c.tipo]??"—"):"—";
   $("c-bin").textContent=c?.maxBin?c.maxBin+"×":"—";
   const ok=!!(f&&pix);
-  $("g-aviso").textContent=ok?"Calculado com a distância focal de "+f+" mm e o pixel da câmera.":(!f?"Preencha a distância focal acima.":"Conecte a câmera na aba Câmera.");
+  $("g-aviso").textContent=ok?"Calculado com a distância focal de "+f+" mm e o pixel da câmera.":(!f?"Preencha a distância focal acima.":"Conecte a câmera na aba OnStep.");
   $("g-escala1").textContent=ok?num1(206.265*pix/f,2)+" ″/px":"—";
   $("g-escala2").textContent=ok&&(c?.maxBin||1)>=2?num1(206.265*pix*2/f,2)+" ″/px":"—";
   $("g-campo").textContent=ok&&c?.resX&&c.resY?num1(c.resX*pix/1000/f*180/Math.PI)+"° × "+num1(c.resY*(c.pixY||pix)/1000/f*180/Math.PI)+"°":"—";

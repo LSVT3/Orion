@@ -34,14 +34,14 @@ try {
   await pag.goto(`http://127.0.0.1:${PORTA}/`); await pag.evaluate(() => localStorage.clear()); await pag.reload();
   await pag.click('.abas [data-aba="controle"]'); await espera(300);
 
-  ok("a aba Clima existe no menu", await pag.$eval('[data-aba="clima"]', e => e.textContent === "Clima"));
+  ok("o Clima não ocupa lugar na barra", (await pag.$('[data-aba="clima"]')) === null);
   ok("o cartão de widgets aparece no Início", await pag.$eval("#w-clima", e => e.getBoundingClientRect().height > 0));
   ok("os ícones foram desenhados", await pag.$eval("#ic-nuvem", e => e.querySelector("path") !== null) && await pag.$eval("#ic-vento", e => e.querySelector("path") !== null));
   ok("sem local preenchido, pede latitude e longitude", /Preencha latitude e longitude/.test(await txt("w-status")), await txt("w-status"));
   ok("e não consulta o clima sem local", pedidos.length === 0);
 
-  // preenche o local (como o usuário na aba Telescópio)
-  await pag.click('.abas [data-aba="telescopio"]');
+  // preenche o local (como o usuário na Configurações)
+  await pag.click('[data-aba="config"]');
   await pag.$eval("#tlat", e => { e.value = "-23.55052"; e.dispatchEvent(new Event("input")); e.dispatchEvent(new Event("change")); });
   await pag.$eval("#tlon", e => { e.value = "-46.63331"; e.dispatchEvent(new Event("input")); e.dispatchEvent(new Event("change")); });
   await pag.click('.abas [data-aba="controle"]');

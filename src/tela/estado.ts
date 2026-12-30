@@ -7,6 +7,9 @@ export let cancelado=false,camera=false,wifi=false,simulando=false,temFoco=false
 export let port:SerialPort|null=null,reader:ReadableStreamDefaultReader<Uint8Array>|null=null,writer:WritableStreamDefaultWriter<Uint8Array>|null=null,alvo:Alvo|null=null;
 export let rastrearAoChegar=0; /* hora em que um Go-To foi aceito: ao chegar, o app liga o rastreio sozinho */
 export let taxa:string|null=null; /* taxa de rastreio que a placa está usando: sideral, lunar ou solar */
+/* vira verdadeiro quando o botão Sincronizar dá certo nesta conexão; sem isso o Go-To não sai */
+export let sincronizado=false;
+export const setSincronizado=(v:boolean)=>{sincronizado=v;};
 export const setCancelado=(v:boolean)=>{cancelado=v;};
 export const setCamera=(v:boolean)=>{camera=v;};
 export const setWifi=(v:boolean)=>{wifi=v;};

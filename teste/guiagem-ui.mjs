@@ -30,6 +30,7 @@ try {
   const pedidos = metodo => phd2.recebidos.filter(m => m.method === metodo);
   const modalVisivel = () => pag.$eval("#modal", e => !e.hidden);
 
+  await pag.evaluateOnNewDocument(() => { window.__semSync = true; });
   await pag.goto(`http://127.0.0.1:${PORTA}/`);
   await pag.click("[data-aba=guiagem]");
   ok("aba Guiagem mostra o painel e alarga a coluna da direita", await visivel("#painel-guiagem") && await pag.$eval(".dir", e => e.classList.contains("larga") && e.getBoundingClientRect().width > 600));
@@ -153,7 +154,7 @@ try {
   await pag.click("#parar"); await espera(600);
   ok("o botão PARAR geral também manda stop_capture ao PHD2", pedidos("stop_capture").length > n0);
   phd2.emitir({ Event: "StartGuiding" }); await aguardar(() => document.getElementById("g-estado").textContent === "● Guiando");
-  await pag.click("[data-aba=conexao]"); await pag.click("#sim");
+  await pag.click("[data-aba=conexao]"); await pag.select("#placa-tipo", "sim"); await pag.click("#placa-ligar");
   await pag.waitForFunction(() => document.getElementById("modo").textContent.startsWith("Simulação"), { timeout: 8000 });
   await pag.click("[data-aba=controle]");
   const botoes = await pag.$$("#alvos button"); await botoes[1].click(); await espera(400);

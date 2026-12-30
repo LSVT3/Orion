@@ -225,7 +225,10 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
             "abortar" { if (-not $Falsa) { [Canon]::Soltar() }; $fimBulb = $null }
             "salvar" {
                 if ($Falsa) {
-                    $b = New-Object System.Drawing.Bitmap(64, 48); $b.Save([string]$p.caminho, [System.Drawing.Imaging.ImageFormat]::Jpeg); $b.Dispose()
+                    $b = New-Object System.Drawing.Bitmap(960, 640); $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear([System.Drawing.Color]::FromArgb(5, 8, 12))
+                    $rnd = New-Object System.Random; $g.SmoothingMode = "AntiAlias" # campo de estrelas de mentira, para a prévia ter o que mostrar
+                    foreach ($i in 1..260) { $d = [Math]::Pow($rnd.NextDouble(), 4) * 6 + 1; $c = 90 + $rnd.Next(166); $br = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($c, $c, $c)); $g.FillEllipse($br, [single]$rnd.Next(960), [single]$rnd.Next(640), [single]$d, [single]$d); $br.Dispose() }
+                    $g.Dispose(); $b.Save([string]$p.caminho, [System.Drawing.Imaging.ImageFormat]::Jpeg); $b.Dispose()
                 } else { [Canon]::Salvar([string]$p.caminho) }
                 Reduzir ([string]$p.caminho) ([string]$p.previa)
             }

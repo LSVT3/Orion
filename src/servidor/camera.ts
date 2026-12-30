@@ -13,6 +13,7 @@ let pendentes = new Map<number, Pendente>();
 let seq = 0;
 let conectada = false;
 let tipo: "ascom" | "canon" = "ascom";
+let dummy = false; /* câmera de mentira escolhida na tela: a ponte Canon em modo falso */
 let info: InfoCamera = {};
 let cancelando = false;
 let fila: Promise<unknown> = Promise.resolve();
@@ -42,7 +43,7 @@ function iniciar() {
   /* o console fica escondido pelo próprio PowerShell (-WindowStyle Hidden). Esconder pelo Node (windowsHide) esconderia junto a janela
      do seletor de câmera do ASCOM, que nasce escondida e nunca aparece. */
   const args = ["-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", script];
-  if (canon) { if (process.env.TELESCOPIO_CANON_FALSA) args.push("-Falsa"); else args.push("-Dll", acharEdsdk()); }
+  if (canon) { if (dummy || process.env.TELESCOPIO_CANON_FALSA) args.push("-Falsa"); else args.push("-Dll", acharEdsdk()); }
   else if (process.env.TELESCOPIO_CAMERA_FALSA) args.push("-Falsa");
   const p = spawn(ps32, args);
   proc = p;
@@ -91,19 +92,20 @@ export const cancelar = () => { cancelando = true; };
 
 export type InfoCamera = { resX?: number; resY?: number; pixX?: number; pixY?: number; maxBin?: number; tipo?: number; descricao?: string };
 
-export type Driver = "auto" | "canon" | "ascom";
+export type Driver = "auto" | "canon" | "ascom" | "dummy";
 
-async function abrir(qual: "canon" | "ascom") {
-  if (tipo !== qual) encerrarPonte();
-  tipo = qual;
+async function abrir(qual: "canon" | "ascom", falsa = false) {
+  if (tipo !== qual || dummy !== falsa) encerrarPonte();
+  tipo = qual; dummy = falsa;
   const r = await chamar("conectar", {}, qual === "ascom" ? 0 : 30000); /* a janela de escolha do ASCOM não tem limite */
   conectada = true; info = (r.info ?? {}) as InfoCamera;
-  return { nome: String(r.nome), info };
+  return { nome: falsa ? "Câmera Dummy" : String(r.nome), info };
 }
 
 /** "auto": se houver uma Canon ligada (e a DLL dela), conecta direto; senão abre a escolha do ASCOM */
 export function conectar(driver: Driver = "auto"): Promise<{ nome: string; info: InfoCamera }> {
   return naFila(async () => {
+    if (driver === "dummy") return abrir("canon", true);
     if (driver === "ascom") return abrir("ascom");
     /* nos testes com a câmera ASCOM falsa, não procura a Canon de verdade */
     const tentar = driver === "canon" || (process.env.TELESCOPIO_CANON_FALSA ? true : !process.env.TELESCOPIO_CAMERA_FALSA && !!acharEdsdk());

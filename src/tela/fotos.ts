@@ -66,12 +66,13 @@ export async function centralizarPorFoto(destino:NonNullable<typeof alvo>){
   }catch(e){passo(e.message);}
   finally{setAlvo(destino);botoesSolve(false);}
 }
+function estadoCamera(ligada:boolean){const b=$("camconectar");b.classList.toggle("ligado",ligada);b.title=ligada?"Câmera conectada":"Conectar a câmera";b.setAttribute("aria-label",b.title);}
 export function iniciarFotos(){
   $("camconectar").onclick=tenta(async()=>{
     const driver=$<HTMLSelectElement>("camdriver").value;
     $("camnome").textContent=driver==="ascom"?"Escolha a câmera na janela do ASCOM (pode abrir atrás do navegador).":"Procurando a câmera...";
-    try{const r=await servidor("/camera/conectar",JSON.stringify({driver}));setCamera(true);$("camnome").textContent="Conectada: "+r.nome;definirCamera(r.nome,r.info||{});}
-    catch(e){$("camnome").textContent=e.message;}
+    try{const r=await servidor("/camera/conectar",JSON.stringify({driver}));setCamera(true);estadoCamera(true);$("camnome").textContent="Conectada: "+r.nome;definirCamera(r.nome,r.info||{});}
+    catch(e){setCamera(false);estadoCamera(false);$("camnome").textContent=e.message;}
   });
   $("previa-img").onclick=()=>$("previa").classList.toggle("grande");
   $("previa-x").onclick=()=>{$("previa").hidden=true;$("previa").classList.remove("grande");};

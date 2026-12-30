@@ -68,7 +68,7 @@ function recalcular() {
   ];
   calculado = Date.now(); sujo = true;
   const lista = $("ceu-lista"); if (!lista.childElementCount) lista.innerHTML = astros.map(a => '<option value="' + a.nome + '">').join(""); /* os nomes não mudam */
-  $("ceu-local").textContent = semLocal ? "Preencha latitude e longitude na aba Telescópio para ver o seu céu (mostrando um céu de exemplo)." : ligado() && lstPlaca ? "Hora e latitude informadas pela placa." : "Calculado pelo relógio do computador e pelo local da aba Telescópio.";
+  $("ceu-local").textContent = semLocal ? "Preencha latitude e longitude nas Configurações para ver o seu céu (mostrando um céu de exemplo)." : ligado() && lstPlaca ? "Hora e latitude informadas pela placa." : "Calculado pelo relógio do computador e pelo local da aba Telescópio.";
   cartao();
 }
 
