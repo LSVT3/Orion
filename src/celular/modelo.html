@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#121315">
+<title>Orion</title>
+<style>
+:root{--bg1:#1b1d20;--bg2:#121315;--card:#212428;--btn:#2e3237;--ink:#ebebec;--soft:#8f949b;--acc:#c4564a;--accink:#fff;--stop:#c4564a;--barra:56px;--pad:clamp(150px,24vh,176px)}
+body.noite{--bg1:#1c0505;--bg2:#0d0000;--card:#1b0303;--btn:#300707;--ink:#ff6b5a;--soft:#b0453a;--acc:#d83a2a;--accink:#160000;--stop:#ff3b25}
+[hidden]{display:none!important}
+*{box-sizing:border-box;font-family:system-ui,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+button,select,input{border:0;border-radius:12px;background:var(--btn);color:var(--ink);padding:12px 14px;font-size:16px;font-weight:600;min-height:46px}
+input{font-weight:500;width:100%}
+input[type=checkbox]{accent-color:var(--acc)}
+button.pri,button.on{background:var(--acc);color:var(--accink)}
+button:disabled{opacity:.4}
+small{color:var(--soft);font-size:13px}
+h2{margin:0 0 10px;font-size:16px}
+
+#topo{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+#topo b{flex:1;font-size:15px}#topo small{display:block}
+#topo button{min-height:40px;padding:8px 12px}
+#corpo{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 0;-webkit-overflow-scrolling:touch}
+.aba{display:none}.aba.on{display:block}
+.aba::after{content:"";display:block;height:112px} /* espaço para o botão Parar, que flutua no canto */
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.linha{display:flex;gap:10px;align-items:center}
+.linha>*{flex:1}
+.grade2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Início cabe numa tela só (sem rolar): telescópio, alvo e controles. O resto fica num cartão abaixo. */
+#aba-inicio{height:100%}
+#principal{display:flex;flex-direction:column;gap:10px;height:calc(100% - 12px)}
+#palco{position:relative;flex:1;min-height:120px;border-radius:16px;overflow:hidden;background:rgba(0,0,0,.18)}
+#cena{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#leitura{position:absolute;left:10px;top:8px;right:10px;font-size:12px;color:var(--soft);display:flex;flex-direction:column;gap:1px;pointer-events:none;font-variant-numeric:tabular-nums}
+#leitura b{color:var(--ink)}
+#alvo-barra{margin:0;padding:10px 12px}
+.alvo-linha{display:flex;gap:10px;align-items:center}.alvo-linha>div{flex:1;min-width:0}
+#alvo-nome{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ir{flex:none;min-height:48px;padding:0 24px;font-size:17px}
+#prog{height:8px;border-radius:4px;background:var(--btn);margin-top:10px;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--acc)}
+#prog-txt{display:block;margin-top:4px}
+
+/* controles no estilo do programa do PC: Home e Parar redondos à esquerda, direcional redondo, velocidades em coluna */
+#controle{display:grid;grid-template-columns:72px var(--pad) 1fr;gap:12px;align-items:stretch}
+.acao{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;padding:0;font-size:13px;color:var(--ink);border-radius:0;min-height:0}
+.acao i{width:46px;height:46px;border-radius:50%;background:var(--btn);display:grid;place-items:center}
+.acao svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#col-acoes{display:flex;flex-direction:column;align-items:center}
+#parar{position:fixed;left:16px;bottom:calc(var(--barra) + env(safe-area-inset-bottom) + 12px);width:72px;z-index:6}
+#parar i{width:60px;height:60px;background:var(--stop);color:#200;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#parar svg{width:26px;height:26px;fill:currentColor;stroke:none}
+.pad{position:relative;width:var(--pad);height:var(--pad);border-radius:50%;overflow:hidden;box-shadow:0 0 0 5px #0004,0 0 0 6px #ffffff1c,0 10px 24px #0006}
+.pad button{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad button[data-dir]{padding:0;border-radius:0;background:var(--btn);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+.pad button[data-dir]:active{background:var(--acc);color:var(--accink)}
+.pad [data-dir=n],.pad [data-dir=s]{left:0;width:100%;height:50%}
+.pad [data-dir=e],.pad [data-dir=w]{top:0;height:100%;width:50%}
+.pad [data-dir=n]{top:0;clip-path:polygon(1.5px 0,calc(100% - 1.5px) 0,50% calc(100% - 1.5px))}
+.pad [data-dir=s]{bottom:0;clip-path:polygon(1.5px 100%,calc(100% - 1.5px) 100%,50% 1.5px)}
+.pad [data-dir=e]{left:0;clip-path:polygon(0 1.5px,calc(100% - 1.5px) 50%,0 calc(100% - 1.5px))}
+.pad [data-dir=w]{right:0;clip-path:polygon(100% 1.5px,1.5px 50%,100% calc(100% - 1.5px))}
+.pad::after{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:var(--card);box-shadow:0 0 0 4px #0006,inset 0 0 0 1px #ffffff26;pointer-events:none} /* miolo, sem função */
+#vels{display:flex;flex-direction:column;gap:6px;justify-content:center}
+#vels button{padding:0;min-height:clamp(34px,5.6vh,44px);font-weight:700;font-size:15px}
+
+#busca{margin-bottom:10px}
+#lista-alvos{list-style:none;margin:0;padding:0}
+#lista-alvos li button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px;background:var(--card);margin-bottom:8px;min-height:56px}
+#lista-alvos li button span{display:block;font-weight:700}
+#lista-alvos li button small{display:block;font-weight:400}
+#lista-alvos li button em{font-style:normal;color:var(--soft);align-self:center;white-space:nowrap}
+#lista-alvos li.baixo button{opacity:.5}
+
+#ev-lista{list-style:none;margin:0;padding:0}
+#ev-lista li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+#ev-lista li i{font-style:normal;font-size:22px;color:var(--acc)}
+#ev-lista li span{flex:1}#ev-lista li b,#ev-lista li small{display:block}
+#ev-destaque{display:flex;gap:14px;align-items:center}
+#ev-destaque canvas{width:96px;height:96px;flex:none}
+#ev-dest-txt{display:flex;flex-direction:column;gap:3px;font-size:14px}
+
+label.campo{display:block;margin-bottom:10px}label.campo small{display:block;margin-bottom:4px}
+
+#carregando{position:fixed;inset:0;z-index:30;background:var(--bg2);pointer-events:none;transition:opacity .35s ease}
+#carregando.saindo{opacity:0}
+#aviso{position:fixed;left:100px;right:16px;bottom:calc(var(--barra) + env(safe-area-inset-bottom) + 12px);background:var(--card);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.5);z-index:5}
+#aviso:empty{display:none}
+#palco #aviso{position:absolute;left:10px;right:10px;bottom:10px;box-shadow:0 2px 10px rgba(0,0,0,.5)} /* no Início a mensagem fica sobre o telescópio, sem cobrir os controles */
+body:not(.inicio) #parar{background:var(--bg2);border-radius:20px;padding:8px 0 6px;box-shadow:0 0 0 1px rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.55)} /* nas outras abas o Parar ganha um fundo, para não se misturar com a lista */
+#abas{height:calc(var(--barra) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;background:var(--bg2);border-top:1px solid rgba(255,255,255,.08);flex:none}
+#abas button{flex:1;border-radius:0;background:none;font-size:13px;color:var(--soft);min-height:var(--barra)}
+#abas button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-content:center;padding:20px;z-index:40}
+.modal .caixa{background:var(--card);border-radius:16px;padding:18px;max-width:420px}
+.modal p{margin:0 0 16px;line-height:1.4}
+.modal .exige{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;font-size:14px}
+.modal .exige input{width:24px;min-height:24px;flex:none}
+</style>
+</head>
+<body class="inicio">
+<header id="topo">
+  <b><span id="modo">Desconectado</span><small id="estado"></small></b>
+  <button id="sincronizar" aria-label="Sincronizar data, hora e local">⟳</button>
+</header>
+
+<main id="corpo">
+  <section id="aba-inicio" class="aba on">
+    <div id="principal">
+      <div id="palco"><canvas id="cena" aria-label="Telescópio"></canvas>
+        <div id="leitura"><span>AR <b id="p-ra">—</b></span><span>Dec <b id="p-dec">—</b></span><span id="p-taxa">—</span></div></div>
+      <div id="alvo-barra" class="card">
+        <div class="alvo-linha"><div><div id="alvo-nome">Nenhum</div><small id="alvo-info">Escolha um alvo na aba Céu</small></div><button id="ir" class="pri">Go-To</button></div>
+        <div id="prog" hidden><i></i></div><small id="prog-txt" hidden></small>
+      </div>
+      <div id="controle">
+        <div id="col-acoes">
+          <button class="acao" id="home" aria-label="Home"><i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></i>Home</button>
+        </div>
+        <div class="pad" id="pad">
+          <button data-dir="n" aria-label="Mover para o norte">N</button>
+          <button data-dir="e" aria-label="Mover para o leste">L</button><button data-dir="w" aria-label="Mover para o oeste">O</button>
+          <button data-dir="s" aria-label="Mover para o sul">S</button>
+        </div>
+        <div id="vels"><button data-vel="0">1×</button><button data-vel="1">8×</button><button data-vel="2">20×</button><button data-vel="3">48×</button></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="grade2">
+        <label class="campo"><small>Rastreio</small><select id="taxasel"><option value="auto">Automático</option><option value="sideral">Sideral</option><option value="lunar">Lunar</option><option value="solar">Solar</option><option value="king">King</option></select></label>
+        <label class="campo"><small>Velocidade do Go-To</small><select id="gotovel"><option value="">Automática</option><option value="5">Bem lenta (50%)</option><option value="4">Lenta (67%)</option><option value="3">Normal (100%)</option><option value="2">Rápida (150%)</option><option value="1">Muito rápida (200%)</option></select></label>
+      </div>
+      <button id="sync" style="width:100%">Sync no alvo</button>
+      <button id="unpark" hidden style="width:100%;margin-top:10px">Liberar montagem</button>
+    </div>
+  </section>
+
+  <section id="aba-ceu" class="aba">
+    <input id="busca" type="search" placeholder="Buscar (M42, Sirius, Lua...)" aria-label="Buscar alvo" autocomplete="off">
+    <label class="linha" style="margin-bottom:10px"><input type="checkbox" id="so-acima" style="width:24px;min-height:24px;flex:none"><span>Só acima do horizonte</span></label>
+    <ul id="lista-alvos"></ul>
+  </section>
+
+  <section id="aba-eclipses" class="aba">
+    <div class="card" id="ev-destaque" hidden><canvas id="ev-disco" width="192" height="192"></canvas><div id="ev-dest-txt"></div></div>
+    <div class="card"><h2>Próximos eclipses</h2><ul id="ev-lista"></ul><small id="ev-aviso"></small></div>
+  </section>
+
+  <section id="aba-ajustes" class="aba">
+    <div class="card">
+      <h2>Placa</h2>
+      <div class="grade2">
+        <label class="campo"><small>IP</small><input id="ip" inputmode="decimal" value="192.168.0.1"></label>
+        <label class="campo"><small>Porta</small><input id="porta" inputmode="numeric" value="9999"></label>
+      </div>
+      <div class="grade2"><button id="conectar" class="pri">Conectar</button><button id="simular">Simulação</button></div>
+    </div>
+    <div class="card">
+      <h2>Local</h2>
+      <div class="grade2">
+        <label class="campo"><small>Latitude (°)</small><input id="lat" inputmode="decimal" placeholder="-23,55"></label>
+        <label class="campo"><small>Longitude (°)</small><input id="lon" inputmode="decimal" placeholder="-46,63"></label>
+      </div>
+    </div>
+    <div class="card"><button id="noite" style="width:100%">Modo noturno</button></div>
+  </section>
+</main>
+<nav id="abas">
+  <button data-aba="inicio" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="eclipses">Eclipses</button><button data-aba="ajustes">Ajustes</button>
+</nav>
+
+<div id="carregando"></div>
+<div id="aviso" role="status"></div>
+<button class="acao" id="parar" aria-label="Parar"><i><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></i>Parar</button>
+
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-texto">
+  <div class="caixa"><p id="modal-texto"></p>
+    <label class="exige" id="modal-exige" hidden><input type="checkbox" id="modal-check"><span id="modal-exige-texto"></span></label>
+    <div class="linha"><button id="modal-cancelar">Cancelar</button><button id="modal-ok" class="pri">Confirmar</button></div></div>
+</div>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>
