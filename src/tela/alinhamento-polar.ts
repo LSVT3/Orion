@@ -77,13 +77,14 @@ async function escolherSugestao(x:Sugestao,botao:Element){
   [...$("al-sugestoes").children].forEach(b=>b.classList.toggle("on",b===botao));
   campoT("alpasso").value=String(x.passo);mostrarPlano(x.paradas);
   await escolherAlvo(x.alvo,null);
+  $("ir").click(); /* vai até a estrela como um Go-To: o mesmo botão, com a mesma confirmação antes de mover */
 }
 async function mostrarSugestoes(){
   const lon=+campoT("tlon").value||-46.6,lst=ligado()?await lstHoras():lstEsperada(agora(),lon),lat=ligado()?cena.lat:+campoT("tlat").value||-23.5;
   const lista=sugerir(lst,lat);
   if(!lista.length)return passoAl("Nenhuma estrela conhecida serve de ponto de partida agora.");
   $("al-sugestoes").replaceChildren(...lista.map(x=>{
-    const b=document.createElement("button");b.textContent=String(x.alvo[0])+" · passo "+x.passo+"°";b.onclick=tenta(()=>escolherSugestao(x,b));return b;
+    const b=document.createElement("button");b.textContent=String(x.alvo[0])+" · passo "+x.passo+"°";b.title="Vai até "+String(x.alvo[0])+" (como o Go-To, pede confirmação) e mostra os 3 pontos no mapa";b.onclick=tenta(()=>escolherSugestao(x,b));return b;
   }));
 }
 export function iniciarAlinhamento(){
