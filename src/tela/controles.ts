@@ -19,7 +19,10 @@ function segurar(b:HTMLElement,ini:()=>Promise<unknown>,fim:()=>unknown){
 }
 export function iniciarControles(){
   /* controle deslizante de velocidade: 1×, 8×, 20×, 48× (comandos :R2#, :R5#, :R6#, :R7#) */
-  $("vel").oninput=()=>{$("velrot").textContent=VELROT[+$<HTMLInputElement>("vel").value];};
+  const botoesVel=[...document.querySelectorAll<HTMLButtonElement>("[data-vel]")];
+  const aplicarVel=()=>{const v=+$<HTMLInputElement>("vel").value;$("velrot").textContent=VELROT[v];botoesVel.forEach(b=>{const on=b.dataset.vel===String(v);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));});};
+  $("vel").oninput=aplicarVel;
+  botoesVel.forEach(b=>b.onclick=()=>{$<HTMLInputElement>("vel").value=b.dataset.vel!;aplicarVel();});
   $("parar").onclick=parar;
   $("home").onclick=tenta(async()=>{if(await confirmar("Mover para o home?","Mover")){await cmd(":hC#","");aviso("Home solicitado.");}});
   $("unpark").onclick=tenta(async()=>conferir(await cmd(":hR#","1"),"Montagem liberada."));
