@@ -1,0 +1,87 @@
+# Publica uma versão do Orion quando uma tag vX.Y.Z é enviada ao GitHub:
+#   node versao.mjs 0.2.0   (e escrever a seção no CHANGELOG.md)
+#   git commit ... && git tag v0.2.0 && git push origin main v0.2.0
+# Gera o zip do Windows e o APK do Android e cria a release com os dois.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: A tag tem que ser igual à versão do package.json
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm run build
+      - run: npm run tipos
+      - name: Monta o zip
+        shell: pwsh
+        run: |
+          $pasta = "Orion-${env:GITHUB_REF_NAME}-windows"
+          New-Item -ItemType Directory $pasta | Out-Null
+          Copy-Item Orion.exe, Abrir.bat, LEIA-ME.txt, LICENCAS.txt, servidor.cjs, tela.html, camera.ps1, canon.ps1 $pasta
+          Compress-Archive $pasta "$pasta.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: "*.zip" }
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run celular
+      - run: npm ci
+        working-directory: celular
+      - run: npx cap sync android
+        working-directory: celular
+      - name: Gera o APK
+        working-directory: celular/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ORION_KEYSTORE_BASE64 }}
+          ORION_KEYSTORE_SENHA: ${{ secrets.ORION_KEYSTORE_SENHA }}
+          ORION_CHAVE_ALIAS: ${{ secrets.ORION_CHAVE_ALIAS }}
+          ORION_CHAVE_SENHA: ${{ secrets.ORION_CHAVE_SENHA }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/orion.jks"
+            export ORION_KEYSTORE="$RUNNER_TEMP/orion.jks"
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Orion-${GITHUB_REF_NAME}-android.apk"
+          else
+            echo "::warning::Sem chave de assinatura nos secrets: o APK sai de depuração e não instala por cima de uma versão anterior."
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Orion-${GITHUB_REF_NAME}-android.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: "*.apk" }
+
+  publicar:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: arquivos, merge-multiple: true }
+      - name: Notas da versão (seção do CHANGELOG.md)
+        run: node versao.mjs --notas "${GITHUB_REF_NAME#v}" > notas.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: arquivos/*
+          body_path: notas.md
+          # 0.x e versões com sufixo (-beta.1) aparecem como pré-lançamento
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-') }}
