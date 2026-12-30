@@ -85,7 +85,7 @@ function texturaGraduacao() {
   });
 }
 function rotulo(texto: string) {
-  const t = canvasTex(128, 128, c => { c.font = "bold 84px Segoe UI, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#9cc3bd"; c.fillText(texto, 64, 70); });
+  const t = canvasTex(128, 128, c => { c.font = "bold 84px Segoe UI, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#8f949b"; c.fillText(texto, 64, 70); });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.85 }));
   s.scale.set(0.16, 0.16, 1); return s;
 }

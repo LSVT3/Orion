@@ -73,7 +73,7 @@ export function desenhar(){
     ctx.fillStyle=ctx.strokeStyle="rgb("+c+")";ctx.lineWidth=0.7;
     ctx.beginPath();f.v.forEach((p,n)=>ctx[n?"lineTo":"moveTo"](...ponto(p)));ctx.closePath();ctx.fill();ctx.stroke();
   });
-  ctx.fillStyle=noite?"#b0453a":"#9cc3bd";ctx.font="bold 14px Segoe UI,sans-serif";ctx.textAlign="center";
+  ctx.fillStyle=noite?"#b0453a":"#8f949b";ctx.font="bold 14px Segoe UI,sans-serif";ctx.textAlign="center";
   ([["N",[0,1,0]],["S",[0,-1,0]],["L",[1,0,0]],["O",[-1,0,0]]] as [string,V3][]).forEach(([t,v])=>ctx.fillText(t,...ponto(soma(vz(v,0.85),[0,0,-1.45]))));
   fimCarregamento();requestAnimationFrame(desenhar);
 }

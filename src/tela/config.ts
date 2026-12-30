@@ -7,9 +7,9 @@ const CHAVE = "onstepbr:tema", CHAVE_FUNDO = "onstepbr:fundo";
 const FUNDOS: [string, string][] = [["", "Montanhas"], ["colinas", "Colinas"], ["horizonte", "Horizonte"], ["estrelas", "Céu estrelado"], ["liso", "Só o degradê"]];
 /** as cores de cada tema ficam no CSS (body[data-tema]); aqui só o nome e as três da amostra */
 const TEMAS: [string, string, string, string, string][] = [
-  ["", "Verde-água", "#0b3d45", "#175057", "#7df0c1"],
+  ["", "Instrumento", "#1b1d20", "#2e3237", "#c4564a"],
+  ["agua", "Verde-água", "#0b3d45", "#175057", "#7df0c1"],
   ["azul", "Azul noite", "#111f3d", "#223a66", "#7ab8ff"],
-  ["grafite", "Grafite", "#1d2024", "#34393f", "#e8eaed"],
   ["roxo", "Roxo", "#231a3d", "#3d2e66", "#c4a5ff"],
   ["ambar", "Âmbar", "#2a1f12", "#4d3a20", "#ffc163"],
   ["preto", "Preto", "#000000", "#1c1f22", "#5fd4ff"],
