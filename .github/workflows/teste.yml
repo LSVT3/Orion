@@ -1,0 +1,8 @@
+# Teste temporario: confere se o Actions desta conta consegue rodar qualquer workflow.
+name: teste
+on: workflow_dispatch
+jobs:
+  oi:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "o Actions esta rodando"
