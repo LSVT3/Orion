@@ -15,7 +15,7 @@ export function aba(nome:string){
 function iniciarDobras(){
   const CHAVE="onstepbr:minimizados";
   let min:string[]=[];try{min=JSON.parse(localStorage.getItem(CHAVE)||"[]");}catch(e){}
-  document.querySelectorAll<HTMLElement>("#painel-controle > .card").forEach(card=>{
+  document.querySelectorAll<HTMLElement>("#painel-controle > .card, #painel-ceu > [data-card=ceu-ver]").forEach(card=>{
     const id=card.dataset.card!,b=document.createElement("button");
     b.className="dobra";b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
     const por=(v:boolean)=>{card.classList.toggle("min",v);b.title=v?"Abrir":"Minimizar";b.setAttribute("aria-label",b.title);b.setAttribute("aria-expanded",String(!v));};

@@ -14,9 +14,11 @@ import { ERROS } from "./alvos";
 import { conferirCancelado, previaSimulada, fotografarEResolver } from "./fotos";
 import { V3 } from "./desenho2d";
 import { campoT } from "./equipamento";
+import { planejar, sugerir, onde, mod24, dif12, Parada, Sugestao } from "./tppa-plano";
+import { marcarPontos, verPontos } from "./ceu";
+import { escolherAlvo } from "./alvos";
+import { lstEsperada, agora } from "./coordenadas";
 
-const mod24=(x:number)=>((x%24)+24)%24;
-const dif12=(x:number)=>(((x+12)%24)+24)%24-12;
 const passoAl=(t:string)=>{$("alstatus").textContent=t;aviso(t);};
 /* AR da placa: "HH:MM:SS" ou "HH:MM.T" */
 function lerRA(t:string){
@@ -65,7 +67,28 @@ function mostrarErroAlinhamento(e:Al.ErroPolar,residuo:number){
   $("al-hora").textContent=new Date().toLocaleTimeString("pt-BR")+(residuo>0.1?" (foto inconsistente)":"");
   $("al-total").className=e.total<0.05?"al-ok":e.total<0.25?"al-medio":"al-ruim";
 }
+/* onde o telescópio vai parar: em texto no cartão e marcado no mapa do céu, para conferir obstruções */
+function mostrarPlano(paradas:Parada[]){
+  marcarPontos(paradas);
+  $("al-plano").hidden=false;
+  $("al-paradas").replaceChildren(...paradas.map((p,i)=>{const li=document.createElement("li");li.textContent=onde(p);return li;}));
+}
+async function escolherSugestao(x:Sugestao,botao:Element){
+  [...$("al-sugestoes").children].forEach(b=>b.classList.toggle("on",b===botao));
+  campoT("alpasso").value=String(x.passo);mostrarPlano(x.paradas);
+  await escolherAlvo(x.alvo,null);
+}
+async function mostrarSugestoes(){
+  const lon=+campoT("tlon").value||-46.6,lst=ligado()?await lstHoras():lstEsperada(agora(),lon),lat=ligado()?cena.lat:+campoT("tlat").value||-23.5;
+  const lista=sugerir(lst,lat);
+  if(!lista.length)return passoAl("Nenhuma estrela conhecida serve de ponto de partida agora.");
+  $("al-sugestoes").replaceChildren(...lista.map(x=>{
+    const b=document.createElement("button");b.textContent=String(x.alvo[0])+" · passo "+x.passo+"°";b.onclick=tenta(()=>escolherSugestao(x,b));return b;
+  }));
+}
 export function iniciarAlinhamento(){
+  $("alsugerir").onclick=tenta(mostrarSugestoes);
+  $("alvernoceu").onclick=()=>verPontos();
   $("alconcluir").onclick=()=>{alin.ativo=false;};
   $("aliniciar").onclick=tenta(async()=>{
     if(alin.ativo)return;
@@ -76,14 +99,11 @@ export function iniciarAlinhamento(){
     if(!rastreando){await garantirRastreio();await espera(1500);} /* o alinhamento precisa de rastreio: o app liga sozinho */
     if(!(await cmd(":GU#")).includes("N"))return passoAl("Espere o telescópio parar de se mover antes de começar.");
     const passoGraus=Math.min(45,Math.max(15,+campoT("alpasso").value||30)),lat=cena.lat;
-    const lst0=await lstHoras(),[ra0,dec0]=await lerRADec(),ha0=dif12(lst0-ra0)*15;
-    if(Math.abs(dec0)>70)return passoAl("Aponte longe do polo (declinação entre -70° e +70°) antes de começar.");
-    let sentido=0; /* +1: para o oeste (AR diminui); -1: para o leste */
-    if(ha0+2*passoGraus<=5)sentido=1;else if(ha0-2*passoGraus>=-90)sentido=-1;
-    else return passoAl("Antes, mova o telescópio (setas ou um alvo) para perto do meridiano, do lado leste: precisa de "+2*passoGraus+"° livres em AR sem passar do meridiano.");
-    const ras=[0,1,2].map(k=>mod24(ra0-sentido*k*passoGraus/15));
-    for(const ra of ras)if(await altura(ra,dec0)<20)return passoAl("Um dos 3 pontos ficaria abaixo de 20° de altura. Escolha uma região mais alta do céu.");
-    if(Math.abs(Al.enu(ras[2],dec0,lst0,lat)[1])<0.15)return passoAl("O último ponto ficaria perto do zênite (ou direto a leste/oeste), onde a foto não mostra o ajuste. Aponte mais para o norte/sul, mais perto do meridiano.");
+    const lst0=await lstHoras(),[ra0,dec0]=await lerRADec();
+    const plano=planejar(ra0,dec0,lst0,passoGraus,lat);
+    if(plano.erro!==undefined)return passoAl(plano.erro);
+    const sentido=plano.sentido,ras=plano.paradas.map(p=>p.ra);
+    mostrarPlano(plano.paradas);
     if(!await confirmar("O telescópio vai girar "+passoGraus+"° em AR para o "+(sentido>0?"oeste":"leste")+", duas vezes, parando para fotografar em 3 pontos. Depois o app continua fotografando sem mover. Confira cabos, tripé e contrapeso. O botão Parar interrompe tudo.","Iniciar","Estou ao lado do telescópio e o caminho está livre."))return;
     setCancelado(false);alin.ativo=true;alin.erro=null;alin.ref=null;
     $("al-erros").hidden=false;$<HTMLButtonElement>("aliniciar").disabled=true;$<HTMLButtonElement>("alconcluir").disabled=false;

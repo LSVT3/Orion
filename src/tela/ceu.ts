@@ -15,6 +15,8 @@ type V = Al.V3;
 type Astro = { nome: string; info: string; alvo: Alvo; v: V; alt: number; az: number; brilho: number };
 
 const vista = { az: 180, alt: 40, fov: 100 };
+/* paradas do TPPA (AR e Dec de hoje), marcadas no mapa */
+let paradas: { ra: number; dec: number }[] = [];
 let visivel = false, seguir = false, sujo = true, escolhido: string | null = null;
 let lst = 0, lat = -23.5, semLocal = false, lstPlaca: { h: number; t: number } | null = null, calculado = 0;
 let estrelas: V[] = [], linhas: V[][] = [], nomesConst: V[] = [], via: V[] = [], grade: V[][] = [], astros: Astro[] = [];
@@ -31,6 +33,14 @@ let tela: HTMLCanvasElement, ctx: CanvasRenderingContext2D;
 const doHorizonte = (alt: number, az: number): V => [Math.cos(alt * G) * Math.sin(az * G), Math.cos(alt * G) * Math.cos(az * G), Math.sin(alt * G)];
 const altDe = (v: V) => Math.asin(Math.max(-1, Math.min(1, v[2]))) / G;
 const azDe = (v: V) => (Math.atan2(v[0], v[1]) / G + 360) % 360;
+
+/** árvores soltas na linha da mata, sempre nos mesmos lugares: azimute, altura e largura (graus) */
+const sorteio = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+const ARVORES = Array.from({ length: 420 }, (_, i) => {
+  const az = (Math.floor(i / 6) * 360 / 70 + sorteio(i, 1) * 4.5) % 360, alt = 0.7 + sorteio(i, 2) ** 2 * 2.3; /* em grupos */
+  return { az, alt, larg: alt * (0.22 + 0.16 * sorteio(i, 3)), pinheiro: sorteio(Math.floor(i / 6), 4) < 0.5 };
+});
+
 /** J2000 (graus) -> vetor no céu do observador agora */
 function noCeu(raGraus: number, dec: number): V { const [r, d] = hoje(raGraus / 15, dec); return Al.enu(r, d, lst, lat); }
 
@@ -68,15 +78,26 @@ function recalcular() {
   ];
   calculado = Date.now(); sujo = true;
   const lista = $("ceu-lista"); if (!lista.childElementCount) lista.innerHTML = astros.map(a => '<option value="' + a.nome + '">').join(""); /* os nomes não mudam */
-  $("ceu-local").textContent = semLocal ? "Preencha latitude e longitude nas Configurações para ver o seu céu (mostrando um céu de exemplo)." : ligado() && lstPlaca ? "Hora e latitude informadas pela placa." : "Calculado pelo relógio do computador e pelo local da aba Telescópio.";
+  $("ceu-local").textContent = semLocal ? "Preencha latitude e longitude nas Configurações para ver o seu céu (mostrando um céu de exemplo)." : "";
   cartao();
 }
 
 /* ---------- desenho ---------- */
+/** o céu é sempre preto, como num planetário; só as marcações por cima (escolhido, TPPA, mira) seguem o tema */
+function cores() {
+  const e = getComputedStyle(document.body), c = (n: string) => e.getPropertyValue("--" + n).trim();
+  return { destaque: c("acc"), sobre: c("accink"), mira: c("stop") };
+}
+/** contorno da paisagem: altura (graus) dos morros e da mata em cada azimute; somas de senos, para fechar a volta */
+const onda = (az: number, k: number, fase: number) => Math.sin(az * k * G + fase);
+const morros = (az: number) => 2.6 + 1.3 * onda(az, 3, 1) + 0.8 * onda(az, 7, 4) + 0.35 * onda(az, 17, 2);
+const mata = (az: number) => 0.9 + 0.45 * onda(az, 5, 0.5) + 0.3 * onda(az, 23, 3) + 0.55 * Math.abs(onda(az, 97, 1) * onda(az, 61, 2));
+
 function desenhar() {
   const W = tela.clientWidth, H = tela.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
   if (tela.width !== Math.round(W * dpr) || tela.height !== Math.round(H * dpr)) { tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const T = cores();
   const noite = document.body.classList.contains("noite");
   tela.style.filter = noite ? "grayscale(1) sepia(1) saturate(7) hue-rotate(-38deg) brightness(.75)" : "";
   const f = doHorizonte(vista.alt, vista.az), r: V = [Math.cos(vista.az * G), -Math.sin(vista.az * G), 0];
@@ -99,7 +120,7 @@ function desenhar() {
     ocupado.push(c); texto(t, x, y, cor, fonte);
   };
   const sel = astros.find(a => a.nome === escolhido);
-  ctx.fillStyle = "#0c1724"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
 
   /* Via Láctea: faixa suave em camadas, um traço contínuo por camada para não marcar emendas */
   if (ver("ceu-via")) {
@@ -108,20 +129,25 @@ function desenhar() {
     viaTela ??= document.createElement("canvas");
     if (viaTela.width !== w || viaTela.height !== h) { viaTela.width = w; viaTela.height = h; }
     const v = viaTela.getContext("2d")!;
-    v.setTransform(1, 0, 0, 1, 0, 0); v.clearRect(0, 0, w, h); v.setTransform(E, 0, 0, E, 0, 0); v.lineJoin = "round";
-    for (const [larg, alfa] of [[0.11, 0.07], [0.045, 0.06]]) {
-      v.strokeStyle = "rgba(156,178,200," + alfa + ")"; v.lineWidth = larg * S * 0.6; v.beginPath();
-      let solto = true;
-      for (const vet of via) { const q = p(vet); if (!q) { solto = true; continue; } if (solto) v.moveTo(...q); else v.lineTo(...q); solto = false; }
-      v.stroke();
-    }
+    v.setTransform(1, 0, 0, 1, 0, 0); v.clearRect(0, 0, w, h); v.setTransform(E, 0, 0, E, 0, 0);
+    via.forEach((vet, i) => {
+      const q = p(vet); if (!q) return;
+      const centro = (1 + Math.cos(i * 4 * G)) / 2;
+      for (let k = 0; k < 3; k++) { /* manchas deslocadas, sempre as mesmas, para não ficar uma faixa lisa */
+        const x = q[0] + Math.sin(i * 12.9 + k * 4.1) * S * 0.035, y = q[1] + Math.sin(i * 7.3 + k * 2.7) * S * 0.035;
+        const raio = S * (0.045 + 0.03 * Math.abs(Math.sin(i * 3.7 + k))) * (0.8 + 0.6 * centro);
+        if (x < -raio || x > W + raio || y < -raio || y > H + raio) continue;
+        const g = v.createRadialGradient(x, y, 0, x, y, raio); g.addColorStop(0, "rgba(150,165,200," + (0.028 + 0.05 * centro) + ")"); g.addColorStop(1, "rgba(150,165,200,0)");
+        v.fillStyle = g; v.fillRect(x - raio, y - raio, raio * 2, raio * 2);
+      }
+    });
     ctx.imageSmoothingQuality = "high"; ctx.drawImage(viaTela, 0, 0, w / E, h / E);
   }
   ctx.lineCap = "round";
-  ctx.strokeStyle = "rgba(120,150,180,.13)"; ctx.lineWidth = 1; if (ver("ceu-grade")) grade.forEach(traco);
-  if (ver("ceu-const")) { ctx.strokeStyle = "#31506c"; ctx.lineWidth = 1.1; linhas.forEach(traco); }
+  ctx.strokeStyle = "rgba(110,140,190,.16)"; ctx.lineWidth = 1; if (ver("ceu-grade")) grade.forEach(traco);
+  if (ver("ceu-const")) { ctx.strokeStyle = "rgba(92,124,190,.5)"; ctx.lineWidth = 1; linhas.forEach(traco); }
   if (ver("ceu-nconst")) {
-    if (vista.fov > 35) CONSTELACOES.forEach((c, i) => { const q = p(nomesConst[i]); if (dentro(q, 0)) texto(c[2].toUpperCase().split("").join("\u200a"), q[0], q[1], "#55748f", "10px", "center"); });
+    if (vista.fov > 35) CONSTELACOES.forEach((c, i) => { const q = p(nomesConst[i]); if (dentro(q, 0)) texto(c[2], q[0], q[1], "rgba(130,160,215,.7)", "12px", "center"); });
   }
   const zoom = Math.sqrt(100 / vista.fov), limite = +$<HTMLInputElement>("ceu-qtd").value + Math.log2(100 / vista.fov) * 1.3;
   for (let i = 0; i < ESTRELAS.length; i++) {
@@ -129,18 +155,23 @@ function desenhar() {
     const q = p(estrelas[i]); if (!dentro(q, 5)) continue;
     const bv = e[3] as number, raio = Math.max(0.6, (5.6 - mag) * 0.62) * zoom * 0.85;
     ctx.fillStyle = bv < 0 ? "#cfe0ff" : bv < 0.5 ? "#f4f6ff" : bv < 1 ? "#fff1d0" : "#ffd2a1";
+    if (mag < 2.2) { /* halo das mais brilhantes */
+      const halo = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], raio * 3.4), cor = ctx.fillStyle as string;
+      halo.addColorStop(0, cor + "66"); halo.addColorStop(1, cor + "00");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(q[0], q[1], raio * 3.4, 0, 7); ctx.fill(); ctx.fillStyle = cor;
+    }
     ctx.beginPath(); ctx.arc(q[0], q[1], raio, 0, 7); ctx.fill();
-    if (ver("ceu-nestr") && e[4] && mag < (vista.fov > 60 ? 1.3 : 1.9)) rotulo(e[4] as string, q[0] + raio + 5, q[1] - 1, "#aebfce", "11.5px");
+    if (ver("ceu-nestr") && e[4] && e[4] !== sel?.nome && mag < (vista.fov > 60 ? 1.3 : 1.9)) rotulo(e[4] as string, q[0] + raio + 5, q[1] - 1, "#c9d2e0", "12px");
   }
   if (ver("ceu-objetos")) OBJETOS.forEach((o, i) => {
     const a = astros[i + 2], q = a && p(a.v); if (!dentro(q ?? null, 10)) return;
     const [x, y] = q!, s = 4.5 * zoom;
-    ctx.strokeStyle = o[3] === "g" ? "#c98d8d" : o[3] === "n" ? "#86b79b" : "#cdb873"; ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.strokeStyle = o[3] === "g" ? "#b97a7a" : o[3] === "n" ? "#6fae8c" : "#c2a95f"; ctx.lineWidth = 1.2; ctx.beginPath();
     if (o[3] === "g") ctx.ellipse(x, y, s * 1.35, s * 0.7, -0.5, 0, 7); /* símbolos clássicos de atlas */
     else if (o[3] === "n") ctx.rect(x - s, y - s, s * 2, s * 2);
     else { if (o[3] === "a") ctx.setLineDash([2, 2.5]); ctx.arc(x, y, s, 0, 7); if (o[3] === "f") { ctx.moveTo(x - s, y); ctx.lineTo(x + s, y); ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); } }
     ctx.stroke(); ctx.setLineDash([]);
-    if ((vista.fov < 75 || o[4]) && a !== sel) rotulo(o[2], x + s + 4, y + 8, "#8095a8", "10.5px");
+    if ((vista.fov < 75 || o[4]) && a !== sel) rotulo(o[2], x + s + 4, y + 8, "#8d97a8", "11px");
   });
   const ql = lua && p(lua.v);
   if (dentro(ql ?? null)) {
@@ -160,19 +191,55 @@ function desenhar() {
   const ox = (q(h1) * (h2[1] - h3[1]) + q(h2) * (h3[1] - h1[1]) + q(h3) * (h1[1] - h2[1])) / d;
   const oy = (q(h1) * (h3[0] - h2[0]) + q(h2) * (h1[0] - h3[0]) + q(h3) * (h2[0] - h1[0])) / d;
   const raio = Math.hypot(h1[0] - ox, h1[1] - oy);
-  if (ver("ceu-chao")) { ctx.fillStyle = "rgba(14,24,20,.93)"; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(ox, oy, raio, 0, Math.PI * 2, true); ctx.fill("evenodd"); }
-  ctx.strokeStyle = "#6f8d76"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(ox, oy, raio, 0, 7); ctx.stroke();
-  ["N", "NE", "L", "SE", "S", "SO", "O", "NO"].forEach((n, i) => { const c = p(doHorizonte(-2.6, i * 45)); if (dentro(c ?? null, 0)) texto(n, c![0], c![1], "#b9cdbd", i % 2 ? "11px" : "bold 14px", "center"); });
+  /* brilho do ar junto ao horizonte, depois o chão: morros ao longe e a mata na frente */
+  if (ver("ceu-chao")) {
+    const faixa = 0.42 * S, ar = ctx.createRadialGradient(ox, oy, Math.max(0, raio - faixa), ox, oy, raio);
+    for (const [k, a] of [[0, 0], [0.45, 0.05], [0.75, 0.14], [0.92, 0.27], [1, 0.38]]) ar.addColorStop(k, "rgba(72,104,156," + a + ")");
+    ctx.fillStyle = ar; ctx.beginPath(); ctx.arc(ox, oy, raio, 0, 7); ctx.fill();
+    ctx.fillStyle = "#0a100c"; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(ox, oy, raio, 0, Math.PI * 2, true); ctx.fill("evenodd");
+    for (const [altura, cor] of [[morros, "#1a2737"], [mata, "#0a100c"]] as const) {
+      ctx.fillStyle = ctx.strokeStyle = cor; ctx.lineWidth = 1;
+      for (let az = 0; az < 360; az += 0.75) {
+        const a = p(doHorizonte(altura(az), az)), b = p(doHorizonte(altura(az + 0.75), az + 0.75)), c2 = p(doHorizonte(-0.4, az + 0.75)), d2 = p(doHorizonte(-0.4, az));
+        if (!a || !b || !c2 || !d2 || !(dentro(a, 200) || dentro(d2, 200))) continue;
+        ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c2); ctx.lineTo(...d2); ctx.closePath(); ctx.fill(); ctx.stroke(); /* o traço tapa a emenda */
+      }
+    }
+    ctx.fillStyle = "#0a100c";
+    for (const t of ARVORES) {
+      const ponto = (dx: number, alt: number) => p(doHorizonte(alt, t.az + dx * t.larg));
+      const base = ponto(0, 0); if (!dentro(base, 120)) continue;
+      /* meia silhueta (largura, altura de 0 a 1), espelhada para o outro lado */
+      const meia = t.pinheiro ? [[0.9, 0.2], [0.35, 0.42], [0.65, 0.45], [0.2, 0.7], [0.4, 0.72], [0, 1]] : [[0.15, 0.3], [0.85, 0.45], [1, 0.68], [0.6, 0.92], [0, 1]];
+      const lados = [...meia.map(([x, y]) => [x, y]), ...meia.slice(0, -1).reverse().map(([x, y]) => [-x, y])];
+      ctx.beginPath();
+      [[0.15, -0.2], ...lados, [-0.15, -0.2]].forEach(([x, y], i) => { const q2 = ponto(x, y * t.alt + 0.3); if (q2) i ? ctx.lineTo(...q2) : ctx.moveTo(...q2); });
+      ctx.fill();
+    }
+  } else { ctx.strokeStyle = "#4a5a6e"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ox, oy, raio, 0, 7); ctx.stroke(); }
+  ["N", "NE", "L", "SE", "S", "SO", "O", "NO"].forEach((n, i) => { const c = p(doHorizonte(-3, i * 45)); if (dentro(c ?? null, 0)) texto(n, c![0], c![1], "#d9605a", i % 2 ? "bold 13px" : "bold 22px", "center"); });
+
+  /* as 3 paradas do TPPA: o caminho do tubo em tracejado e um número em cada foto */
+  if (paradas.length) {
+    const caminho: V[] = [], [a, , c] = paradas, giro = ((c.ra - a.ra + 36) % 24) - 12;
+    for (let i = 0; i <= 40; i++) caminho.push(Al.enu(a.ra + giro * i / 40, a.dec, lst, lat));
+    ctx.strokeStyle = T.destaque; ctx.lineWidth = 1.6; ctx.setLineDash([6, 6]); traco(caminho); ctx.setLineDash([]);
+    paradas.forEach((x, i) => {
+      const q3 = p(Al.enu(x.ra, x.dec, lst, lat)); if (!dentro(q3, 0)) return;
+      ctx.fillStyle = T.destaque; ctx.beginPath(); ctx.arc(q3[0], q3[1], 11, 0, 7); ctx.fill();
+      texto(String(i + 1), q3[0], q3[1] + 0.5, T.sobre, "bold 13px", "center");
+    });
+  }
 
   /* escolhido e mira do telescópio */
   const qsel = sel ? p(sel.v) : null;
   const qm = ligado() && mira.pronta ? p(doHorizonte(mira.alt, mira.az)) : null;
-  if (qm && qsel && Math.hypot(qm[0] - qsel[0], qm[1] - qsel[1]) > 24) { ctx.strokeStyle = "rgba(255,159,90,.55)"; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(...qm); ctx.lineTo(...qsel); ctx.stroke(); ctx.setLineDash([]); }
-  if (qsel) { ctx.strokeStyle = "#dbe7f0"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(qsel[0], qsel[1], 13, 0, 7); ctx.stroke(); texto(sel!.nome, qsel[0] + 18, qsel[1] - 14, "#eef4f8", "600 13px"); }
+  if (qm && qsel && Math.hypot(qm[0] - qsel[0], qm[1] - qsel[1]) > 24) { ctx.strokeStyle = T.mira; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(...qm); ctx.lineTo(...qsel); ctx.stroke(); ctx.setLineDash([]); }
+  if (qsel) { ctx.strokeStyle = T.destaque; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(qsel[0], qsel[1], 13, 0, 7); ctx.stroke(); texto(sel!.nome, qsel[0] + 18, qsel[1] - 14, "#fff", "600 13px"); }
   if (qm) {
-    const [x, y] = qm; ctx.strokeStyle = "#ff9f5a"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7);
+    const [x, y] = qm; ctx.strokeStyle = T.mira; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7);
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x + a * 10, y + b * 10); ctx.lineTo(x + a * 26, y + b * 26); }
-    ctx.stroke(); texto("telescópio", x, y + 37, "#ff9f5a", "11px", "center");
+    ctx.stroke(); texto("telescópio", x, y + 37, T.mira, "600 12px", "center");
   }
   alvosNaTela = astros.map(a => { const q2 = p(a.v); return dentro(q2, 0) ? { a, x: q2[0], y: q2[1] } : null; }).filter((x): x is { a: Astro; x: number; y: number } => !!x);
 }
@@ -181,8 +248,8 @@ let alvosNaTela: { a: Astro; x: number; y: number }[] = [];
 /* ---------- cartão da direita ---------- */
 function cartao() {
   const a = astros.find(x => x.nome === escolhido);
-  $("ceu-nome").textContent = a ? a.nome : "Clique num astro";
-  $("ceu-info").textContent = a ? a.info : "Estrelas com nome, objetos, Lua e Sol.";
+  $("ceu-nome").textContent = a ? a.nome : "Céu";
+  $("ceu-info").textContent = a ? a.info : "";
   $("ceu-pos").textContent = a ? (a.alt < 0 ? "Abaixo do horizonte" : "Altura " + Math.round(a.alt) + "° · azimute " + Math.round(a.az) + "°") : "";
   $<HTMLButtonElement>("ceu-ir").disabled = !a || a.alt < 0 || !ligado();
 }
@@ -214,6 +281,16 @@ async function atualizar() {
   if (atualizando) return; atualizando = true; calculado = Date.now();
   try { lstPlaca = ligado() ? { h: await lstHoras(), t: Date.now() } : null; } catch (e) { lstPlaca = null; }
   recalcular(); atualizando = false;
+}
+
+export function marcarPontos(p: { ra: number; dec: number }[]) { paradas = p; sujo = true; }
+/** abre o mapa olhando para o meio das paradas */
+export function verPontos() {
+  document.querySelector<HTMLButtonElement>('[data-aba="ceu"]')!.click();
+  if (!paradas.length) return;
+  const m = Al.enu(paradas[1].ra, paradas[1].dec, lst, lat);
+  seguir = false; $<HTMLInputElement>("ceu-seguir").checked = false;
+  vista.az = azDe(m); vista.alt = Math.max(5, Math.min(89, altDe(m))); sujo = true;
 }
 
 /** a aba foi aberta ou fechada */
@@ -249,6 +326,7 @@ export function iniciarCeu() {
   tela.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1 / 1.15 : 1.15); }, { passive: false });
   addEventListener("resize", () => (sujo = true));
   $("noite").addEventListener("click", () => (sujo = true));
+  $("temas").addEventListener("click", () => (sujo = true));
   $("ceu-mais").onclick = () => zoom(1 / 1.3); $("ceu-menos").onclick = () => zoom(1.3);
   const qtd = $<HTMLInputElement>("ceu-qtd"), padrao = [...OPCOES.map(id => $<HTMLInputElement>(id).defaultChecked), qtd.defaultValue] as const;
   const guardar = () => { sujo = true; try { localStorage.setItem(CHAVE, JSON.stringify({ ...Object.fromEntries(OPCOES.map(id => [id, ver(id)])), qtd: qtd.value })); } catch (e) {} };

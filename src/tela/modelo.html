@@ -163,9 +163,17 @@ details summary{cursor:pointer;color:var(--soft);margin-top:8px}
 #ceu{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #ceu:active{cursor:grabbing}
 body.noceu .esq{text-shadow:0 1px 3px #000,0 0 10px #000}
+/* o mapa vai até o alto da janela, por trás das abas */
+@media (min-width:981px){body.noceu #ceu{top:-80px;height:calc(100% + 80px)}}
+#ceu-pos:empty,#ceu-local:empty{display:none}
+#ceu-local:empty{margin:0}
 #ceu-busca{width:100%;margin-bottom:12px}
-#ceu-ir{width:100%}
-.ceu-op{display:grid;gap:8px;margin-bottom:12px;font-size:14px}
+body.noceu .topo .abas button:not(.on),body.noceu .topo>div button{background:var(--card)}
+.ceu-op{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.ceu-op label{position:relative;padding:8px 13px;border-radius:12px;background:var(--btn);font-size:14px;font-weight:600;cursor:pointer;user-select:none;transition:background-color .15s}
+.ceu-op input{position:absolute;opacity:0;pointer-events:none}
+.ceu-op label:has(:checked){background:var(--acc);color:var(--accink)}
+.ceu-op label:has(:focus-visible){outline:2px solid var(--ink)}
 
 /* escolha do tema */
 #temas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -220,6 +228,11 @@ button.estado.ligado{background:#1e8e4e}
   .topo{padding:14px 16px}
 }
 #al-erros[hidden]{display:none}
+#al-sugestoes{display:flex;flex-wrap:wrap;gap:8px}
+#al-sugestoes button{font-size:14px}
+#al-sugestoes button.on{box-shadow:inset 0 0 0 2px var(--acc)}
+#al-plano[hidden]{display:none}
+#al-paradas{margin:10px 0;padding-left:20px;font-size:14px}
 .card.min{padding-top:11px;padding-bottom:11px}
 .card.min>button.dobra{top:7px}
 #painel-controle .pad{margin:12px auto}
@@ -381,6 +394,12 @@ button:not(:disabled):active{transform:scale(.97)}
       <section class="card" data-card="alinhamento">
         <h2>TPPA</h2>
         <small>Three Point Polar Alignment</small>
+        <p class="linha"><button id="alsugerir">Sugerir ponto de partida</button></p>
+        <div id="al-sugestoes"></div>
+        <div id="al-plano" hidden>
+          <ol id="al-paradas"></ol>
+          <button id="alvernoceu">Ver no céu</button>
+        </div>
         <div class="linha" style="margin-top:10px">Passo em AR (°) <input id="alpasso" type="number" value="30" min="15" max="45" step="5" style="width:80px"></div>
         <p class="linha"><button id="aliniciar" class="pri" title="Antes: câmera conectada, distância focal preenchida, montagem perto do meridiano e longe do zênite, sem alinhamento por estrelas ativo na placa.">Iniciar</button><button id="alconcluir" disabled>Concluir</button></p>
         <p id="alstatus"></p>
@@ -444,19 +463,16 @@ button:not(:disabled):active{transform:scale(.97)}
 
     <div id="painel-ceu" class="cam-dir">
       <section class="card" data-card="ceu">
-        <input id="ceu-busca" type="search" list="ceu-lista" placeholder="Procurar: Sirius, M42, Lua..." aria-label="Procurar no mapa" autocomplete="off"><datalist id="ceu-lista"></datalist>
-        <h2 id="ceu-nome">Clique num astro</h2>
-        <small id="ceu-info"></small>
+        <div class="alvotopo"><div><h2 id="ceu-nome">Céu</h2><small id="ceu-info"></small></div><button id="ceu-ir" class="pri" disabled>Go-To</button></div>
         <p id="ceu-pos"></p>
-        <button id="ceu-ir" class="pri" disabled>Go-To</button>
+        <input id="ceu-busca" type="search" list="ceu-lista" placeholder="Procurar: Sirius, M42, Lua..." aria-label="Procurar no mapa" autocomplete="off"><datalist id="ceu-lista"></datalist>
       </section>
       <section class="card" data-card="ceu-ver">
-        <h2>Mostrar no mapa</h2>
-        <div class="ceu-op"><label><input type="checkbox" id="ceu-const" checked> Linhas das constelações</label><label><input type="checkbox" id="ceu-nconst" checked> Nomes das constelações</label><label><input type="checkbox" id="ceu-nestr" checked> Nomes das estrelas</label><label><input type="checkbox" id="ceu-objetos" checked> Nebulosas, galáxias e aglomerados</label><label><input type="checkbox" id="ceu-via" checked> Via Láctea</label><label><input type="checkbox" id="ceu-grade" checked> Grade de altura e azimute</label><label><input type="checkbox" id="ceu-chao" checked> Chão (esconde o que está abaixo do horizonte)</label><label><input type="checkbox" id="ceu-seguir"> Acompanhar o telescópio</label></div>
+        <h2>No mapa</h2>
+        <div class="ceu-op"><label><input type="checkbox" id="ceu-const" checked>Constelações</label><label><input type="checkbox" id="ceu-nconst" checked>Nomes das constelações</label><label><input type="checkbox" id="ceu-nestr" checked>Nomes das estrelas</label><label><input type="checkbox" id="ceu-objetos" checked>Objetos</label><label><input type="checkbox" id="ceu-via" checked>Via Láctea</label><label><input type="checkbox" id="ceu-grade" checked>Grade</label><label><input type="checkbox" id="ceu-chao" checked>Chão</label><label><input type="checkbox" id="ceu-seguir">Seguir telescópio</label></div>
         <div class="rotulo"><span>Quantidade de estrelas</span></div>
         <input id="ceu-qtd" type="range" min="2.5" max="5.4" step="0.1" value="4.6" aria-label="Quantidade de estrelas" style="width:100%">
-        <p style="margin:8px 0"><button id="ceu-padrao">Voltar ao padrão</button></p>
-        <div class="linha"><button id="ceu-mais" aria-label="Aproximar">+</button><button id="ceu-menos" aria-label="Afastar">−</button><small>ou use a roda do mouse</small></div>
+        <div class="linha" style="margin-top:8px"><button id="ceu-menos" aria-label="Afastar">−</button><button id="ceu-mais" aria-label="Aproximar">+</button><button id="ceu-padrao">Padrão</button></div>
         <p style="margin:10px 0 0"><small id="ceu-local"></small></p>
       </section>
     </div>
