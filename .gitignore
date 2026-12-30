@@ -13,3 +13,7 @@ teste/icone-janela.png
 
 # DLLs da Canon: licenciadas, nao vao para o repositorio
 canon/
+
+# chave de assinatura do app Android: nunca vai para o repositorio
+*.jks
+*.keystore

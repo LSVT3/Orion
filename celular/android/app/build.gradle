@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// A versão vem de celular/package.json (node versao.mjs muda as duas pontas juntas).
+// versionCode = MAIOR*10000 + MENOR*100 + CORREÇÃO: 0.2.0 vira 200, 1.0.0 vira 10000.
+def versao = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def numeros = versao.tokenize('-')[0].tokenize('.').collect { it.toInteger() }
+
 android {
     namespace "br.onstep.orion"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +12,8 @@ android {
         applicationId "br.onstep.orion"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode numeros[0] * 10000 + numeros[1] * 100 + numeros[2]
+        versionName versao
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +21,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Com a chave de assinatura nas variaveis de ambiente (o workflow de release poe), o APK sai assinado
+    // sempre com a mesma chave, e uma versao nova instala por cima da anterior.
+    signingConfigs {
+        release {
+            if (System.getenv("ORION_KEYSTORE")) {
+                storeFile file(System.getenv("ORION_KEYSTORE"))
+                storePassword System.getenv("ORION_KEYSTORE_SENHA")
+                keyAlias System.getenv("ORION_CHAVE_ALIAS")
+                keyPassword System.getenv("ORION_CHAVE_SENHA")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("ORION_KEYSTORE")) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
