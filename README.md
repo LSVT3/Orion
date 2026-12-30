@@ -1,47 +1,161 @@
-Orion
-(o repositório no GitHub se chama OnStepBR)
+<p align="center">
+  <img src="docs/imagens/logo.png" alt="Logo do Orion" width="140">
+</p>
 
-1. Instale o Node.js (nodejs.org, versao LTS).
-2. Extraia o zip inteiro e de dois cliques em Orion.exe.
-   (Dica: botao direito > Enviar para > Area de trabalho, para criar o atalho.)
-3. A tela abre numa janela de aplicativo (usa o Edge ou o Chrome, sem barra de
-   endereco) e nao aparece janela preta. Fechar a janela encerra o programa.
-   Tambem da para fechar pelo botao "Fechar o Orion" no menu Conexao.
+<h1 align="center">Orion</h1>
 
-Se algo der errado: veja o arquivo logs\servidor.log.
-Alternativa: Abrir.bat abre o mesmo programa mostrando a janela preta (util para ver erros).
+<p align="center">
+  Controle de telescópio para placas <b>OnStepX</b>, no Windows, em português.<br>
+  Roda no seu computador, sem conta e sem nuvem.
+</p>
 
-USB:   feche outros programas que usem a porta e clique em "Conectar USB" (menu Conexao).
-Wi-Fi: ligue o PC na rede da placa, confira IP e porta, clique em "Conectar Wi-Fi".
-       Os valores preenchidos (192.168.0.1 e 9999) sao um palpite do padrao.
-Teste: clique em "Simulacao" para ver a tela sem a placa.
+<p align="center">
+  <img src="docs/imagens/inicio.png" alt="Tela inicial do Orion: telescópio em 3D no centro, fase da Lua e clima à esquerda, escolha do alvo e controles de movimento à direita" width="900">
+</p>
+<p align="center"><sub>Capturas em modo de simulação (placa, câmera, clima e PHD2 de teste).</sub></p>
 
-CEU (aba Ceu): mapa do ceu do seu local, sem internet. Arraste, use a roda para aproximar, clique num astro
-e use o Go-To. Em "Mostrar no mapa" da para esconder constelacoes, nomes, grade, chao etc.
+---
 
-FOTOGRAFIA (aba Fotografia): escolha a pasta, a quantidade, a exposicao, o ISO, o temporizador e o intervalo
-e clique em "Iniciar fotos". Cada foto aparece na previa. As fotos do plate solve nao sao salvas.
+## O que ele faz
 
-CAMERA (aba Camera)
-Canon EOS (direto, sem ASCOM): precisa da EDSDK.dll da Canon (64 bits). O Orion usa a do Lightroom Classic,
-se estiver instalado; senao, copie a EDSDK.dll (e a EdsImage.dll, se vier junto) para a pasta canon do Orion.
-Ligue a camera no USB, com o seletor em M, sem desligamento automatico, e clique em "Conectar camera".
+### Apontar
 
-Outras cameras (ASCOM):
-1. Instale a plataforma ASCOM (ascom-standards.org) e o driver ASCOM da sua camera.
-2. Nao precisa instalar mais nada (o PowerShell ja vem no Windows).
-3. Abra o programa, clique em "Conectar camera" e escolha a sua.
-Feche o NINA e o programa da camera antes. Teste primeiro com o telescopio parado,
-em simulacao, e depois de dia com a tampa e o caminho livre.
-Se o driver da sua camera for antigo (so 32 bits) e nao aparecer, avise.
+- **Go-To** por catálogo (cerca de 30 mil objetos, o catálogo do ASTAP), por coordenadas AR/Dec ou clicando no mapa do céu. Uma barra mostra o tempo que falta.
+- **Velocidade do Go-To** de 50% a 200% da velocidade-base da placa (comando `:SX93`).
+- **Rastreio** sideral, lunar, solar ou King, ou automático pelo alvo. O Orion lê a taxa real da placa (`:GT#`) e confere em Hz com o valor esperado.
+- **Setas** com quatro velocidades (1×, 8×, 20× e 48×) e o botão **Sync** para dizer à placa que o telescópio está no alvo.
+- **Sol**: o Go-To só segue depois de marcar a caixa de que há filtro solar no telescópio, na luneta guia e no buscador. O Sol nunca entra no plate solve automático.
 
-PLATE SOLVE: usa o ASTAP, instalado em C:\Program Files\astap.
+### Mapa do céu
 
+<img src="docs/imagens/ceu.png" alt="Mapa do céu com estrelas, constelações e a Via Láctea; um quadro branco marca o campo de visão da câmera" width="560" align="right">
 
-  npm install      instala as ferramentas (TypeScript, esbuild, testes)
-  npm run build    gera tela.html e servidor.cjs a partir de src/
-  npm run lancador gera o Orion.exe (usa o compilador que ja vem no Windows)
-  npm run tipos    confere os tipos (tela e servidor)
-  npm test         testes em simulacao, com placa, camera e ASTAP falsos
-O codigo fica em src/tela (interface) e src/servidor (servidor Node).
-tela.html e servidor.cjs sao gerados:
+- Estrelas, constelações, Via Láctea e objetos do céu profundo para o seu local e a hora de agora, sem internet.
+- O telescópio aparece como um **quadro branco do tamanho do campo da câmera**, calculado do tamanho do sensor e da distância focal (no exemplo, 1,7° × 1,1°).
+- Com um alvo escolhido, um arco mostra o caminho e a distância em graus.
+
+<br clear="right">
+
+### Plate solve
+
+<img src="docs/imagens/platesolve.png" alt="Go-To em andamento, com barra de progresso, estado Rastreando e a miniatura da foto tirada" width="560" align="right">
+
+- Com a câmera conectada, o Go-To chega ao alvo, fotografa, resolve com o **ASTAP** e corrige até ficar dentro da tolerância (padrão: 3′ e 4 tentativas, ajustáveis na aba OnStep).
+- "Só fotografar e sincronizar" resolve a foto e sincroniza a placa sem mover o telescópio.
+- A foto do plate solve aparece numa miniatura; ela não é salva em disco.
+
+<br clear="right">
+
+### Fotografia
+
+<img src="docs/imagens/foto.png" alt="Aba Fotografia: a última foto grande no centro, faixa de miniaturas embaixo e os ajustes à direita" width="560" align="right">
+
+- **Canon EOS direto** pelo SDK da Canon (exposição com bulb), ou qualquer câmera **ASCOM**. A opção "Dummy" gera fotos de teste.
+- Pasta de destino, nome, quantidade, exposição, ISO, temporizador e intervalo.
+- A última foto ocupa o palco, no lugar do telescópio 3D, e as da sessão ficam numa faixa de miniaturas.
+
+<br clear="right">
+
+### Alinhamento polar (TPPA)
+
+<img src="docs/imagens/polar.png" alt="Cartão do alinhamento polar com o botão de sugerir ponto de partida e as estrelas sugeridas" width="560" align="right">
+
+- O telescópio gira só em AR (passo de 15° a 45°), fotografa em 3 posições e mostra o erro do eixo em azimute e em altura, com uma seta no 3D.
+- **Sugerir ponto de partida** lista até 3 estrelas de onde o alinhamento cabe inteiro agora (altura acima de 20°, longe do polo e do zênite). Clicar numa delas faz um Go-To até ela, com confirmação.
+- Os 3 pontos aparecem no mapa do céu para você conferir se há obstáculo.
+
+<br clear="right">
+
+### Guiagem
+
+<img src="docs/imagens/guiagem.png" alt="Aba Guiagem com o gráfico do erro em AR e Dec, os pulsos de correção e os valores de RMS, SNR e HFD" width="560" align="right">
+
+- Conecta ao servidor do **PHD2** (no PHD2: *Tools › Enable Server*; porta 4400).
+- Gráfico do erro em AR e Dec, pulsos de correção, RMS, SNR e HFD. Botões para buscar estrela, loop, iniciar, parar, pausar e dither.
+- O Go-To pausa a guiagem antes de mover, e o botão Parar também manda o PHD2 parar de capturar.
+
+<br clear="right">
+
+### Clima, Lua e eclipses
+
+<img src="docs/imagens/clima.png" alt="Tela de clima com ponto de orvalho, pressão, vento, camadas de nuvens e a previsão de 24 horas" width="560" align="right">
+
+- Ao lado do telescópio: fase da Lua (com o lado iluminado certo para o seu hemisfério) e nuvens, temperatura, umidade e vento do seu local, da [Open-Meteo](https://open-meteo.com). O último resultado fica guardado para quando não houver internet. O local sai arredondado (cerca de 1 km).
+- Aviso de **orvalho** quando a temperatura chega a menos de 2 °C do ponto de orvalho, e previsão de 24 horas.
+- O ícone de mapa abre o **satélite do [Windy](https://www.windy.com)** (modo azul) logo abaixo.
+- O cartão **Próximos eclipses** calcula, sem internet, os eclipses solares e lunares para o seu local, com a fração do Sol coberta e o horário do máximo. O erro da posição da Lua é de cerca de 1,3′, então os horários podem variar alguns minutos.
+
+<br clear="right">
+
+### Também
+
+- Telescópio 3D que acompanha a posição da placa, com o modelo escolhido na tela.
+- Seis temas de cor (Configurações) e um modo noturno vermelho.
+- Clicar na aba aberta fecha o painel da direita, e a largura dele pode ser ajustada arrastando a borda.
+
+---
+
+## Instalar
+
+1. Instale o **Node.js** (versão LTS, 18 ou mais nova): <https://nodejs.org>.
+2. Extraia o zip inteiro e dê dois cliques em **`Orion.exe`**. Para criar um atalho: botão direito › Enviar para › Área de trabalho.
+3. A tela abre numa janela de aplicativo (Edge ou Chrome, sem barra de endereço) e não aparece janela preta. Fechar a janela encerra o programa.
+
+Em caso de erro, veja `logs\servidor.log`. O `Abrir.bat` abre o mesmo programa mostrando a janela preta, útil para ver mensagens.
+
+**Opcionais**
+
+| Para quê | O que instalar |
+|---|---|
+| Plate solve | [ASTAP](https://www.hnsky.org/astap.htm) em `C:\Program Files\astap`, com um catálogo de estrelas |
+| Câmera Canon | A `EDSDK.dll` da Canon (64 bits). O Orion usa a do Lightroom Classic, se existir; senão copie a `EDSDK.dll` (e a `EdsImage.dll`, se vier junto) para a pasta `canon` do Orion |
+| Outras câmeras | A plataforma [ASCOM](https://ascom-standards.org) e o driver da sua câmera. Feche o NINA e o programa da câmera antes |
+| Guiagem | O [PHD2](https://openphdguiding.org), com o servidor ligado |
+
+## Primeiro uso
+
+1. **Aba OnStep › Placa OnStep**: escolha *Wi-Fi* (ligue o PC na rede da placa; os valores 192.168.0.1 e 9999 são o padrão do OnStepX), *USB* (escolha a velocidade da porta) ou *Dummy (teste)* para ver o programa sem a placa.
+2. **Configurações** (a engrenagem): preencha a abertura, a distância focal, o tipo de montagem e a **latitude e a longitude** do local (sul e oeste são negativos).
+3. Clique em **Sincronizar** (as setas circulares, no topo). Ele manda data, hora, fuso e local para a placa e confere a hora sideral. O Go-To só funciona depois disso.
+4. Se tiver câmera, conecte-a na aba OnStep (*Câmera*: Automático, Canon, ASCOM ou Dummy).
+5. Escolha um alvo no Início ou no Céu e clique em **Go-To**.
+
+Teste primeiro com o telescópio parado ou em simulação, e de dia com a tampa e o caminho livres.
+
+## Como o servidor se protege
+
+- Escuta só em `127.0.0.1`, e só aceita requisições com `Host` local e um cabeçalho próprio da tela. Outras páginas abertas no navegador não conseguem comandar o telescópio.
+- Cada requisição leva um único comando LX200/OnStepX; o servidor recusa texto com mais de um comando.
+- Ao encerrar, se estiver conectado por Wi-Fi, envia `:Q#` e `:FQ#` (parar movimento e foco).
+- Os comandos do PHD2 passam por uma lista fixa, com os parâmetros conferidos.
+
+## Para quem quer mexer no código
+
+```
+npm install        instala as ferramentas (TypeScript, esbuild, three.js, testes)
+npm run build      gera tela.html e servidor.cjs a partir de src/
+npm run lancador   gera o Orion.exe (usa o compilador C# que já vem no Windows)
+npm run tipos      confere os tipos (tela e servidor)
+npm test           testes em simulação (placa, câmera, ASTAP, clima e PHD2 falsos)
+```
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/tela` | a interface (TypeScript) |
+| `src/servidor` | o servidor Node (placa por Wi-Fi, ASTAP, câmeras, PHD2, clima) |
+| `camera.ps1`, `canon.ps1` | pontes para as câmeras ASCOM e Canon |
+| `lancador` | o `Orion.exe`, o ícone e a arte do logo |
+| `teste` | os testes; usam portas próprias, nunca a 8765 do programa |
+| `docs/imagens` | as capturas deste README |
+
+`tela.html` e `servidor.cjs` são gerados por `npm run build`; edite sempre os arquivos de `src/`.
+
+## Estado
+
+- Testado em equipamento real: placa OnStepX (FYSETC E4) e câmera Canon T3i.
+- Os testes automáticos (cerca de 590 verificações) rodam todos em simulação.
+- O alinhamento polar ignora a refração da atmosfera (cerca de 2′ de erro na latitude do autor).
+
+## Créditos
+
+O mapa do céu usa dados do [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD de 3 cláusulas), e o telescópio 3D usa o [three.js](https://threejs.org). Plate solve com o [ASTAP](https://www.hnsky.org/astap.htm), guiagem com o [PHD2](https://openphdguiding.org), clima da [Open-Meteo](https://open-meteo.com) e satélite do [Windy](https://www.windy.com). As licenças estão em [`LICENCAS.txt`](LICENCAS.txt).
