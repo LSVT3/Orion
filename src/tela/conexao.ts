@@ -17,7 +17,7 @@ export async function iniciar(){
   $("modo").textContent=(simulando?"Simulação: ":"Conectado: ")+nome;
   atualizarPlaca();lerRelogio();
   estadoPlaca(true);
-  aviso(simulando?"Nada é enviado ao telescópio.":"Conectado. Teste as setas em 1× primeiro.");
+  aviso(simulando?"":"Conectado. Teste as setas em 1× primeiro.");
 }
 const graus=(s:string)=>s.split(/[*:']/)[0].replace("+","")+"°";
 let lendo=false,lendoRapido=false,movendoAte=0,ultimaPosicao="";

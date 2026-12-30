@@ -52,7 +52,7 @@ try {
   await pag.waitForFunction(() => document.getElementById("modo").textContent.startsWith("Simulação"), { timeout: 8000 });
   await pag.click("[data-aba=controle]");
   ok("modo Simulação", (await txt("modo")) === "Simulação: On-Step (simulado)");
-  ok("aviso de simulação", (await txt("aviso")) === "Nada é enviado ao telescópio.");
+  ok("ao ligar a simulação não aparece aviso à toa", (await txt("aviso")) === "");
   await espera(1800);
   bruto.inicio = { alt: await txt("alt"), az: await txt("az"), estado: await txt("estado") };
   ok("altura inicial 24°", bruto.inicio.alt === "24°");
