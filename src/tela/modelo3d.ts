@@ -15,7 +15,7 @@ export type EstadoCena = {
   giro: number; incl: number; zoom: number;   // câmera orbitando (radianos)
   noite: boolean;
   alvo?: V3;              // ponto para onde a câmera olha (padrão: o centro do telescópio)
-  seta: { mover: V3; total: number } | null;  // seta do alinhamento polar
+  seta: { leste: number; cima: number } | null;  // alinhamento polar: quanto o eixo está para leste e acima do polo (graus)
 };
 export type Cena3D = { render: (e: EstadoCena) => void; facesSeta: () => number; pixelsDesenhados: () => number };
 
@@ -402,13 +402,31 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
   azGrupo.add((() => { const c = cil(0.07, 0.07, 0.04, M.tinta, 48); c.position.z = 0; return c; })());
   const braco = caixa(0.05, 0.04, 0.22, M.tinta, 0.006); braco.position.set(0, 0, 0.13); azGrupo.add(braco);
 
-  /* ---------- seta do alinhamento polar ---------- */
-  const seta = new THREE.Group(); seta.visible = false; seta.renderOrder = 20; cena.add(seta);
-  const matSeta = new THREE.MeshBasicMaterial({ color: 0xffbe3c, depthTest: false, transparent: true, opacity: 0.96 });
-  const hastSeta = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 20), matSeta); hastSeta.geometry.rotateX(Math.PI / 2); hastSeta.geometry.translate(0, 0, 0.5);
-  const pontaSeta = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.07, 28), matSeta); pontaSeta.geometry.rotateX(Math.PI / 2); pontaSeta.geometry.translate(0, 0, 0.035);
-  hastSeta.renderOrder = pontaSeta.renderOrder = 20; seta.add(hastSeta, pontaSeta);
-  const trianguloSeta = [hastSeta, pontaSeta].reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3), 0);
+  /* ---------- setas do alinhamento polar, chapadas ----------
+     De lado: deitada no chão, para o lado do L ou do O. De altura: em pé ao lado do pé do tripé que tem de subir ou descer (o do norte: basta ele). */
+  const contorno = (() => { const s = new THREE.Shape(); /* seta apontando para +X, centrada */
+    s.moveTo(-0.3, -0.045); s.lineTo(0.08, -0.045); s.lineTo(0.08, -0.12); s.lineTo(0.3, 0); s.lineTo(0.08, 0.12); s.lineTo(0.08, 0.045); s.lineTo(-0.3, 0.045); s.closePath(); return s; })();
+  const matLado = new THREE.MeshBasicMaterial({ color: 0xffbe3c, side: THREE.DoubleSide, depthTest: false, transparent: true });
+  const setaLado = new THREE.Mesh(new THREE.ShapeGeometry(contorno), matLado); setaLado.renderOrder = 20; setaLado.visible = false; cena.add(setaLado);
+  const texAlt = canvasTex(256, 256, c => { c.fillStyle = "#fff"; c.beginPath(); /* seta para cima, branca: a cor vem do material */
+    [[128, 8], [232, 120], [166, 120], [166, 248], [90, 248], [90, 120], [24, 120]].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.fill(); });
+  const matAlt = new THREE.SpriteMaterial({ map: texAlt, depthTest: false, transparent: true });
+  const setaAlt = new THREE.Sprite(matAlt); setaAlt.scale.set(0.22, 0.22, 1); setaAlt.renderOrder = 20; setaAlt.visible = false; cena.add(setaAlt);
+  /* o quanto falta, escrito junto de cada seta */
+  const placaTexto = () => {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 96;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(0.66, 0.124, 1); s.renderOrder = 21; s.visible = false; cena.add(s);
+    let atual = "";
+    return { s, escrever: (texto: string) => {
+      if (texto === atual) return; atual = texto;
+      const g = c.getContext("2d")!; g.clearRect(0, 0, 512, 96); g.font = "bold 46px Segoe UI, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.lineWidth = 9; g.strokeStyle = "rgba(0,0,0,0.65)"; g.strokeText(texto, 256, 50); g.fillStyle = "#fff"; g.fillText(texto, 256, 50); t.needsUpdate = true;
+    } };
+  };
+  const textoLado = placaTexto(), textoAlt = placaTexto();
+  const corErro = (v: number) => v < 0.05 ? 0x50dc8c : v < 0.25 ? 0xffbe3c : 0xff5a46;
+  const graus = (v: number) => Math.abs(v).toFixed(2).replace(".", ",") + "°";
   let facesSeta = 0;
 
   /* outros telescópios: montados só quando escolhidos; o meu some enquanto um deles está na tela */
@@ -432,7 +450,7 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
     const W = canvas.clientWidth || 640, H = canvas.clientHeight || 480, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     /* só redesenha se algo mudou (poupa a placa de vídeo com o telescópio parado); a sombra só é refeita quando a montagem se mexe */
     const geometria = [n3(e.lat), n3(e.a), n3(e.b), e.altaz, e.modelo].join("|");
-    const k = [W, H, dpr, geometria, n3(e.giro), n3(e.incl), n3(e.zoom || 1), e.noite, e.alvo ? e.alvo.join() : "", e.seta ? e.seta.mover.map(n3).join() + n3(e.seta.total) : ""].join("#");
+    const k = [W, H, dpr, geometria, n3(e.giro), n3(e.incl), n3(e.zoom || 1), e.noite, e.alvo ? e.alvo.join() : "", e.seta ? n3(e.seta.leste) + n3(e.seta.cima) : ""].join("#");
     if (k === chave) return;
     chave = k;
     if (geometria !== chaveGeometria) { trocarModelo(e.modelo || ""); chaveGeometria = geometria; renderer.shadowMap.needsUpdate = true; }
@@ -474,15 +492,23 @@ export function criarCena3D(canvas: HTMLCanvasElement): Cena3D {
       outro.mirar(az, alt); poloGrupo.visible = decGrupo.visible = azGrupo.visible = false;
     }
 
-    /* seta do alinhamento (só no modo equatorial) */
-    if (e.seta && !e.altaz && !e.modelo && Math.hypot(...e.seta.mover) > 0) {
-      const m = e.seta.mover, L = 0.32 + Math.min(0.35, e.seta.total * 0.25), cor = e.seta.total < 0.05 ? 0x50dc8c : e.seta.total < 0.25 ? 0xffbe3c : 0xff5a46;
-      matSeta.color.setHex(cor); seta.visible = true;
-      seta.position.set(...soma([0, 0, ALT + 0.05], P, 0.30));
-      seta.quaternion.setFromUnitVectors(ZZ, v3(m).normalize());
-      hastSeta.scale.set(1, 1, L - 0.07); pontaSeta.position.z = L - 0.07;
-      facesSeta = trianguloSeta;
-    } else { seta.visible = false; facesSeta = 0; }
+    /* setas do alinhamento (só no modo equatorial, com o meu telescópio) */
+    const erro = e.seta && !e.altaz && !e.modelo ? e.seta : null;
+    const lado = !!erro && Math.abs(erro.leste) >= 0.005, alto = !!erro && Math.abs(erro.cima) >= 0.005;
+    setaLado.visible = textoLado.s.visible = lado; setaAlt.visible = textoAlt.s.visible = alto;
+    if (lado) { /* eixo a leste do polo tem de ir para o oeste, e vice-versa */
+      const paraLeste = erro!.leste < 0, y = h * 0.74;
+      matLado.color.setHex(corErro(Math.abs(erro!.leste))); setaLado.position.set(0, y, 0.006); setaLado.rotation.z = paraLeste ? 0 : Math.PI;
+      textoLado.escrever((paraLeste ? "LESTE " : "OESTE ") + graus(erro!.leste)); textoLado.s.position.set(0, y - h * 0.05, 0.2);
+    }
+    if (alto) {
+      /* o eixo sobe levantando o lado para onde ele aponta: no sul, isso é baixar o pé do norte; no norte, levantá-lo */
+      const sobe = erro!.cima < 0, levantaPe = sobe === (h > 0);
+      const x = Math.cos(e.giro) * -0.17, y = PE + Math.sin(e.giro) * 0.17; /* ao lado do pé, visto da câmera */
+      matAlt.color.setHex(corErro(Math.abs(erro!.cima))); matAlt.rotation = levantaPe ? 0 : Math.PI; setaAlt.position.set(x, y, 0.2);
+      textoAlt.escrever((levantaPe ? "LEVANTE O PÉ " : "ABAIXE O PÉ ") + graus(erro!.cima)); textoAlt.s.position.set(x, y, 0.37);
+    }
+    facesSeta = (lado ? 30 : 0) + (alto ? 2 : 0);
 
     /* câmera orbitando: mesma convenção de antes (giro em torno do vertical, incl = elevação) */
     const alvoCam = e.alvo ? v3(e.alvo) : new THREE.Vector3(0, 0, 0.74), dist = 3.4 / (e.zoom || 1);

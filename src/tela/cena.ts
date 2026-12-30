@@ -46,7 +46,7 @@ export function desenhar(){
   if(r3d){
     const e=alin.ativo?alin.erro:null;
     r3d.render({lat:cena.lat,a:cena.a!,b:cena.b!,altaz:cena.altaz,modelo:cena.modelo,giro:cena.giro,incl:cena.incl,zoom:cena.zoom,noite:document.body.classList.contains("noite"),
-      seta:e&&Math.hypot(...e.mover)>0?{mover:e.mover,total:e.total}:null});
+      seta:e?{leste:e.leste,cima:e.cima}:null});
     alin.faces=r3d.facesSeta();(window as any).__3d.quadros++;fimCarregamento();
     requestAnimationFrame(desenhar);return;
   }
