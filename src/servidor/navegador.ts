@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const CANDIDATOS = [
-  ["Microsoft", "Edge", "Application", "msedge.exe"],
   ["Google", "Chrome", "Application", "chrome.exe"],
+  ["Microsoft", "Edge", "Application", "msedge.exe"], /* reserva para quem não tem o Chrome */
 ];
 
 export function acharNavegador(): string | null {
@@ -28,7 +28,7 @@ export function abrirTela(url: string, desanexar = false): ChildProcess | null {
     spawn("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
     return null;
   }
-  const perfil = process.env.TELESCOPIO_PERFIL || path.join(process.env.LOCALAPPDATA || tmpdir(), "OnStepBR", "perfil");
+  const perfil = process.env.TELESCOPIO_PERFIL || path.join(process.env.LOCALAPPDATA || tmpdir(), "OnStepBR", /chrome\.exe$/i.test(exe) ? "perfil-chrome" : "perfil");
   /* TELESCOPIO_NAVEGADOR_EXTRA: argumentos a mais (usado nos testes) */
   const extra = (process.env.TELESCOPIO_NAVEGADOR_EXTRA ?? "").split(" ").filter(Boolean);
   const filho = spawn(exe, [`--app=${url}`, "--window-size=1440,900", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${perfil}`, ...extra],

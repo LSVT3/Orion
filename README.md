@@ -34,6 +34,8 @@
 - Estrelas, constelações, Via Láctea e objetos do céu profundo para o seu local e a hora de agora, sem internet.
 - O telescópio aparece como um **quadro branco do tamanho do campo da câmera**, calculado do tamanho do sensor e da distância focal (no exemplo, 1,7° × 1,1°).
 - Com um alvo escolhido, um arco mostra o caminho e a distância em graus.
+- O céu muda de cor com o Sol e a Lua, e os ícones embaixo escolhem o que aparece.
+- Nas Configurações, **Escolher no mapa** preenche a latitude e a longitude (o mapa é do OpenStreetMap e precisa de internet).
 - A busca do mapa também procura no **catálogo do ASTAP**: o objeto escolhido aparece no mapa, com Go-To e ficha ali mesmo.
 
 <br clear="right">
@@ -88,7 +90,7 @@
 ### Também
 
 - Telescópio 3D que acompanha a posição da placa, com o modelo escolhido na tela.
-- Seis temas de cor (Configurações) e um modo noturno vermelho.
+- Modo noturno vermelho.
 
 ---
 

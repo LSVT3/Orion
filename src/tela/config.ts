@@ -79,6 +79,5 @@ export function iniciarConfig() {
     b.onclick = () => { aplicar(valor); try { localStorage.setItem(CHAVE, valor); } catch (e) {} };
     $("temas").appendChild(b);
   }
-  let salvo = ""; try { salvo = localStorage.getItem(CHAVE) || ""; } catch (e) {}
-  aplicar(TEMAS.some(t => t[0] === salvo) ? salvo : "");
+  aplicar(""); /* a escolha de cores está oculta: vale sempre o Instrumento, mesmo para quem tinha escolhido outra */
 }

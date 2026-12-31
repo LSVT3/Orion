@@ -21,7 +21,7 @@ function iniciar3D(){
 let carregandoVisivel=true;
 function fimCarregamento(){
   if(!carregandoVisivel)return;carregandoVisivel=false;
-  setTimeout(()=>{const c=$("carregando");c.classList.add("saindo");setTimeout(()=>c.remove(),450);},Math.max(0,1700-performance.now()));
+  setTimeout(()=>{const c=$("carregando");c.classList.add("saindo");setTimeout(()=>c.remove(),450);},Math.max(0,800-performance.now()));
 }
 (window as any).__3d={modo:"carregando",quadros:0,pixels:()=>r3d?r3d.pixelsDesenhados():-1};
 

@@ -9,7 +9,19 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 - A busca da aba Céu também procura no catálogo do ASTAP, com Go-To e ficha por ali.
 - Aviso no topo enquanto a placa está conectada e não sincronizada, no PC e no celular.
 - Instalador para Windows, já com o Node.js junto. O `Abrir.bat` e o zip saíram.
-- Tela de carregamento nova: o Cruzeiro do Sul surge de trás da montanha.
+- A escolha de cores saiu das Configurações: fica o tema Instrumento.
+- Aba Céu redesenhada: busca no alto, ícones embaixo e o cartão do objeto só quando há um escolhido.
+- Céu do mapa com a cor do dia, do crepúsculo, da noite e do luar.
+- Linha do tempo no mapa do céu: avançar, voltar, acelerar ou escolher data e hora.
+- Escolha do local num mapa, nas Configurações.
+- Eclipses no mapa do céu: a Lua passa na frente do Sol (com coroa no total) e entra na sombra da Terra no lunar; o botão Eclipses leva a cada um.
+- Botão Seguir no astro escolhido: a vista o acompanha e ele fica num cartão no Início, abaixo do clima.
+- Seguindo o Sol ou a Lua, o cartão do Início mostra o próprio astro, como na aba Céu, na data e hora escolhidas lá.
+- Com a placa de teste, o mapa do céu continua no seu local e na hora do computador.
+- A placa de teste usa a hora real, então o céu não anoitece mais ao meio-dia na simulação.
+- O desenho do telescópio não dá mais uma volta inteira ao chegar no home.
+- A janela do programa abre maximizada, no Chrome (o Edge só é usado se não houver Chrome).
+- Abertura nova: o Cruzeiro do Sul surge de trás da montanha, uma vez só.
 - Botão (i) com a ficha de cada objeto, no PC e no celular.
 - Planetas como alvos, inclusive na aba Céu.
 - Cartão Lua e clima não cobre mais o texto do Go-To nem a Altura, e o mapa de nuvens pode ser aumentado arrastando a alça.

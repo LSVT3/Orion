@@ -50,7 +50,7 @@ const vaiCorrigir=(a:NonNullable<typeof alvo>)=>$<HTMLInputElement>("gotosolve")
 /* explica por que o Sol ou a Lua parecem abaixo do horizonte (na simulação a hora é fixa; na placa real, pode ser hora ou local errados) */
 async function msgHorizonte(a:Alvo,ra:number,dec:number,h:number){
   const nome=a[3]==="sol"?"O Sol":a[3]==="lua"?"A Lua":a[0],base=nome+" está abaixo do horizonte agora.";
-  if(simulando)return base+" Na simulação a hora sideral é fixa (04:00), por isso isso é esperado; com a placa real a conta usa a hora de verdade.";
+  if(simulando)return base+" Na simulação a hora fica parada no momento em que você conectou.";
   const lat=+campoT("tlat").value,lon=+campoT("tlon").value;
   if(campoT("tlat").value.trim()===""||campoT("tlon").value.trim()===""||!isFinite(lat)||!isFinite(lon))
     return base+" Se não estiver certo, preencha o local nas Configurações e clique em Sincronizar (no topo).";

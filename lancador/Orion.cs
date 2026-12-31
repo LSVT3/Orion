@@ -21,6 +21,7 @@ class Abertura : Form
     [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Mistura { public byte Operacao, Flags, Alfa, Formato; }
     [DllImport("user32.dll", SetLastError = true)] static extern bool UpdateLayeredWindow(IntPtr janela, IntPtr dcDestino, ref Ponto posicao, ref Tamanho tamanho, IntPtr dcOrigem, ref Ponto origem, int corChave, ref Mistura mistura, int flags);
     [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr janela);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr janela, int modo);
     [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr janela, IntPtr dc);
     [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
     [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
@@ -80,18 +81,18 @@ class Abertura : Form
             float falta = 1f - Trecho(t, 150, 1100), sobe = 170f * falta * falta * falta; // chega devagar
             float linha = Trecho(t, 1100, 450);
             if (linha > 0)
-                using (Pen p = new Pen(Color.FromArgb(99, 198, 163), 4f))
+                using (Pen p = new Pen(Color.FromArgb(99, 198, 163), 3f))
                 {
-                    g.DrawLine(p, 128f, 42f + sobe, 128f - 21f * linha, 42f + 128f * linha + sobe);
-                    g.DrawLine(p, 83f, 98f + sobe, 83f + 87f * linha, 98f - 16f * linha + sobe);
+                    g.DrawLine(p, 128f, 41.5f + sobe, 128f - 3.5f * linha, 41.5f + 120f * linha + sobe);
+                    g.DrawLine(p, 84f, 98.5f + sobe, 84f + 86.5f * linha, 98.5f - 16.5f * linha + sobe);
                 }
-            Estrela(g, 128, 42, 10, sobe); Estrela(g, 107, 170, 11, sobe); Estrela(g, 83, 98, 11, sobe);
-            Estrela(g, 170, 82, 9, sobe); Estrela(g, 148, 121, 5, sobe);
+            Estrela(g, 128, 41.5f, 10, sobe); Estrela(g, 124.5f, 161.5f, 12, sobe); Estrela(g, 84, 98.5f, 10.5f, sobe);
+            Estrela(g, 170.5f, 82, 8.5f, sobe); Estrela(g, 148, 121, 4.5f, sobe);
 
             // a montanha vem por cima: o que está abaixo dela fica escondido (o recorte mantém os cantos arredondados)
             g.SetClip(fundo);
-            PointF[] serra = { new PointF(0, 198), new PointF(62, 172), new PointF(112, 196), new PointF(185, 170), new PointF(256, 205), new PointF(256, 257), new PointF(0, 257) };
-            using (Brush b = new SolidBrush(Color.FromArgb(6, 28, 35))) g.FillPolygon(b, serra);
+            PointF[] serra = { new PointF(0, 205), new PointF(61, 175), new PointF(115, 200), new PointF(179, 164), new PointF(256, 195), new PointF(256, 257), new PointF(0, 257) };
+            using (Brush b = new SolidBrush(Color.FromArgb(4, 26, 32))) g.FillPolygon(b, serra);
         }
     }
 
@@ -117,7 +118,7 @@ class Abertura : Form
         {
             foreach (Process q in Process.GetProcessesByName(nome))
             {
-                try { if (q.MainWindowTitle.StartsWith("Orion")) return true; } catch { } finally { q.Dispose(); }
+                try { if (q.MainWindowTitle.StartsWith("Orion")) { ShowWindow(q.MainWindowHandle, 3 /* SW_MAXIMIZE: o Edge ignora --start-maximized numa janela de aplicativo */); return true; } } catch { } finally { q.Dispose(); }
             }
         }
         return false;

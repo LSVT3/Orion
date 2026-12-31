@@ -812,8 +812,9 @@ var import_node_fs4 = require("node:fs");
 var import_node_os5 = require("node:os");
 var import_node_path6 = __toESM(require("node:path"), 1);
 var CANDIDATOS = [
-  ["Microsoft", "Edge", "Application", "msedge.exe"],
-  ["Google", "Chrome", "Application", "chrome.exe"]
+  ["Google", "Chrome", "Application", "chrome.exe"],
+  ["Microsoft", "Edge", "Application", "msedge.exe"]
+  /* reserva para quem não tem o Chrome */
 ];
 function acharNavegador() {
   const pastas = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA];
@@ -830,7 +831,7 @@ function abrirTela(url, desanexar = false) {
     (0, import_node_child_process4.spawn)("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
     return null;
   }
-  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path6.default.join(process.env.LOCALAPPDATA || (0, import_node_os5.tmpdir)(), "OnStepBR", "perfil");
+  const perfil = process.env.TELESCOPIO_PERFIL || import_node_path6.default.join(process.env.LOCALAPPDATA || (0, import_node_os5.tmpdir)(), "OnStepBR", /chrome\.exe$/i.test(exe) ? "perfil-chrome" : "perfil");
   const extra = (process.env.TELESCOPIO_NAVEGADOR_EXTRA ?? "").split(" ").filter(Boolean);
   const filho = (0, import_node_child_process4.spawn)(
     exe,

@@ -10,18 +10,23 @@ export const esc=(a:V3,b:V3)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 export const vet=(a:V3,b:V3):V3=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export const uni=(v:V3)=>vz(v,1/(Math.hypot(...v)||1));
 
+/* último ângulo de AR que deu para saber: perto do polo (onde fica o home) alt/az não dizem onde esse eixo está */
+let arConhecido=0;
 /* ângulos dos dois eixos a partir do que a placa informa */
 export function eixos(){
   const f=cena.lat*G,al=cena.alt*G,z=cena.az*G;
   if(cena.altaz)return [cena.az,cena.alt];
   if(simulando&&sim.eixo)return [sim.eixo.t,sim.eixo.b]; /* perto do polo, alt/az arredondados não dizem onde os eixos estão */
-  if(cena.casa)return [0,0];
+  if(cena.casa){arConhecido=0;return [0,0];}
   const v:V3=[Math.cos(al)*Math.sin(z),Math.cos(al)*Math.cos(z),Math.sin(al)];
   const N:V3=[0,Math.cos(f),Math.sin(f)],M:V3=[0,-Math.sin(f),Math.cos(f)],O:V3=[-1,0,0];
   const dec=Math.asin(Math.max(-1,Math.min(1,esc(v,N))))/G,H=Math.atan2(esc(v,O),esc(v,M))/G;
   const k=cena.lado==="E"?1:cena.lado==="W"?-1:(H>=0?1:-1);
   let t=H-90*k; t=((t+180)%360+360)%360-180;
-  return [t,k*(90-(f<0?-1:1)*dec)];
+  const b=k*(90-(f<0?-1:1)*dec);
+  if(Math.abs(dec)>88.5)return [arConhecido,b]; /* sem isto o desenho dá uma volta inteira ao chegar no home */
+  arConhecido=t;
+  return [t,b];
 }
 
 type Face={v:V3[],normal:V3,cor:number[],b:number,z?:number,topo?:boolean};

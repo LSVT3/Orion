@@ -1,5 +1,6 @@
 // Ponto de entrada da tela: só liga os módulos.
 import { iniciarAlcaLateral } from "./alcalateral";
+import { iniciarMapaLocal } from "./mapa-local";
 import { iniciarGuiagem } from "./guiagem";
 import { aviso } from "./base";
 import { alin, definirGuiagem } from "./estado";
@@ -46,4 +47,5 @@ iniciarEquipamento();
 iniciarAlinhamento();
 definirGuiagem(iniciarGuiagem({servidor,confirmar:(t,r,e)=>confirmar(t,r,e),aviso}));
 iniciarAlcaLateral();
+iniciarMapaLocal();
 desenhar();

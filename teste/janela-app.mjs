@@ -36,7 +36,7 @@ try {
   if (pag) await pag.waitForFunction(() => document.readyState === "complete", { timeout: 8000 }).catch(() => {});
   ok("a tela carregou (título Orion)", pag && (await pag.title()) === "Orion");
   ok("Web Serial (USB) disponível nessa janela", pag && (await pag.evaluate(() => !!navigator.serial)));
-  const consulta = "(Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -like '*--app=http://127.0.0.1:" + PORTA + "*' } | Select-Object -First 1).CommandLine";
+  const consulta = "(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' or Name='msedge.exe'\" | Where-Object { $_.CommandLine -like '*--app=http://127.0.0.1:" + PORTA + "*' } | Select-Object -First 1).CommandLine";
   const linha = execFileSync("powershell", ["-NoProfile", "-Command", consulta], { encoding: "utf8" });
   ok("aberto em modo aplicativo (--app, sem abas) e com perfil próprio", linha.includes(`--app=http://127.0.0.1:${PORTA}`) && linha.includes("--user-data-dir="), linha.slice(0, 200));
 

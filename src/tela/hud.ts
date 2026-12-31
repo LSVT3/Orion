@@ -41,7 +41,12 @@ function iniciarAlcaMapa() {
   try { const t = JSON.parse(localStorage.getItem(CHAVE_MAPA) || "null"); if (t && t.l > 0 && t.a > 0) tam = t; } catch (e) {}
   function aplicar() {
     alca.hidden = mapa.hidden;
-    hud.classList.toggle("grande", !mapa.hidden && tam !== null);
+    /* mapa aberto: o cartão do astro sobe para dentro do clima, ao lado do mapa, para caber na tela */
+    const astro = $("seguido");
+    if (!mapa.hidden && document.body.classList.contains("seguindo")) { if (astro.parentElement !== hud) hud.appendChild(astro); }
+    else if (astro.parentElement === hud) hud.after(astro);
+    /* com um astro seguido embaixo, o mapa não flutua (cobriria o cartão): abre para o lado, no tamanho escolhido */
+    hud.classList.toggle("grande", !mapa.hidden && tam !== null && !document.body.classList.contains("seguindo"));
     if (tam) { hud.style.setProperty("--hud-larg", tam.l + "px"); hud.style.setProperty("--hud-mapa", tam.a + "px"); }
   }
   const salvar = () => { try { localStorage.setItem(CHAVE_MAPA, JSON.stringify(tam)); } catch (e) {} };
@@ -69,6 +74,8 @@ function iniciarAlcaMapa() {
     if (!d[e.key]) return;
     e.preventDefault(); definir(hud.offsetWidth + d[e.key][0], mapa.offsetHeight + d[e.key][1]); salvar();
   });
+  let seguia = false; /* começou ou parou de seguir com o mapa aberto */
+  new MutationObserver(() => { const s = document.body.classList.contains("seguindo"); if (s !== seguia) { seguia = s; aplicar(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(() => { aplicar(); if (!mapa.hidden) mapa.scrollIntoView({ block: "nearest" }); }).observe(mapa, { attributes: true, attributeFilter: ["hidden"] });
   aplicar();
 }
