@@ -27,16 +27,33 @@
 - **Setas** com quatro velocidades (1×, 8×, 20× e 48×) e o botão **Sync** para dizer à placa que o telescópio está no alvo.
 - **Sol**: o Go-To só segue depois de marcar a caixa de que há filtro solar no telescópio, na luneta guia e no buscador.
 
-### Mapa do céu
+### Céu
 
-<img src="docs/imagens/ceu.png" alt="Mapa do céu com estrelas, constelações e a Via Láctea; um quadro branco marca o campo de visão da câmera" width="560" align="right">
+<img src="docs/imagens/ceu.png" alt="Céu noturno com a Via Láctea, estrelas e objetos sobre o horizonte" width="560" align="right">
 
-- Estrelas, constelações, Via Láctea e objetos do céu profundo para o seu local e a hora de agora, sem internet.
-- O telescópio aparece como um **quadro branco do tamanho do campo da câmera**, calculado do tamanho do sensor e da distância focal (no exemplo, 1,7° × 1,1°).
-- Com um alvo escolhido, um arco mostra o caminho e a distância em graus.
-- O céu muda de cor com o Sol e a Lua, e os ícones embaixo escolhem o que aparece.
-- Nas Configurações, **Escolher no mapa** preenche a latitude e a longitude (o mapa é do OpenStreetMap e precisa de internet).
-- A busca do mapa também procura no **catálogo do ASTAP**: o objeto escolhido aparece no mapa, com Go-To e ficha ali mesmo.
+- Via Láctea de imagem real e estrelas até a magnitude 6,5, sem internet.
+- Cor do céu de dia, crepúsculo, noite e luar; atmosfera e chão ligam e desligam.
+- Linha do tempo: avançar, voltar ou escolher data e hora.
+- Eclipses desenhados no Sol e na Lua.
+- Busca, inclusive no catálogo do ASTAP, com Go-To e ficha.
+- **Seguir** um astro: ele fica num cartão no Início.
+- Quadro do campo da câmera sobre o céu e distância até o alvo.
+
+<br clear="right">
+
+### Local
+
+<img src="docs/imagens/mapa.png" alt="Mapa de satélite para escolher o local do telescópio" width="560" align="right">
+
+- Latitude e longitude escolhidas no mapa: satélite (Esri) ou ruas (OpenStreetMap). Precisa de internet.
+
+<br clear="right">
+
+### Eventos
+
+<img src="docs/imagens/eventos.png" alt="Aba Eventos com os próximos eclipses" width="560" align="right">
+
+- Próximos eclipses solares e lunares para o seu local, calculados sem internet.
 
 <br clear="right">
 
@@ -76,20 +93,21 @@
 
 <br clear="right">
 
-### Clima, Lua e eclipses
+### Clima e Lua
 
-<img src="docs/imagens/clima.png" alt="Tela de clima com ponto de orvalho, pressão, vento, camadas de nuvens e a previsão de 24 horas" width="560" align="right">
+<img src="docs/imagens/clima.png" alt="Tela de clima com ponto de orvalho, vento, nuvens e previsão de 24 horas" width="560" align="right">
 
-- Ao lado do telescópio: fase da Lua (com o lado iluminado certo para o seu hemisfério) e nuvens, temperatura, umidade e vento do seu local, da [Open-Meteo](https://open-meteo.com).
-- Aviso de **orvalho** quando a temperatura chega a menos de 2 °C do ponto de orvalho, e previsão de 24 horas.
-- O ícone de mapa abre o **satélite do [Windy](https://www.windy.com)** logo abaixo. Arraste a alça para aumentar o mapa; duplo clique volta ao normal.
-- A aba **Eventos** mostra os **próximos eclipses**: ela calcula, sem internet, os eclipses solares e lunares para o seu local, com a fração do Sol coberta e o horário do máximo. O erro da posição da Lua é de cerca de 1,3′, então os horários podem variar alguns minutos.
+- Fase da Lua, nuvens, temperatura, umidade e vento do local ([Open-Meteo](https://open-meteo.com)).
+- Aviso de orvalho e previsão de 24 horas.
+- Mapa de satélite do [Windy](https://www.windy.com).
 
 <br clear="right">
 
 ### Também
 
-- Telescópio 3D que acompanha a posição da placa, com o modelo escolhido na tela.
+- Telescópio 3D que acompanha a placa.
+- Sons de aviso, com opção para desligar.
+- Aviso quando a placa não está sincronizada ou a placa ou a câmera desconectam.
 - Modo noturno vermelho.
 
 ---
@@ -154,9 +172,9 @@ npm test           testes em simulação (placa, câmera, ASTAP, clima e PHD2 fa
 ## Estado
 
 - Testado em equipamento real: placa OnStepX (FYSETC E4) e câmera Canon T3i.
-- Os testes automáticos (cerca de 590 verificações) rodam todos em simulação.
+- Os testes automáticos (cerca de 600 verificações) rodam todos em simulação.
 - O alinhamento polar ignora a refração da atmosfera (cerca de 2′ de erro na latitude do autor).
 
 ## Créditos
 
-A Via Láctea é a imagem [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), do NASA/Goddard Scientific Visualization Studio (dados Gaia DR2: ESA/Gaia/DPAC). O mapa do céu usa dados do [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD de 3 cláusulas), e o telescópio 3D usa o [three.js](https://threejs.org). Plate solve com o [ASTAP](https://www.hnsky.org/astap.htm), guiagem com o [PHD2](https://openphdguiding.org), clima da [Open-Meteo](https://open-meteo.com) e satélite do [Windy](https://www.windy.com). As licenças estão em [`LICENCAS.txt`](LICENCAS.txt).
+A Via Láctea é a imagem [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), do NASA/Goddard Scientific Visualization Studio (dados Gaia DR2: ESA/Gaia/DPAC). As imagens de satélite do mapa são da Esri. O mapa do céu usa dados do [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD de 3 cláusulas), e o telescópio 3D usa o [three.js](https://threejs.org). Plate solve com o [ASTAP](https://www.hnsky.org/astap.htm), guiagem com o [PHD2](https://openphdguiding.org), clima da [Open-Meteo](https://open-meteo.com) e satélite do [Windy](https://www.windy.com). As licenças estão em [`LICENCAS.txt`](LICENCAS.txt).

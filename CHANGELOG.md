@@ -5,6 +5,8 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 
 ## [Não publicado]
 
+## [0.2.0] - 2026-12-31
+
 - Aviso no topo quando a placa ou a câmera perdem a conexão, com o botão Reconectar.
 - Sons de aviso (Go-To, placa, Parar, fotos, TPPA e guiagem), e dá para desligar nas Configurações.
 - Aviso de placa não sincronizada novo: vermelho, no centro, com o botão Sincronizar.
