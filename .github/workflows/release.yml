@@ -1,7 +1,7 @@
 # Publica uma versão do Orion quando uma tag vX.Y.Z é enviada ao GitHub:
 #   node versao.mjs 0.2.0   (e escrever a seção no CHANGELOG.md)
 #   git commit ... && git tag v0.2.0 && git push origin main v0.2.0
-# Gera o zip do Windows e o APK do Android e cria a release com os dois.
+# Gera o instalador do Windows e o APK do Android e cria a release com os dois.
 name: release
 
 on:
@@ -15,31 +15,19 @@ jobs:
   testes:
     uses: ./.github/workflows/teste.yml
 
-  windows:
-    needs: testes
-    runs-on: windows-latest
+  versao:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
       - name: A tag tem que ser igual à versão do package.json
-        shell: bash
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
-      - run: npm run build
-      - run: npm run tipos
-      - name: Monta o zip
-        shell: pwsh
-        run: |
-          $pasta = "Orion-${env:GITHUB_REF_NAME}-windows"
-          New-Item -ItemType Directory $pasta | Out-Null
-          Copy-Item Orion.exe, Abrir.bat, LEIA-ME.txt, LICENCAS.txt, servidor.cjs, tela.html, camera.ps1, canon.ps1 $pasta
-          Compress-Archive $pasta "$pasta.zip"
-      - uses: actions/upload-artifact@v4
-        with: { name: windows, path: "*.zip" }
+
+  windows:
+    needs: [testes, versao]
+    uses: ./.github/workflows/instalador.yml
 
   android:
-    needs: testes
+    needs: [testes, versao]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

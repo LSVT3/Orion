@@ -1,12 +1,12 @@
 ORION - controle de telescopio para placas OnStepX (Windows)
 
 INSTALAR
-1. Instale o Node.js (nodejs.org, versao LTS, 18 ou mais nova).
-2. Extraia o zip inteiro e de dois cliques em Orion.exe.
-   (Dica: botao direito > Enviar para > Area de trabalho, para criar o atalho.)
+1. Rode o Orion-<versao>-instalador.exe e siga os passos. Nao precisa instalar mais nada.
+2. Abra o Orion pelo atalho.
 3. A tela abre numa janela de aplicativo (Edge ou Chrome, sem barra de endereco), sem janela preta.
    Fechar a janela encerra o programa.
-Se algo der errado, veja logs\servidor.log. O Abrir.bat abre o mesmo programa mostrando a janela preta.
+Se algo der errado, veja logs\servidor.log, na pasta do programa
+(%LOCALAPPDATA%\Programs\Orion).
 
 OPCIONAIS
 - Plate solve: ASTAP em C:\Program Files\astap, com um catalogo de estrelas.

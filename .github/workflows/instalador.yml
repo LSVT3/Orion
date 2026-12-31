@@ -1,0 +1,56 @@
+# Monta o instalador do Windows. Roda na release, quando o instalador muda e à mão (aba Actions > instalador > Run workflow).
+name: instalador
+on:
+  push:
+    branches: [main]
+    paths: ["instalador/**", ".github/workflows/instalador.yml"]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lancador
+      - run: npm run build
+      - name: Junta os arquivos (com o node.exe e a licença dele)
+        shell: pwsh
+        run: |
+          $pasta = "instalador/arquivos"
+          New-Item -ItemType Directory $pasta | Out-Null
+          Copy-Item Orion.exe, LEIA-ME.txt, LICENCAS.txt, LICENSE, servidor.cjs, tela.html, camera.ps1, canon.ps1 $pasta
+          Copy-Item (Get-Command node).Source "$pasta/node.exe"
+          $v = (node --version).Trim()
+          Invoke-WebRequest "https://raw.githubusercontent.com/nodejs/node/$v/LICENSE" -OutFile "$pasta/LICENCA-NODE.txt"
+      - name: Compila o instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+          $versao = node -p "require('./package.json').version"
+          & $iscc "/DVersao=$versao" instalador/orion.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Instala e confere que abre sem Node no sistema
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem instalador/saida/*.exe).FullName
+          Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $app = "$env:LOCALAPPDATA\Programs\Orion"
+          $env:PATH = "C:\Windows\System32"
+          $env:TELESCOPIO_SEM_NAVEGADOR = "1"
+          $p = Start-Process "$app\Orion.exe" -PassThru
+          if (-not $p.WaitForExit(60000)) { throw "o Orion.exe não terminou" }
+          $pagina = Invoke-WebRequest "http://127.0.0.1:8765/" -UseBasicParsing
+          if ($pagina.Content -notmatch "<title>Orion</title>") { throw "o programa instalado não respondeu" }
+          $dono = (Get-Process -Id (Get-NetTCPConnection -LocalPort 8765 -State Listen).OwningProcess).Path
+          if ($dono -ne "$app\node.exe") { throw "usou outro Node: $dono" }
+          Invoke-WebRequest "http://127.0.0.1:8765/sair" -Method Post -Headers @{ "X-Tela" = "1" } -Body "{}" -UseBasicParsing | Out-Null
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: "instalador/saida/*.exe" }

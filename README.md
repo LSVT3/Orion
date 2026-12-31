@@ -94,11 +94,10 @@
 
 ## Instalar
 
-1. Instale o **Node.js** (versão LTS, 18 ou mais nova): <https://nodejs.org>.
-2. Extraia o zip inteiro e dê dois cliques em **`Orion.exe`**. Para criar um atalho: botão direito › Enviar para › Área de trabalho.
-3. A tela abre numa janela de aplicativo (Edge ou Chrome, sem barra de endereço) e não aparece janela preta. Fechar a janela encerra o programa.
+1. Baixe o `Orion-<versão>-instalador.exe` e dê dois cliques. Ele instala só para o seu usuário, sem pedir administrador, e já traz o Node.js.
+2. Abra o Orion pelo atalho. A tela abre numa janela de aplicativo (Edge ou Chrome, sem barra de endereço) e não aparece janela preta. Fechar a janela encerra o programa.
 
-Em caso de erro, veja `logs\servidor.log`. O `Abrir.bat` abre o mesmo programa mostrando a janela preta, útil para ver mensagens.
+Para remover, use *Configurações do Windows › Aplicativos*. Em caso de erro, veja `logs\servidor.log` em `%LOCALAPPDATA%\Programs\Orion`.
 
 **Opcionais**
 

@@ -132,6 +132,9 @@ static class Orion
 {
     static string AcharNode()
     {
+        // o instalador traz o node.exe junto: ele vale mais que o do sistema
+        string junto = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "node.exe");
+        if (File.Exists(junto)) return junto;
         string path = Environment.GetEnvironmentVariable("PATH") ?? "";
         foreach (string pasta in path.Split(';'))
         {

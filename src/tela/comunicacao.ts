@@ -6,7 +6,7 @@ import { sim, simCmd } from "./simulacao";
 
 export const ligado=()=>port||wifi||simulando;
 export async function servidor(rota:string,corpo:BodyInit):Promise<any>{
-  const r=await fetch(rota,{method:"POST",headers:{"X-Tela":"1"},body:corpo}).catch(()=>{throw new Error("O programa fechou. Abra o Abrir.bat de novo.");});
+  const r=await fetch(rota,{method:"POST",headers:{"X-Tela":"1"},body:corpo}).catch(()=>{throw new Error("O programa fechou. Abra o Orion de novo.");});
   const j=await r.json(); if(!r.ok)throw new Error(j.erro); return j;
 }
 let buf="",fila:Promise<unknown>=Promise.resolve();

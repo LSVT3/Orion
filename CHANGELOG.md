@@ -8,6 +8,7 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 - App do celular mais simples: sem a aba Eclipses (continua no PC).
 - A busca da aba Céu também procura no catálogo do ASTAP, com Go-To e ficha por ali.
 - Aviso no topo enquanto a placa está conectada e não sincronizada, no PC e no celular.
+- Instalador para Windows, já com o Node.js junto. O `Abrir.bat` e o zip saíram.
 - Botão (i) com a ficha de cada objeto, no PC e no celular.
 - Planetas como alvos, inclusive na aba Céu.
 - Cartão Lua e clima não cobre mais o texto do Go-To nem a Altura, e o mapa de nuvens pode ser aumentado arrastando a alça.

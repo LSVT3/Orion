@@ -56,8 +56,9 @@ try {
 
   // 4) sem Node: mostra o aviso na tela
   const sem = rodar({ PATH: "C:\\Windows\\System32", ProgramW6432: "C:\\nao-existe", ProgramFiles: "C:\\nao-existe", "ProgramFiles(x86)": "C:\\nao-existe", LOCALAPPDATA: "C:\\nao-existe" });
-  await espera(2500);
-  const titulo = ps(`(Get-Process -Id ${sem.p.pid} -ErrorAction SilentlyContinue).MainWindowTitle`);
+  /* logo depois de compilar, o antivírus pode segurar o .exe: espera a janela aparecer */
+  let titulo = "";
+  for (let i = 0; i < 20 && !titulo && sem.p.exitCode === null; i++) { await espera(1000); titulo = ps(`(Get-Process -Id ${sem.p.pid} -ErrorAction SilentlyContinue).MainWindowTitle`); }
   ok("sem Node.js aparece o aviso 'Orion' e o lançador espera", sem.p.exitCode === null && titulo === "Orion", `exit=${sem.p.exitCode} titulo=${titulo}`);
   sem.p.kill();
 } finally {
