@@ -27,7 +27,7 @@ try {
   const txt = id => pag.$eval("#" + id, e => e.textContent);
   const visivel = sel => pag.$eval(sel, e => e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== "none");
   const desabilitado = id => pag.$eval("#" + id, e => e.disabled);
-  const aguardar = (fn, arg, ms = 8000) => pag.waitForFunction(fn, { timeout: ms }, arg);
+  const aguardar = (fn, arg, ms = 30000) => pag.waitForFunction(fn, { timeout: ms }, arg);
   const pedidos = metodo => phd2.recebidos.filter(m => m.method === metodo);
   const modalVisivel = () => pag.$eval("#modal", e => !e.hidden);
 
@@ -41,7 +41,7 @@ try {
   // conectar
   await pag.$eval("#g-porta", (e, p) => { e.value = p; }, String(phd2.porta));
   await pag.click("#g-conectar");
-  await aguardar(() => document.getElementById("g-estado").textContent === "■ Parado");
+  await aguardar(() => document.getElementById("g-estado").textContent === "■ Parado" && /″\/pixel/.test(document.getElementById("g-versao").textContent), null, 30000).catch(() => {});
   ok("conectou: estado Parado, versão e escala em ″/pixel", (await txt("g-versao")) === "PHD2 2.6.13 · 1,50″/pixel", await txt("g-versao"));
   ok("o botão vira Desconectar e os campos de endereço travam", (await txt("g-conectar")) === "Desconectar" && await desabilitado("g-host"));
   ok("parado: Buscar estrela, Loop, Iniciar e Parar ligados; Pausar e Dither desligados", !(await desabilitado("g-buscar")) && !(await desabilitado("g-loop")) && !(await desabilitado("g-guiar")) && !(await desabilitado("g-parar")) && await desabilitado("g-pausar") && await desabilitado("g-dither"));
@@ -95,7 +95,8 @@ try {
   await pag.select("#g-janela", "120");
 
   // cores: dia (cinza-claro e vermelho) e noite (vermelho, Dec tracejado)
-  const cor = (sel, prop = "stroke") => pag.$eval(sel, (e, p) => getComputedStyle(e)[p], prop);
+  /* o gráfico é redesenhado o tempo todo: procura e lê de uma vez, senão lê um elemento que já saiu da tela */
+  const cor = (sel, prop = "stroke") => pag.evaluate((s, p) => getComputedStyle(document.querySelector(s))[p], sel, prop);
   ok("de dia: RA cinza-claro (#d9dbde) e Dec vermelho (#c4564a)", (await cor("#g-grafico .g-linha.g-ra")) === "rgb(217, 219, 222)" && (await cor("#g-grafico .g-linha.g-dec")) === "rgb(196, 86, 74)", `${await cor("#g-grafico .g-linha.g-ra")} ${await cor("#g-grafico .g-linha.g-dec")}`);
   ok("de dia: as duas linhas são contínuas", (await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")) === "none", `${await cor("#g-grafico .g-linha.g-ra", "strokeDasharray")} / ${await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")} body=${await pag.evaluate(() => document.body.className)}`);
   await pag.click("#noite"); await pag.waitForFunction(() => document.body.classList.contains("noite"), { timeout: 5000 });

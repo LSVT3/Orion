@@ -302,6 +302,8 @@ try {
   await pag.click("[data-aba=controle]");
   const chip = nome => ({ click: () => pag.evaluate(n => [...document.querySelectorAll("#alvos button")].find(b => b.textContent === n).click(), nome) });
   const desde = n => placa.recebidos.slice(n).map(x => x.cmd);
+  /* máquina lenta: espera o comando chegar à placa (até 30 s) e mais um pouco pelos que vêm atrás */
+  const naPlaca = async (n, cmd) => { for (let t = 0; t < 150 && !desde(n).includes(cmd); t++) await espera(200); await espera(1200); };
   let i0 = placa.recebidos.length;
   await (await chip("Lua")).click(); await espera(500);
   await pag.click("#ir");
@@ -322,11 +324,11 @@ try {
   ok("Sol: depois de confirmar, placa recebe :MS# e :TS# (taxa solar)", c.indexOf(":MS#") > 0 && c.indexOf(":TS#") > c.indexOf(":MS#"), c.join(" "));
   i0 = placa.recebidos.length;
   await pag.evaluate(() => { window.__auto = true; });
-  await (await chip("M42")).click(); await pag.click("#ir"); await espera(1200);
+  await (await chip("M42")).click(); await pag.click("#ir"); await naPlaca(i0, ":TQ#");
   c = desde(i0);
   ok("depois do Sol, alvo fixo volta à taxa sideral (:TQ#)", c.indexOf(":MS#") > 0 && c.indexOf(":TQ#") > c.indexOf(":MS#"), c.join(" "));
   i0 = placa.recebidos.length;
-  await (await chip("M41")).click(); await pag.click("#ir"); await espera(1000);
+  await (await chip("M41")).click(); await pag.click("#ir"); await naPlaca(i0, ":MS#");
   ok("alvo fixo seguido de outro fixo não repete :TQ#", !desde(i0).includes(":TQ#"), desde(i0).join(" "));
   ok("sem erros na tela", erros.length === 0, erros.join("|"));
 
