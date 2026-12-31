@@ -9,15 +9,13 @@ const CHAVE="onstepbr:equipamento";
 const TIPOS_SENSOR=["Monocromática","Colorida","Colorida (RGGB)","Colorida (CMYG)","Colorida (CMYG2)","Colorida (LRGB)"];
 export const campoT=(id:string)=>$<HTMLInputElement>(id);
 export function focalMm(){return +campoT("tfocal").value||0;}
-function montagemEscolhida(){if(!ligado())cena.altaz=$<HTMLSelectElement>("tmontagem").value==="altaz";} /* só vale sem a placa: com ela, vale o que a placa informa */
 function salvarTelescopio(){
-  try{localStorage.setItem(CHAVE,JSON.stringify({nome:campoT("tnome").value,abertura:campoT("tabertura").value,focal:campoT("tfocal").value,montagem:$<HTMLSelectElement>("tmontagem").value,lat:campoT("tlat").value,lon:campoT("tlon").value}));}catch(e){}
+  try{localStorage.setItem(CHAVE,JSON.stringify({nome:campoT("tnome").value,abertura:campoT("tabertura").value,focal:campoT("tfocal").value,lat:campoT("tlat").value,lon:campoT("tlon").value}));}catch(e){}
 }
 function carregarTelescopio(){
   try{
     const j=JSON.parse(localStorage.getItem(CHAVE)||"{}");
     campoT("tnome").value=j.nome??"";campoT("tabertura").value=j.abertura??"";campoT("tfocal").value=j.focal??"";campoT("tlat").value=j.lat??"";campoT("tlon").value=j.lon??"";
-    $<HTMLSelectElement>("tmontagem").value=j.montagem??"";
   }catch(e){}
 }
 function atualizarTelescopio(){
@@ -55,6 +53,5 @@ export function atualizarPlaca(){
 export function definirCamera(nome:string,info:InfoCamera){camNome=nome;camInfo=info;atualizarTelescopio();}
 export function iniciarEquipamento(){
   ["tnome","tabertura","tfocal","tlat","tlon"].forEach(id=>campoT(id).addEventListener("input",()=>{salvarTelescopio();atualizarTelescopio();}));
-  $("tmontagem").addEventListener("change",()=>{salvarTelescopio();montagemEscolhida();});
-  carregarTelescopio();atualizarTelescopio();atualizarPlaca();montagemEscolhida();
+  carregarTelescopio();atualizarTelescopio();atualizarPlaca();
 }

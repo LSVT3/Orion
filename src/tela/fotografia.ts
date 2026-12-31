@@ -1,4 +1,5 @@
 // Aba Fotografia: a central das fotos. Pasta de destino, temporizador, ISO, exposição, quantidade e a prévia de cada uma.
+import { som } from "./som";
 import { $, aviso, espera } from "./base";
 import { camera } from "./estado";
 import { servidor } from "./comunicacao";
@@ -62,7 +63,7 @@ async function rodada() {
       $("fo-barra").style.width = Math.round(feitas / total * 100) + "%";
       $<HTMLImageElement>("previa-img").src = r.previa; $("previa-txt").textContent = i + " de " + total + " · " + arquivo; $("previa").hidden = false; /* a janelinha de prévia vale nas outras abas */
     }
-    status((parar ? "Parado: " : "Pronto: ") + feitas + " de " + total + " fotos salvas.");
+    status((parar ? "Parado: " : "Pronto: ") + feitas + " de " + total + " fotos salvas."); if (!parar) som("fotos");
   } catch (e: any) {
     status(parar ? "Parado: " + feitas + " de " + total + " fotos salvas." : e.message); if (!parar) aviso(e.message);
   }

@@ -5,6 +5,12 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 
 ## [Não publicado]
 
+- Sons de aviso (Go-To, placa, Parar, fotos, TPPA e guiagem), e dá para desligar nas Configurações.
+- Aviso de placa não sincronizada novo: vermelho, no centro, com o botão Sincronizar.
+- Saiu o campo Tipo de montagem das Configurações: vale o que a placa informa.
+- Mapa de escolha do local com vista de satélite (e a de ruas num botão); arrastar não puxa mais uma "foto" do mapa junto.
+- Céu mais realista: Via Láctea de uma imagem real (NASA), estrelas até a magnitude 6,5, fundo azul-marinho e mais brilho nas estrelas fortes.
+- Os próximos eclipses saíram do Início e ganharam a aba Eventos.
 - App do celular mais simples: sem a aba Eclipses (continua no PC).
 - A busca da aba Céu também procura no catálogo do ASTAP, com Go-To e ficha por ali.
 - Aviso no topo enquanto a placa está conectada e não sincronizada, no PC e no celular.
@@ -14,7 +20,7 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 - Céu do mapa com a cor do dia, do crepúsculo, da noite e do luar.
 - Linha do tempo no mapa do céu: avançar, voltar, acelerar ou escolher data e hora.
 - Escolha do local num mapa, nas Configurações.
-- Eclipses no mapa do céu: a Lua passa na frente do Sol (com coroa no total) e entra na sombra da Terra no lunar; o botão Eclipses leva a cada um.
+- Eclipses no mapa do céu: a Lua passa na frente do Sol (com coroa no total) e entra na sombra da Terra no lunar; a lista deles fica na aba Eventos.
 - Botão Seguir no astro escolhido: a vista o acompanha e ele fica num cartão no Início, abaixo do clima.
 - Seguindo o Sol ou a Lua, o cartão do Início mostra o próprio astro, como na aba Céu, na data e hora escolhidas lá.
 - Com a placa de teste, o mapa do céu continua no seu local e na hora do computador.

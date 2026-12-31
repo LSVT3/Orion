@@ -19,7 +19,7 @@ OPCIONAIS
 PRIMEIRO USO
 1. Aba OnStep > Placa OnStep: escolha Wi-Fi (ligue o PC na rede da placa; 192.168.0.1 e 9999 sao o padrao
    do OnStepX), USB (e a velocidade da porta) ou Dummy (teste), para ver o programa sem a placa.
-2. Engrenagem (Configuracoes): abertura, distancia focal, tipo de montagem e latitude e longitude do local
+2. Engrenagem (Configuracoes): abertura, distancia focal, latitude e longitude do local
    (sul e oeste sao negativos).
 3. Clique em Sincronizar (as setas circulares, no topo): envia data, hora, fuso e local para a placa e confere
    a hora sideral. O Go-To so funciona depois disso.

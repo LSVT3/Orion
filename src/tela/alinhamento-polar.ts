@@ -1,4 +1,5 @@
 // Aba Alinhamento: fluxo de 3 pontos e ajuste contínuo (a matemática está em alinhamento.ts).
+import { som } from "./som";
 import { exigirSync } from "./sincronizar";
 import * as Al from "./alinhamento";
 import { $, aviso, espera, sexa, angulo, G, num1 } from "./base";
@@ -121,6 +122,7 @@ export function iniciarAlinhamento(){
       alin.ref={s:pts[2].s,ha:pts[2].ha,eixo:e.eixo};
       mostrarErroAlinhamento(Al.erroDoEixo(Al.eixoFisico(e.eixo,lat),lat),0);
       passoAl("Medido. Ajuste os parafusos de azimute e altura: o app fotografa sem parar e atualiza o erro. Clique em Concluir quando terminar.");
+      som("alinhamento");
       while(alin.ativo){
         const c=await capturarAlinhamento();
         if(!alin.ativo)break;

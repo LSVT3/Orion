@@ -1,3 +1,9 @@
+Vista de satelite (mapa do local): World Imagery e camadas de referencia da Esri, carregadas pela internet.
+Imagens (c) Esri, Maxar, Earthstar Geographics e a comunidade GIS. Uso sujeito aos termos da Esri.
+
+Via Lactea (aba Ceu): imagem de "Deep Star Maps 2020", NASA/Goddard Space Flight Center Scientific Visualization
+Studio. Dados Gaia DR2: ESA/Gaia/DPAC. https://svs.gsfc.nasa.gov/4851
+
 Mapa do ceu (aba Ceu): estrelas, linhas das constelacoes e objetos Messier vem do projeto d3-celestial
 (https://github.com/ofrohn/d3-celestial), sob a licenca BSD de 3 clausulas:
 

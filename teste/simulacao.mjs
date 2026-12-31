@@ -395,12 +395,11 @@ try {
   await pag.type("#tnome", "RC 8"); await pag.type("#tabertura", "200"); await pag.type("#tfocal", "1600");
   ok("razão focal calculada (1600/200 = f/8,0)", (await txt("t-fnum")) === "f/8,0", await txt("t-fnum"));
   ok("sem câmera não calcula escala", (await txt("g-escala1")) === "—" && /Conecte a câmera/.test(await txt("g-aviso")));
-  await pag.select("#tmontagem", "equatorial");
   await pag.click("[data-aba=conexao]");
   ok("aba Câmera mostra a distância focal do telescópio", (await txt("focalcam")) === "1600 mm", await txt("focalcam"));
   ok("campo de distância focal duplicado saiu da aba Câmera", (await pag.$("#focal")) === null);
   await pag.reload(); await pag.waitForSelector("#tfocal"); await espera(300);
-  ok("dados do telescópio ficam salvos ao reabrir", await pag.evaluate(() => ["tnome", "tabertura", "tfocal", "tmontagem"].map(i => document.getElementById(i).value).join("|")) === "RC 8|200|1600|equatorial");
+  ok("dados do telescópio ficam salvos ao reabrir", await pag.evaluate(() => ["tnome", "tabertura", "tfocal"].map(i => document.getElementById(i).value).join("|")) === "RC 8|200|1600");
   ok("razão focal recalculada ao reabrir", (await txt("t-fnum")) === "f/8,0");
 
   ok("nenhum alerta do navegador foi usado", nativos.length === 0, nativos.join("|"));

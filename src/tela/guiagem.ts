@@ -185,6 +185,7 @@ export function iniciarGuiagem(dep: Dep) {
     const s = snap, conectado = !!s?.conectado, est = s?.estado ?? "Desconectado";
     let texto = NOME_ESTADO[est] ?? "● " + est;
     if (s?.assentando) texto += ` · assentando (${num(s.assentando.distancia, 1)} px, ${num(s.assentando.tempo, 0)} de ${num(s.assentando.tempoMax, 0)} s)`;
+    if (est === "LostLock" && el("g-estado").dataset.estado !== "LostLock") som("estrela");
     el("g-estado").textContent = texto; el("g-estado").dataset.estado = est;
     el("g-conectar").textContent = conectado ? "Desconectar" : "Conectar ao PHD2";
     el<HTMLInputElement>("g-host").disabled = el<HTMLInputElement>("g-porta").disabled = conectado;
@@ -246,4 +247,5 @@ export function iniciarGuiagem(dep: Dep) {
       return true;
     },
   };
-}
+}import { som } from "./som";
+

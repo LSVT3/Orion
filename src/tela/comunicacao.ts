@@ -1,4 +1,5 @@
 // Conversa com a placa (USB, Wi-Fi ou simulação), com o servidor, e o botão Parar.
+import { som } from "./som";
 import { $, aviso, espera } from "./base";
 import { alin, wifi, simulando, temFoco, port, reader, writer, setCancelado, setPort, setRastrearAoChegar } from "./estado";
 import { cancelarModal } from "./modal";
@@ -16,7 +17,7 @@ export async function bomba(){
   const dec=new TextDecoder();
   try{ for(;;){const {value,done}=await reader!.read(); if(done)break; buf+=dec.decode(value);} }
   catch(e){}
-  if(port){setPort(null); $("modo").textContent="Desconectado"; aviso("Conexão USB perdida. Se o telescópio estiver se movendo, desligue a energia.");}
+  if(port){setPort(null); som("caiu"); $("modo").textContent="Desconectado"; aviso("Conexão USB perdida. Se o telescópio estiver se movendo, desligue a energia.");}
 }
 /* tipo: "" sem resposta, "1" um caractere, "#" texto até # */
 export function cmd(c:string,tipo="#"):Promise<string>{

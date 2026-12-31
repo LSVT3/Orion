@@ -10,7 +10,7 @@ export function iniciarAlcaLateral() {
   const palco = document.querySelector<HTMLElement>(".palco")!, dir = palco.querySelector<HTMLElement>(".dir")!;
   const alca = document.createElement("div");
   alca.className = "alca-dir"; alca.setAttribute("role", "separator"); alca.setAttribute("aria-orientation", "vertical");
-  alca.tabIndex = 0; alca.title = "Arraste para mudar o tamanho do painel (duplo clique volta ao padrão)";
+  alca.tabIndex = 0; alca.title = "Arraste para mudar o tamanho do painel";
   palco.appendChild(alca);
 
   let largura: number | null = null, recolhido = false; /* null = tamanho padrão */

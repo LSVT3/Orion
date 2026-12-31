@@ -1,4 +1,4 @@
-/* Cartão "Próximos eventos" no Início: o próximo eclipse em destaque (com um disquinho do Sol ou da Lua no momento do máximo)
+/* Aba Eventos: o próximo eclipse em destaque (com um disquinho do Sol ou da Lua no momento do máximo)
    e a lista das próximas fases da Lua e eclipses. Estimativas calculadas offline para o local preenchido nas Configurações. */
 import { $ } from "./base";
 import { agora } from "./coordenadas";
@@ -72,7 +72,7 @@ function desenhar() {
     $("ev-dest-txt").innerHTML = `<b>Eclipse lunar ${l.tipo}</b><span>${dm(l.max, true)} · máximo às ${hm(l.max)}</span><span>Lua a ${Math.round(l.altura ?? 0)}° de altura nesse momento</span>`;
     disco.setAttribute("aria-label", "A Lua entrando na sombra da Terra, no máximo do eclipse");
   }
-  $("ev-aviso").textContent = lat === null ? "Preencha latitude e longitude nas Configurações para ver o que dá para observar daí." : "Estimativas; os horários podem variar alguns minutos.";
+  $("ev-aviso").textContent = lat === null ? "Preencha latitude e longitude nas Configurações." : "Estimativas; os horários podem variar alguns minutos.";
 }
 
 export function iniciarEventos() {

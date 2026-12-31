@@ -1,4 +1,5 @@
 // Controle manual: setas, foco, home, liberar, Parar, modo noite e fechar o programa.
+import { som } from "./som";
 import { $, aviso } from "./base";
 import { temFoco, writer } from "./estado";
 import { confirmar } from "./modal";
@@ -23,7 +24,7 @@ export function iniciarControles(){
   const aplicarVel=()=>{const v=+$<HTMLInputElement>("vel").value;$("velrot").textContent=VELROT[v];botoesVel.forEach(b=>{const on=b.dataset.vel===String(v);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));});};
   $("vel").oninput=aplicarVel;
   botoesVel.forEach(b=>b.onclick=()=>{$<HTMLInputElement>("vel").value=b.dataset.vel!;aplicarVel();});
-  $("parar").onclick=parar;
+  $("parar").onclick=()=>{parar();som("parar");};
   $("home").onclick=tenta(async()=>{if(await confirmar("Mover para o home?","Mover")){await cmd(":hC#","");aviso("Home solicitado.");}});
   $("unpark").onclick=tenta(async()=>conferir(await cmd(":hR#","1"),"Montagem liberada."));
   document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach(b=>{const d=b.dataset.dir;

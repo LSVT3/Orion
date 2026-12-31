@@ -83,7 +83,7 @@
 - Ao lado do telescópio: fase da Lua (com o lado iluminado certo para o seu hemisfério) e nuvens, temperatura, umidade e vento do seu local, da [Open-Meteo](https://open-meteo.com).
 - Aviso de **orvalho** quando a temperatura chega a menos de 2 °C do ponto de orvalho, e previsão de 24 horas.
 - O ícone de mapa abre o **satélite do [Windy](https://www.windy.com)** logo abaixo. Arraste a alça para aumentar o mapa; duplo clique volta ao normal.
-- O cartão **Próximos eclipses** calcula, sem internet, os eclipses solares e lunares para o seu local, com a fração do Sol coberta e o horário do máximo. O erro da posição da Lua é de cerca de 1,3′, então os horários podem variar alguns minutos.
+- A aba **Eventos** mostra os **próximos eclipses**: ela calcula, sem internet, os eclipses solares e lunares para o seu local, com a fração do Sol coberta e o horário do máximo. O erro da posição da Lua é de cerca de 1,3′, então os horários podem variar alguns minutos.
 
 <br clear="right">
 
@@ -113,7 +113,7 @@ Para remover, use *Configurações do Windows › Aplicativos*. Em caso de erro,
 ## Primeiro uso
 
 1. **Aba OnStep › Placa OnStep**: escolha *Wi-Fi* (ligue o PC na rede da placa; os valores 192.168.0.1 e 9999 são o padrão do OnStepX), *USB* (escolha a velocidade da porta) ou *Dummy (teste)* para ver o programa sem a placa.
-2. **Configurações** (a engrenagem): preencha a abertura, a distância focal, o tipo de montagem e a **latitude e a longitude** do local (sul e oeste são negativos).
+2. **Configurações** (a engrenagem): preencha a abertura, a distância focal e a **latitude e a longitude** do local (sul e oeste são negativos).
 3. Clique em **Sincronizar** (as setas circulares, no topo). Ele manda data, hora, fuso e local para a placa e confere a hora sideral. O Go-To só funciona depois disso.
 4. Se tiver câmera, conecte-a na aba OnStep (*Câmera*: Automático, Canon, ASCOM ou Dummy).
 5. Escolha um alvo no Início ou no Céu e clique em **Go-To**.
@@ -159,4 +159,4 @@ npm test           testes em simulação (placa, câmera, ASTAP, clima e PHD2 fa
 
 ## Créditos
 
-O mapa do céu usa dados do [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD de 3 cláusulas), e o telescópio 3D usa o [three.js](https://threejs.org). Plate solve com o [ASTAP](https://www.hnsky.org/astap.htm), guiagem com o [PHD2](https://openphdguiding.org), clima da [Open-Meteo](https://open-meteo.com) e satélite do [Windy](https://www.windy.com). As licenças estão em [`LICENCAS.txt`](LICENCAS.txt).
+A Via Láctea é a imagem [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), do NASA/Goddard Scientific Visualization Studio (dados Gaia DR2: ESA/Gaia/DPAC). O mapa do céu usa dados do [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD de 3 cláusulas), e o telescópio 3D usa o [three.js](https://threejs.org). Plate solve com o [ASTAP](https://www.hnsky.org/astap.htm), guiagem com o [PHD2](https://openphdguiding.org), clima da [Open-Meteo](https://open-meteo.com) e satélite do [Windy](https://www.windy.com). As licenças estão em [`LICENCAS.txt`](LICENCAS.txt).

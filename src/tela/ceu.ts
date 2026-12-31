@@ -10,8 +10,10 @@ import { buscaCatalogo, type Achado } from "./catalogo";
 import { simulando } from "./estado";
 import { sim } from "./simulacao";
 import { claridade, desenharAtmosfera } from "./atmosfera";
+import { carregarViaLactea, desenharViaLactea } from "./via-lactea";
+import { FRACAS } from "./estrelas-fracas";
 import { desenharSol, desenharLua, type Sombra } from "./sol-lua";
-import { proximosEventos, cobertura, type Evento } from "./eclipses";
+import { cobertura } from "./eclipses";
 import { hoje, agora, lstEsperada } from "./coordenadas";
 import { escolherAlvo, abrirFicha } from "./alvos";
 import { campoT, campoDeVisao } from "./equipamento";
@@ -27,14 +29,14 @@ const vista = { az: 180, alt: 40, fov: 100 };
 let paradas: { ra: number; dec: number }[] = [];
 let visivel = false, seguir = false, sujo = true, escolhido: string | null = null;
 let lst = 0, lat = -23.5, semLocal = false, lstPlaca: { h: number; t: number } | null = null, calculado = 0;
-let estrelas: V[] = [], linhas: V[][] = [], nomesConst: V[] = [], via: V[] = [], grade: V[][] = [], astros: Astro[] = [];
+let eixos: V[] = [], fracas: V[] = [];
+let estrelas: V[] = [], linhas: V[][] = [], nomesConst: V[] = [], grade: V[][] = [], astros: Astro[] = [];
 let lua: { v: V; fase: number; crescente: boolean } | null = null, sol: V | null = null;
 let planetas: { id: Efem.Planeta; v: V }[] = [];
 const COR_PLANETA: Record<Efem.Planeta, string> = { mercurio: "#c9bfae", venus: "#f5ecc8", marte: "#e8805a", jupiter: "#e8cfa4", saturno: "#dcc878", urano: "#9fd8dc", netuno: "#7ea8f0" };
 const mira = { alt: 0, az: 0, pronta: false };
 /** trecho que a mira está percorrendo: da posição desenhada até a última informada, em velocidade constante */
 const trecho = { alt: 0, az: 0, dalt: 0, daz: 0, palt: 0, paz: 0, inicio: 0, dur: 250 };
-let viaTela: HTMLCanvasElement;
 /** caixinhas do cartão "Mostrar no mapa"; a escolha fica guardada */
 const OPCOES = ["ceu-const", "ceu-nconst", "ceu-nestr", "ceu-objetos", "ceu-via", "ceu-grade", "ceu-chao", "ceu-atmos"], CHAVE = "onstepbr:ceu2";
 const ver = (id: string) => $<HTMLInputElement>(id).checked;
@@ -54,13 +56,6 @@ const ARVORES = Array.from({ length: 420 }, (_, i) => {
 /** J2000 (graus) -> vetor no céu do observador agora */
 function noCeu(raGraus: number, dec: number): V { const [r, d] = hoje(raGraus / 15, dec); return Al.enu(r, d, lst, lat); }
 
-/** plano da galáxia (b = 0) em J2000, para sugerir a Via Láctea */
-function galaxia(l: number): [number, number] {
-  const L = l * G, dp = 27.128 * G, ap = 192.859, ln = 122.932 * G;
-  const dec = Math.asin(Math.cos(dp) * Math.cos(ln - L));
-  const ra = ap + Math.atan2(Math.sin(ln - L), -Math.sin(dp) * Math.cos(ln - L)) / G;
-  return [(ra + 360) % 360, dec / G];
-}
 
 /* linha do tempo: quanto o mapa está adiantado ou atrasado em relação a agora (ms); 0 = ao vivo */
 let desvio = 0, base = 0 /* centro da linha do tempo: 0 = hoje, ou a data escolhida */, tocando = false, antes = 0, passo = 0;
@@ -92,26 +87,6 @@ function mudarCampo(c: typeof CAMPOS[number][1], v: number) {
   rascunho["set" + c as "setDate"](v);
   if (c === "Month" || c === "FullYear") rascunho.setDate(Math.min(dia, new Date(rascunho.getFullYear(), rascunho.getMonth() + 1, 0).getDate()));
   mostrarRascunho();
-}
-/* lista dos próximos eclipses: escolher um leva o mapa ao momento e ao astro */
-const quandoBR = (d: Date) => dois(d.getDate()) + "/" + dois(d.getMonth() + 1) + "/" + d.getFullYear() + " " + dois(d.getHours()) + ":" + dois(d.getMinutes());
-function listarEclipses() {
-  const lon = campoT("tlon").value.trim(), la = campoT("tlat").value.trim(), lista = $("ceu-ecl-lista");
-  lista.textContent = "";
-  for (const e of proximosEventos(agora(), la ? +la : null, lon ? +lon : null, 36).filter((x): x is Exclude<Evento, { tipo: "fase" }> => x.tipo !== "fase").slice(0, 10)) {
-    const solar = e.tipo === "solar", s = e.tipo === "solar" && e.solar !== "global" ? e.solar : null;
-    const visto = e.tipo === "solar" ? !!s?.visivel : e.lunar.visivel;
-    const b = document.createElement("button"), titulo = document.createElement("b"), detalhe = document.createElement("small");
-    b.type = "button"; b.className = visto === false ? "longe" : "";
-    titulo.textContent = e.tipo === "solar" ? "Solar " + (s ? s.tipo : "") : "Lunar " + e.lunar.tipo;
-    detalhe.textContent = quandoBR(e.t) + (visto === false ? " · Não visível" : visto ? " · Visível" + (s ? " · cobre " + Math.round(s.cobertura * 100) + "%" : "") : "");
-    b.append(titulo, detalhe);
-    b.onclick = () => {
-      $("ceu-ecl").hidden = true; tocando = false; seguir = false; $<HTMLInputElement>("ceu-seguir").checked = false;
-      preso = solar ? "Sol" : "Lua"; vista.fov = 20; base = e.t.getTime() - agora().getTime(); irPara(base);
-    };
-    lista.appendChild(b);
-  }
 }
 /** quanto da luz da Lua sobra durante um eclipse lunar (1 = sem eclipse) */
 function sombreada() { const s = eclipse.sombra; return s ? 1 - 0.9 * Math.max(0, Math.min(1, (s.umbra + 1 - s.d) / 2)) : 1; }
@@ -200,7 +175,8 @@ function recalcular() {
   estrelas = ESTRELAS.map(e => noCeu(e[0] as number, e[1] as number));
   linhas = LINHAS.map(l => { const r: V[] = []; for (let i = 0; i < l.length; i += 2) r.push(noCeu(l[i], l[i + 1])); return r; });
   nomesConst = CONSTELACOES.map(c => noCeu(c[0], c[1]));
-  via = []; for (let l = 0; l <= 360; l += 4) via.push(noCeu(...galaxia(l)));
+  eixos = [noCeu(0, 0), noCeu(90, 0), noCeu(0, 90)];
+  fracas = FRACAS.map(e => noCeu(e[0], e[1]));
   grade = [30, 60].map(a => Array.from({ length: 73 }, (_, i) => doHorizonte(a, i * 5)));
   for (let z = 0; z < 360; z += 45) grade.push(Array.from({ length: 17 }, (_, i) => doHorizonte(i * 5, z)));
   const quando = new Date(agora().getTime() + desvio), s = Efem.sol(quando), t = Efem.topocentrica(Efem.lua(quando), lat, lst), f = Efem.fase(quando);
@@ -280,27 +256,9 @@ function desenhar() {
   const luz = { dia: bruta.dia * atmosK * (1 - encoberto), luar: bruta.luar * atmosK };
   if (atmos) { ctx.globalAlpha = atmosK; desenharAtmosfera(ctx, W, H, cx, cy, S, f, r, u, sol!, lua!.v, lua!.fase * sombreada(), encoberto, vista.fov); ctx.globalAlpha = 1; }
 
-  /* Via Láctea: faixa suave em camadas, um traço contínuo por camada para não marcar emendas */
-  if (ver("ceu-via")) {
-    /* desenhada numa tela pequena e ampliada: fica esfumaçada sem o filtro de desfoque, que é pesado */
-    const E = 1 / 14, w = Math.ceil(W * E), h = Math.ceil(H * E);
-    viaTela ??= document.createElement("canvas");
-    if (viaTela.width !== w || viaTela.height !== h) { viaTela.width = w; viaTela.height = h; }
-    const v = viaTela.getContext("2d")!;
-    v.setTransform(1, 0, 0, 1, 0, 0); v.clearRect(0, 0, w, h); v.setTransform(E, 0, 0, E, 0, 0);
-    via.forEach((vet, i) => {
-      const q = p(vet); if (!q) return;
-      const centro = (1 + Math.cos(i * 4 * G)) / 2;
-      for (let k = 0; k < 3; k++) { /* manchas deslocadas, sempre as mesmas, para não ficar uma faixa lisa */
-        const x = q[0] + Math.sin(i * 12.9 + k * 4.1) * S * 0.035, y = q[1] + Math.sin(i * 7.3 + k * 2.7) * S * 0.035;
-        const raio = S * (0.045 + 0.03 * Math.abs(Math.sin(i * 3.7 + k))) * (0.8 + 0.6 * centro);
-        if (x < -raio || x > W + raio || y < -raio || y > H + raio) continue;
-        const g = v.createRadialGradient(x, y, 0, x, y, raio); g.addColorStop(0, "rgba(150,165,200," + (0.028 + 0.05 * centro) + ")"); g.addColorStop(1, "rgba(150,165,200,0)");
-        v.fillStyle = g; v.fillRect(x - raio, y - raio, raio * 2, raio * 2);
-      }
-    });
-    ctx.imageSmoothingQuality = "high"; ctx.globalAlpha = Math.max(0, 1 - 1.6 * luz.dia) * (1 - 0.6 * luz.luar); ctx.drawImage(viaTela, 0, 0, w / E, h / E); ctx.globalAlpha = 1;
-  }
+  /* Via Láctea: imagem real; some de dia e enfraquece com o luar. De muito perto ela só borraria */
+  if (ver("ceu-via")) desenharViaLactea(ctx, W, H, cx, cy, S, f, r, u, eixos[0], eixos[1], eixos[2],
+    0.78 * Math.max(0, 1 - 1.6 * luz.dia) * (1 - 0.7 * luz.luar) * Math.min(1, 0.35 + vista.fov / 90), ver("ceu-chao"));
   ctx.lineCap = "round";
   ctx.strokeStyle = "rgba(110,140,190,.16)"; ctx.lineWidth = 1; if (ver("ceu-grade")) grade.forEach(traco);
   if (ver("ceu-const")) { ctx.strokeStyle = "rgba(92,124,190,.5)"; ctx.lineWidth = 1; linhas.forEach(traco); }
@@ -308,19 +266,32 @@ function desenhar() {
     if (vista.fov > 35) CONSTELACOES.forEach((c, i) => { const q = p(nomesConst[i]); if (dentro(q, 0)) texto(c[2], q[0], q[1], "rgba(130,160,215,.7)", "12px", "center"); });
   }
   const zoom = Math.sqrt(100 / vista.fov), limite = +$<HTMLInputElement>("ceu-qtd").value + Math.log2(100 / vista.fov) * 1.3 - 5.5 * luz.dia - 1.2 * luz.luar; /* de dia e com luar, só as mais brilhantes */
+  /* junto ao horizonte o ar apaga um pouco as estrelas */
+  const ar = (v: V) => (ver("ceu-chao") || atmos ? Math.max(0.25, Math.min(1, v[2] * 4 + 0.2)) : 1);
+  const tamanho = (mag: number) => (0.55 + 3.3 * Math.pow(10, -Math.max(-1, mag) / 5.5)) * Math.min(1.8, zoom);
+  const corDe = (bv: number) => (bv < 0 ? "#b7cdff" : bv < 0.5 ? "#eaf0ff" : bv < 1 ? "#ffecc0" : "#ffc989");
+  /* as mais fracas: pontos pequenos, sem halo nem nome */
+  for (let i = 0; i < FRACAS.length; i++) {
+    const e = FRACAS[i]; if (e[2] > limite) break;
+    const q = p(fracas[i]); if (!dentro(q, 2)) continue;
+    const lado = Math.min(2.2, 0.95 * Math.min(1.8, zoom));
+    ctx.globalAlpha = Math.max(0.3, Math.min(0.85, (6.9 - e[2]) * 0.55)) * ar(fracas[i]);
+    ctx.fillStyle = corDe(e[3]); ctx.fillRect(q[0] - lado / 2, q[1] - lado / 2, lado, lado);
+  }
   for (let i = 0; i < ESTRELAS.length; i++) {
     const e = ESTRELAS[i], mag = e[2] as number; if (mag > limite) break; /* vêm ordenadas */
-    const q = p(estrelas[i]); if (!dentro(q, 5)) continue;
-    const bv = e[3] as number, raio = Math.max(0.6, (5.6 - mag) * 0.62) * zoom * 0.85;
-    ctx.fillStyle = bv < 0 ? "#cfe0ff" : bv < 0.5 ? "#f4f6ff" : bv < 1 ? "#fff1d0" : "#ffd2a1";
-    if (mag < 2.2) { /* halo das mais brilhantes */
-      const halo = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], raio * 3.4), cor = ctx.fillStyle as string;
-      halo.addColorStop(0, cor + "66"); halo.addColorStop(1, cor + "00");
-      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(q[0], q[1], raio * 3.4, 0, 7); ctx.fill(); ctx.fillStyle = cor;
+    const q = p(estrelas[i]); if (!dentro(q, 30)) continue;
+    const raio = tamanho(mag), cor = corDe(e[3] as number);
+    ctx.globalAlpha = Math.max(0.55, Math.min(1, (6.2 - mag) * 0.3)) * ar(estrelas[i]);
+    if (mag < 2.6) { /* brilho em volta das mais fortes, maior quanto mais forte */
+      const r2 = raio * (3.2 + Math.max(0, 1.5 - mag) * 1.3), halo = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], r2);
+      halo.addColorStop(0, cor + "a0"); halo.addColorStop(0.22, cor + "48"); halo.addColorStop(0.55, cor + "14"); halo.addColorStop(1, cor + "00");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(q[0], q[1], r2, 0, 7); ctx.fill();
     }
-    ctx.beginPath(); ctx.arc(q[0], q[1], raio, 0, 7); ctx.fill();
+    ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(q[0], q[1], raio, 0, 7); ctx.fill();
     if (ver("ceu-nestr") && e[4] && e[4] !== sel?.nome && mag < (vista.fov > 60 ? 1.3 : 1.9)) rotulo(e[4] as string, q[0] + raio + 5, q[1] - 1, "#c9d2e0", "12px");
   }
+  ctx.globalAlpha = 1;
   if (ver("ceu-objetos") && luz.dia < 0.35) OBJETOS.forEach((o, i) => {
     const a = astros[i + 2], q = a && p(a.v); if (!dentro(q ?? null, 10)) return;
     const [x, y] = q!, s = 4.5 * zoom;
@@ -540,13 +511,14 @@ export function verPontos() {
 /** a aba foi aberta ou fechada */
 export function mostrarCeu(sim: boolean) {
   if (!tela || sim === visivel) return;
-  visivel = sim; tela.hidden = !sim; tocando = false; $("ceu-data").hidden = true; $("ceu-ecl").hidden = true; atmosK = ver("ceu-atmos") ? 1 : 0; $("cena").style.visibility = sim ? "hidden" : "";
+  visivel = sim; tela.hidden = !sim; tocando = false; $("ceu-data").hidden = true; atmosK = ver("ceu-atmos") ? 1 : 0; $("cena").style.visibility = sim ? "hidden" : "";
   document.body.classList.toggle("noceu", sim); $("ceu-ui").hidden = !sim;
   if (sim) { mira.pronta = false; recalcular(); calculado = 0; requestAnimationFrame(quadro); }
   else requestAnimationFrame(mostrarSeguido); /* voltando ao Início, o quadrado já aparece desenhado */
 }
 
 export function iniciarCeu() {
+  carregarViaLactea(() => (sujo = true));
   tela = $<HTMLCanvasElement>("ceu"); ctx = tela.getContext("2d")!;
   const zoom = (k: number) => { vista.fov = Math.max(3, Math.min(150, vista.fov * k)); sujo = true; };
   let arr: { x: number; y: number; andou: number } | null = null;
@@ -580,7 +552,6 @@ export function iniciarCeu() {
   OPCOES.forEach(id => $(id).addEventListener("change", guardar)); qtd.addEventListener("input", guardar);
   $("ceu-hora").addEventListener("input", () => { tocando = false; irPara(base + +$<HTMLInputElement>("ceu-hora").value * 60000); });
   iniciarData(); iniciarSeguido();
-  $("ceu-eclipses").onclick = () => { const c = $("ceu-ecl"); c.hidden = !c.hidden; $("ceu-data").hidden = true; if (!c.hidden) listarEclipses(); };
   $("ceu-agora").onclick = () => { tocando = false; base = 0; preso = null; $("ceu-data").hidden = true; irPara(0); };
   $("ceu-tocar").onclick = () => { tocando = !tocando; passo = 0; mostrarTempo(); };
   $("ceu-padrao").onclick = () => { OPCOES.forEach((id, i) => ($<HTMLInputElement>(id).checked = padrao[i] as boolean)); qtd.value = padrao[OPCOES.length] as string; guardar(); };

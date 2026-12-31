@@ -30,9 +30,9 @@ export function desenharAtmosfera(ctx: CanvasRenderingContext2D, W: number, H: n
       const baixo = 1 - limitar(z), horizonte = baixo * baixo * baixo;
       const paraSol = Math.max(0, x * sol[0] + y * sol[1] + z * sol[2]), paraLua = Math.max(0, x * lua[0] + y * lua[1] + z * lua[2]);
       /* noite e dia: mais claro perto do horizonte */
-      let R = mistura(mistura(1, 11, horizonte), mistura(38, 172, horizonte), dia);
-      let G = mistura(mistura(2, 17, horizonte), mistura(98, 208, horizonte), dia);
-      let B = mistura(mistura(7, 33, horizonte), mistura(190, 242, horizonte), dia);
+      let R = mistura(mistura(15, 58, horizonte), mistura(38, 172, horizonte), dia);
+      let G = mistura(mistura(20, 68, horizonte), mistura(98, 208, horizonte), dia);
+      let B = mistura(mistura(36, 96, horizonte), mistura(190, 242, horizonte), dia);
       /* clarão em volta do Sol */
       const s2 = paraSol * paraSol, s8 = s2 * s2 * s2 * s2, clarao = dia * limitar(0.22 * s8 + 0.9 * Math.pow(paraSol, 300)) * (0.12 + 0.88 * perto);
       R = mistura(R, 255, clarao); G = mistura(G, 246, clarao); B = mistura(B, 222, clarao);

@@ -43,9 +43,10 @@ h1,h2{margin:0}
 .direita>button.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .direita>button.on{background:var(--acc);color:var(--accink)}
 
-#aviso-sync{background:#ffb347;color:#201400;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:600}
+#aviso-sync{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:14px;white-space:nowrap;background:#d32f2f;color:#fff;border-radius:999px;padding:6px 6px 6px 18px;font-size:14px;font-weight:600;box-shadow:0 4px 16px #0006}
+@media (max-width:1240px){#aviso-sync{top:100%;transform:translate(-50%,-30%)}}
 #aviso-sync[hidden]{display:none}
-#aviso-sync b{text-decoration:underline}
+#aviso-sync b{background:#fff;color:#b71c1c;border-radius:999px;padding:6px 14px}
 
 /* palco */
 .palco{position:relative;height:calc(100vh - 84px);min-height:520px}
@@ -236,6 +237,7 @@ button.estado.ligado{background:#1e8e4e}
 /* com o aviso de "não sincronizado" no alto, a busca desce para não ficar embaixo dele */
 body.noceu:has(#aviso-sync:not([hidden])) #ceu-topo{left:50%;top:6px}
 body.noceu:has(#aviso-sync:not([hidden])) #ceu-cartao{top:64px}
+@media (max-width:1240px){body.noceu:has(#aviso-sync:not([hidden])) #ceu-topo{top:40px}body.noceu:has(#aviso-sync:not([hidden])) #ceu-cartao{top:98px}}
 #ceu-aviso{display:block;text-align:center;text-shadow:0 1px 3px #000}
 #ceu-aviso:empty{display:none}
 #ceu-cartao{position:absolute;right:28px;top:6px;width:310px;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(8px)}
@@ -247,11 +249,6 @@ body.noceu:has(#aviso-sync:not([hidden])) #ceu-cartao{top:64px}
 #ceu-data{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);width:340px;display:grid;gap:12px;z-index:2;background:color-mix(in srgb,var(--card) 95%,transparent);backdrop-filter:blur(8px);box-shadow:0 16px 40px #000a}
 #ceu-data[hidden]{display:none}
 #ceu-barra button{font-size:20px}#ceu-barra button span{font-size:10.5px}
-#ceu-ecl{position:absolute;right:28px;bottom:150px;width:320px;max-height:calc(100% - 230px);overflow:auto;z-index:2;background:color-mix(in srgb,var(--card) 95%,transparent);backdrop-filter:blur(8px);box-shadow:0 16px 40px #000a}
-#ceu-ecl[hidden]{display:none}
-#ceu-ecl-lista{display:grid;gap:6px;margin-top:8px}
-#ceu-ecl-lista button{display:grid;gap:2px;text-align:left;padding:8px 12px;color:#fff;text-transform:none}
-#ceu-ecl-lista button.longe{opacity:.55}
 #ceu-campos{display:grid;grid-template-columns:1fr 1fr 1.5fr 1fr 1fr;gap:6px}
 #ceu-campos>div{display:grid;gap:4px;justify-items:stretch;text-align:center}
 #ceu-campos button{padding:2px;min-height:28px;font-size:10px;color:#fff}
@@ -280,7 +277,12 @@ body.noceu .esq{width:min(280px,24%)}
   #ceu-tempo{width:calc(100% - 16px);bottom:240px;flex-wrap:wrap}
 }
 /* mapa para escolher o local */
+#mapa{user-select:none}
 #mapa .caixa{width:min(760px,calc(100% - 32px));padding:18px}
+#mapa-area.satelite{background:#10202e}
+#mapa-quadros{position:absolute;inset:0;isolation:isolate}
+#mapa-vista{position:absolute;left:10px;top:10px;z-index:1}
+#mapa-pino,#mapa-zoom,#mapa-credito{z-index:1}
 #mapa-area{position:relative;height:min(460px,calc(100vh - 330px));min-height:240px;overflow:hidden;border-radius:14px;background:#aad3df;cursor:crosshair;touch-action:none;margin:10px 0}
 #mapa-quadros img{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none}
 #mapa-pino{position:absolute;width:22px;height:22px;margin:-26px 0 0 -11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d9372c;box-shadow:0 0 0 2px #fff,0 4px 10px #0008;pointer-events:none}
@@ -459,8 +461,8 @@ button:not(:disabled):active{transform:scale(.97)}
 <body>
 <div id="carregando" role="status" aria-label="Carregando"></div>
 <header class="topo">
-  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="fotografia">Fotografia</button><button data-aba="guiagem">Guiagem</button><button data-aba="conexao">OnStep</button></nav>
-  <button id="aviso-sync" type="button" hidden>⚠ Não sincronizado. <b>Sincronizar agora</b></button>
+  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="eventos">Eventos</button><button data-aba="fotografia">Fotografia</button><button data-aba="guiagem">Guiagem</button><button data-aba="conexao">OnStep</button></nav>
+  <button id="aviso-sync" type="button" hidden>⚠ Placa não sincronizada <b>Sincronizar</b></button>
   <div class="direita">
     <button id="sincronizar" class="ico" title="Sincronizar data, hora e local" aria-label="Sincronizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4.6l2-2.6"/><path d="M20 20v-5h-5"/></svg></button>
     <button id="noite" class="ico" title="Modo noturno" aria-label="Modo noturno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
@@ -513,7 +515,7 @@ button:not(:disabled):active{transform:scale(.97)}
       </div>
       <div class="cl-linha"><p id="w-veredito" class="cl-veredito">Sem dados de clima ainda.</p><button id="w-mapa" class="cl-mapa-btn" aria-label="Mapa de nuvens" aria-expanded="false" title="Mapa de nuvens"></button></div>
       <iframe id="w-mapa-quadro" class="cl-mapa-hud" title="Mapa de nuvens" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" hidden></iframe>
-      <div id="hud-alca" role="separator" tabindex="0" title="Arraste para aumentar o mapa (duplo clique volta ao normal)" aria-label="Aumentar o mapa" hidden></div>
+      <div id="hud-alca" role="separator" tabindex="0" title="Arraste para aumentar o mapa" aria-label="Aumentar o mapa" hidden></div>
       <small id="w-orvalho" hidden>Dica: use a tampa anti-orvalho ou a resistência.</small>
     </div>
     <div id="seguido" hidden>
@@ -540,7 +542,7 @@ button:not(:disabled):active{transform:scale(.97)}
     <small id="ceu-local"></small>
     <div id="ceu-pop" class="card" hidden>
       <div class="rotulo"><span>Quantidade de estrelas</span></div>
-      <input id="ceu-qtd" type="range" min="2.5" max="5.4" step="0.1" value="4.6" aria-label="Quantidade de estrelas">
+      <input id="ceu-qtd" type="range" min="2.5" max="6.5" step="0.1" value="6.1" aria-label="Quantidade de estrelas">
       <button id="ceu-padrao">Voltar ao padrão</button>
     </div>
     <div id="ceu-data" class="card" hidden role="dialog" aria-label="Data e hora do céu">
@@ -548,7 +550,6 @@ button:not(:disabled):active{transform:scale(.97)}
       <div id="ceu-campos"></div>
       <div class="linha"><button id="ceu-cancelar" type="button">Cancelar</button><button id="ceu-aplicar" type="button" class="pri">Aplicar</button></div>
     </div>
-    <div id="ceu-ecl" class="card" hidden><h2>Próximos eclipses</h2><div id="ceu-ecl-lista"></div></div>
     <div id="ceu-tempo">
       <button id="ceu-tocar" type="button" title="Acelerar o tempo" aria-label="Acelerar ou parar o tempo">▶</button>
       <button id="ceu-quando" type="button" title="Escolher data e hora">—</button>
@@ -565,7 +566,6 @@ button:not(:disabled):active{transform:scale(.97)}
           <label title="Chão"><input type="checkbox" id="ceu-chao" checked><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18l6-8 4 5 3-3 7 6zM2 21h20"/></svg><span>Chão</span></label>
           <label title="Atmosfera"><input type="checkbox" id="ceu-atmos" checked><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4.5 7l2 2M19.5 7l-2 2M2 20h20"/></svg><span>Atmosfera</span></label>
           <label title="Seguir"><input type="checkbox" id="ceu-seguir"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>Seguir</span></label>
-          <button id="ceu-eclipses" type="button" title="Próximos eclipses"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="12" r="7"/><path d="M15 6.2a7 7 0 1 1 0 11.6"/></svg><span>Eclipses</span></button>
           <button id="ceu-menos" type="button" title="Afastar" aria-label="Afastar">−</button>
           <button id="ceu-mais" type="button" title="Aproximar" aria-label="Aproximar">+</button>
           <button id="ceu-opcoes" type="button" title="Mais opções" aria-label="Mais opções" aria-expanded="false">•••</button>
@@ -621,8 +621,8 @@ button:not(:disabled):active{transform:scale(.97)}
         <div class="rotulo"><span>Rastreio</span><b id="taxainfo">—</b></div>
         <select id="taxasel" aria-label="Tipo de rastreio" title="Sideral para estrelas e objetos de céu profundo. Lunar para a Lua. Solar para o Sol.">
           <option value="auto">Automático (pelo alvo)</option>
-          <option value="sideral">Sideral (estrelas)</option><option value="lunar">Lunar (Lua)</option>
-          <option value="solar">Solar (Sol)</option><option value="king">King (compensa a refração)</option>
+          <option value="sideral">Sideral</option><option value="lunar">Lunar</option>
+          <option value="solar">Solar</option><option value="king">King (compensa a refração)</option>
         </select>
         <small id="taxaconf"></small>
         <div id="bloco-foco" hidden><!-- só com focalizador motorizado na placa -->
@@ -649,6 +649,9 @@ button:not(:disabled):active{transform:scale(.97)}
           <span>Última foto</span><b id="al-hora">—</b>
         </div>
       </section>
+    </div>
+
+    <div id="painel-eventos" class="cam-dir">
       <section class="card" data-card="eventos">
         <h2>Próximos eclipses</h2>
         <div id="ev-destaque" hidden><canvas id="ev-disco" width="132" height="132" role="img"></canvas><div id="ev-dest-txt"></div></div>
@@ -711,9 +714,12 @@ button:not(:disabled):active{transform:scale(.97)}
           <label>Nome<input id="tnome" type="text" placeholder="ex.: Ritchey-Chrétien 8 polegadas"></label>
           <label>Abertura (mm)<input id="tabertura" type="number" min="0" step="1"></label>
           <label>Distância focal (mm)<input id="tfocal" type="number" min="0" step="1"></label>
-          <label>Tipo de montagem<select id="tmontagem"><option value="">Não informado</option><option value="equatorial">Equatorial alemã</option><option value="altaz">Altazimutal</option></select></label>
         </div>
         <div class="dados"><span>Razão focal</span><b id="t-fnum">—</b></div>
+      </section>
+      <section class="card" data-card="som">
+        <h2>Som</h2>
+        <label class="linha"><input id="som" type="checkbox" checked> Sons de aviso</label>
       </section>
       <section class="card" data-card="local">
         <h2>Local do observador</h2>
@@ -844,6 +850,7 @@ button:not(:disabled):active{transform:scale(.97)}
 <div id="mapa" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mapa-titulo">
   <div class="caixa"><h2 id="mapa-titulo">Onde está o telescópio?</h2><small id="mapa-coord"></small>
     <div id="mapa-area"><div id="mapa-quadros"></div><div id="mapa-pino" hidden></div>
+      <button id="mapa-vista" type="button">Ver ruas</button>
       <div id="mapa-zoom"><button id="mapa-mais" type="button" aria-label="Aproximar">+</button><button id="mapa-menos" type="button" aria-label="Afastar">−</button></div>
       <span id="mapa-credito">© OpenStreetMap</span></div>
     <small id="mapa-aviso"></small>
