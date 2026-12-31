@@ -5,7 +5,7 @@
 <h1 align="center">Orion</h1>
 
 <p align="center">
-  Controle de telescópio para placas <b>OnStepX</b>, no Windows, em português.
+  Controle de telescópio para placas <b>OnStepX</b>.
 </p>
 
 <p align="center">
