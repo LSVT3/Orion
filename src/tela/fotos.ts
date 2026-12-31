@@ -1,4 +1,6 @@
 // Câmera: fotografar, resolver com o ASTAP e centralizar o alvo.
+import { caiu, voltou } from "./queda";
+import { som } from "./som";
 import { $, aviso, espera } from "./base";
 import { guiagem, cancelado, camera, simulando, alvo, setCancelado, setCamera, setAlvo } from "./estado";
 import { confirmar } from "./modal";
@@ -68,10 +70,20 @@ export async function centralizarPorFoto(destino:NonNullable<typeof alvo>){
 }
 function estadoCamera(ligada:boolean){const b=$("camconectar");b.classList.toggle("ligado",ligada);b.title=ligada?"Câmera conectada":"Conectar a câmera";b.setAttribute("aria-label",b.title);}
 export function iniciarFotos(){
+  /* a cada 5 s confere se a câmera continua ligada */
+  let conferindo=false;
+  setInterval(async()=>{
+    if(!camera||conferindo)return; conferindo=true;
+    try{
+      const r=await servidor("/camera/estado","{}");
+      if(!r.ligada&&camera){setCamera(false);estadoCamera(false);$("camnome").textContent="Câmera desconectada";som("caiu");caiu("câmera");}
+    }catch(e){} /* o programa fechou: os outros avisos cuidam disso */
+    conferindo=false;
+  },5000);
   $("camconectar").onclick=tenta(async()=>{
     const driver=$<HTMLSelectElement>("camdriver").value;
     $("camnome").textContent=driver==="ascom"?"Escolha a câmera na janela do ASCOM (pode abrir atrás do navegador).":"Procurando a câmera...";
-    try{const r=await servidor("/camera/conectar",JSON.stringify({driver}));setCamera(true);estadoCamera(true);$("camnome").textContent="Conectada: "+r.nome;definirCamera(r.nome,r.info||{});}
+    try{const r=await servidor("/camera/conectar",JSON.stringify({driver}));setCamera(true);estadoCamera(true);voltou("câmera");$("camnome").textContent="Conectada: "+r.nome;definirCamera(r.nome,r.info||{});}
     catch(e){setCamera(false);estadoCamera(false);$("camnome").textContent=e.message;}
   });
   $("previa-img").onclick=()=>$("previa").classList.toggle("grande");

@@ -132,6 +132,11 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
                 }
                 [Fits]::Escrever($cam.ImageArray, [string]$p.caminho, $focal, $px, $py)
             }
+            "estado" {
+                $ligada = $false
+                try { $ligada = [bool]$cam.Connected; if ($ligada -and -not $Falsa) { [void]$cam.CameraState } } catch { $ligada = $false }
+                $r = @{ ligada = $ligada }
+            }
             "sair" { Responder @{ id = $id; ok = $true; r = @{} }; exit }
             default { throw "Comando desconhecido" }
         }

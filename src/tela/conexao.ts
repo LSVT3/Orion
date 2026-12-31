@@ -1,4 +1,5 @@
 // Conexão da placa (USB, Wi-Fi ou simulação) e leitura periódica da placa.
+import { caiu, voltou } from "./queda";
 import { som } from "./som";
 import { $, aviso, espera, angulo } from "./base";
 import { placa, cena, wifi, simulando, temFoco, rastreando, port, rastrearAoChegar, setWifi, setSimulando, setTemFoco, setRastreando, setPort, setReader, setWriter, setTaxa, setRastrearAoChegar, setSincronizado } from "./estado";
@@ -18,7 +19,7 @@ export async function iniciar(){
   $("modo").textContent=(simulando?"Simulação: ":"Conectado: ")+nome;
   atualizarPlaca();lerRelogio();
   estadoPlaca(true);
-  aviso(simulando?"":"Conectado. Teste as setas em 1× primeiro."); som("conectou");
+  aviso(simulando?"":"Conectado. Teste as setas em 1× primeiro."); som("conectou"); voltou("placa");
 }
 const graus=(s:string)=>s.split(/[*:']/)[0].replace("+","")+"°";
 let lendo=false,lendoRapido=false,movendoAte=0,ultimaPosicao="";
@@ -62,11 +63,11 @@ export function iniciarConexao(){
   };
   document.querySelectorAll<HTMLButtonElement>("[data-abre]").forEach(b=>b.onclick=()=>{const alvo=$(b.dataset.abre!);alvo.hidden=!alvo.hidden;b.setAttribute("aria-expanded",String(!alvo.hidden));});
   /* ---------- leitura periódica ---------- */
-  let contaTaxa=0, falhando=false;
+  let contaTaxa=0, falhas=0;
   setInterval(async()=>{
     if(lendo||!ligado())return; lendo=true;
     try{
-      await lerPosicao(); falhando=false;
+      await lerPosicao(); if(falhas>=3)voltou("placa"); falhas=0;
       const u=await cmd(":GU#");
       if(!u.includes("N"))marcarMovimento();
       cena.altaz=u.includes("A");cena.casa=u.includes("H");
@@ -80,7 +81,7 @@ export function iniciarConexao(){
       $("unpark").hidden=!u.includes("P"); /* Liberar só aparece quando a placa diz que está estacionada */
       $("estado").textContent=u.includes("h")?"Indo ao home":u.includes("I")?"Estacionando":!u.includes("N")?"Indo ao alvo":u.includes("P")?"Estacionado":rastreando?"Rastreando":"Parado";
       if(temFoco)$("foco").textContent=(await cmd(":FG#"))+" µm";
-    }catch(e){aviso(e.message);if(!falhando){falhando=true;som("caiu");}}
+    }catch(e){aviso(e.message);if(++falhas===3&&!simulando){som("caiu");caiu("placa");}}
     lendo=false;
   },1000);
   setInterval(async()=>{

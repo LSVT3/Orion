@@ -258,12 +258,24 @@ function chamar(cmd, dados = {}, limite = 3e4) {
     proc.stdin.write(JSON.stringify({ id, cmd, ...dados }) + "\n");
   });
 }
+var emFila = 0;
 var naFila = (f) => {
-  const p = fila2.then(f);
+  emFila++;
+  const p = fila2.then(f).finally(() => emFila--);
   fila2 = p.catch(() => {
   });
   return p;
 };
+async function estado() {
+  if (conectada && !emFila) {
+    const ligada = await naFila(async () => !!(await chamar("estado", {}, 8e3)).ligada).catch(() => false);
+    if (!ligada) {
+      conectada = false;
+      encerrarPonte();
+    }
+  }
+  return { ligada: conectada };
+}
 var cancelar = () => {
   cancelando = true;
 };
@@ -334,7 +346,7 @@ var alvo = null;
 var reconectar = null;
 var conectado2 = false;
 var versao = "";
-var estado = "Desconectado";
+var estado2 = "Desconectado";
 var escala = null;
 var erro = "";
 var passos = [];
@@ -369,7 +381,7 @@ function tratarEvento(e) {
       versao = String(e.PHDVersion ?? "");
       break;
     case "AppState":
-      estado = String(e.State);
+      estado2 = String(e.State);
       break;
     case "GuideStep": {
       const sinal = (dir, positivo) => String(dir ?? "") === positivo ? 1 : -1;
@@ -387,48 +399,48 @@ function tratarEvento(e) {
         decLimitado: !!e.DecLimited
       });
       if (passos.length > MAX_PASSOS) passos.shift();
-      estado = "Guiding";
+      estado2 = "Guiding";
       break;
     }
     case "StartCalibration":
     case "Calibrating":
-      estado = "Calibrating";
+      estado2 = "Calibrating";
       break;
     case "CalibrationComplete":
-      estado = "Selected";
+      estado2 = "Selected";
       atualizarEscala();
       break;
     case "CalibrationFailed":
-      estado = "Stopped";
+      estado2 = "Stopped";
       alertar("erro", "Calibração falhou: " + String(e.Reason ?? ""));
       break;
     case "StarSelected":
-      estado = "Selected";
+      estado2 = "Selected";
       break;
     case "StartGuiding":
-      estado = "Guiding";
+      estado2 = "Guiding";
       passos = [];
       atualizarEscala();
       break;
     case "GuidingStopped":
-      estado = "Stopped";
+      estado2 = "Stopped";
       assentando = null;
       break;
     case "LoopingExposures":
-      estado = "Looping";
+      estado2 = "Looping";
       break;
     case "LoopingExposuresStopped":
-      estado = "Stopped";
+      estado2 = "Stopped";
       break;
     case "Paused":
-      estado = "Paused";
+      estado2 = "Paused";
       break;
     case "Resumed":
-      estado = "Guiding";
+      estado2 = "Guiding";
       break;
     case "StarLost":
     case "LockPositionLost":
-      estado = "LostLock";
+      estado2 = "LostLock";
       alertar("aviso", "Estrela perdida");
       break;
     case "Settling":
@@ -492,9 +504,9 @@ function ligar() {
     passos = [];
     assentando = null;
     escala = null;
-    estado = "Conectado";
+    estado2 = "Conectado";
     chamar2("get_app_state").then((r) => {
-      if (typeof r === "string") estado = r;
+      if (typeof r === "string") estado2 = r;
     }).catch(() => {
     });
     atualizarEscala();
@@ -514,7 +526,7 @@ function ligar() {
     if (sock2 === s) {
       sock2 = null;
       conectado2 = false;
-      estado = "Desconectado";
+      estado2 = "Desconectado";
     }
     pendentes2.forEach((p) => {
       clearTimeout(p.timer);
@@ -529,7 +541,7 @@ function conectar3(host, porta) {
   desconectar();
   alvo = { host: host.trim(), porta };
   erro = "";
-  estado = "Conectando";
+  estado2 = "Conectando";
   ligar();
 }
 function desconectar() {
@@ -543,7 +555,7 @@ function desconectar() {
     sock2 = null;
   }
   conectado2 = false;
-  estado = "Desconectado";
+  estado2 = "Desconectado";
   passos = [];
   assentando = null;
 }
@@ -553,7 +565,7 @@ function snapshot(desde) {
     host: alvo?.host ?? "",
     porta: alvo?.porta ?? 0,
     versao,
-    estado,
+    estado: estado2,
     escala,
     passos: passos.filter((p) => p.n > desde),
     seq: seq2,
@@ -906,6 +918,8 @@ async function tratar(req, res) {
     if (url.pathname === "/camera/conectar") {
       const j = JSON.parse(corpo.toString() || "{}");
       r = await conectar2(["canon", "ascom", "dummy"].includes(j.driver) ? j.driver : "auto");
+    } else if (url.pathname === "/camera/estado") {
+      r = await estado();
     } else if (url.pathname === "/camera/foto") {
       const j = JSON.parse(corpo.toString());
       const seg = Number(j.segundos);

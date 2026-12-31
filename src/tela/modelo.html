@@ -43,10 +43,12 @@ h1,h2{margin:0}
 .direita>button.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .direita>button.on{background:var(--acc);color:var(--accink)}
 
-#aviso-sync{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:14px;white-space:nowrap;background:#d32f2f;color:#fff;border-radius:999px;padding:6px 6px 6px 18px;font-size:14px;font-weight:600;box-shadow:0 4px 16px #0006}
-@media (max-width:1240px){#aviso-sync{top:100%;transform:translate(-50%,-30%)}}
-#aviso-sync[hidden]{display:none}
-#aviso-sync b{background:#fff;color:#b71c1c;border-radius:999px;padding:6px 14px}
+#aviso-sync,#aviso-queda{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:14px;white-space:nowrap;background:#d32f2f;color:#fff;border-radius:999px;padding:6px 6px 6px 18px;font-size:14px;font-weight:600;box-shadow:0 4px 16px #0006}
+@media (max-width:1240px){#aviso-sync,#aviso-queda{top:100%;transform:translate(-50%,-30%)}}
+#aviso-sync[hidden],#aviso-queda[hidden]{display:none}
+#aviso-queda{z-index:1}
+body:has(#aviso-sync:not([hidden])) #aviso-queda{margin-top:52px}
+#aviso-sync b,#aviso-queda b{background:#fff;color:#b71c1c;border-radius:999px;padding:6px 14px}
 
 /* palco */
 .palco{position:relative;height:calc(100vh - 84px);min-height:520px}
@@ -235,9 +237,9 @@ button.estado.ligado{background:#1e8e4e}
 @media (max-width:1150px){#ceu-topo{left:50%;top:6px;width:min(440px,calc(100% - 32px))}}
 #ceu-topo input{background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);border-radius:24px;padding:12px 18px}
 /* com o aviso de "não sincronizado" no alto, a busca desce para não ficar embaixo dele */
-body.noceu:has(#aviso-sync:not([hidden])) #ceu-topo{left:50%;top:6px}
-body.noceu:has(#aviso-sync:not([hidden])) #ceu-cartao{top:64px}
-@media (max-width:1240px){body.noceu:has(#aviso-sync:not([hidden])) #ceu-topo{top:40px}body.noceu:has(#aviso-sync:not([hidden])) #ceu-cartao{top:98px}}
+body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-topo{left:50%;top:6px}
+body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-cartao{top:64px}
+@media (max-width:1240px){body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-topo{top:40px}body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-cartao{top:98px}}
 #ceu-aviso{display:block;text-align:center;text-shadow:0 1px 3px #000}
 #ceu-aviso:empty{display:none}
 #ceu-cartao{position:absolute;right:28px;top:6px;width:310px;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(8px)}
@@ -462,6 +464,7 @@ button:not(:disabled):active{transform:scale(.97)}
 <div id="carregando" role="status" aria-label="Carregando"></div>
 <header class="topo">
   <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="eventos">Eventos</button><button data-aba="fotografia">Fotografia</button><button data-aba="guiagem">Guiagem</button><button data-aba="conexao">OnStep</button></nav>
+  <button id="aviso-queda" type="button" hidden><span id="aviso-queda-txt"></span> <b>Reconectar</b></button>
   <button id="aviso-sync" type="button" hidden>⚠ Placa não sincronizada <b>Sincronizar</b></button>
   <div class="direita">
     <button id="sincronizar" class="ico" title="Sincronizar data, hora e local" aria-label="Sincronizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.6L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4.6l2-2.6"/><path d="M20 20v-5h-5"/></svg></button>

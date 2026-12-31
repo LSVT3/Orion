@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 
 const TESTES = ["efemerides", "alinhamento", "catalogo", "simulacao", "alca-painel", "clima", "eclipses", "eventos", "tppa-ir", "ceu-campo", "info",
-  "servidor", "phd2", "guiagem-ui", "camera-fits", "janela-app", "app", "lancador", "lancador-splash", "celular"];
+  "servidor", "phd2", "guiagem-ui", "camera-fits", "queda", "janela-app", "app", "lancador", "lancador-splash", "celular"];
 /* mostra a saída na hora e guarda o que foi escrito, para o resumo */
 const rodar = nome => new Promise(fim => {
   const p = spawn(process.execPath, ["teste/" + nome + ".mjs"], { stdio: ["inherit", "pipe", "pipe"], timeout: 300000 });

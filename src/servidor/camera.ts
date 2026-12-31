@@ -86,7 +86,17 @@ function chamar(cmd: string, dados: object = {}, limite = 30000): Promise<any> {
   });
 }
 
-const naFila = <T>(f: () => Promise<T>): Promise<T> => { const p = fila.then(f); fila = p.catch(() => {}); return p; };
+let emFila = 0;
+const naFila = <T>(f: () => Promise<T>): Promise<T> => { emFila++; const p = fila.then(f).finally(() => emFila--); fila = p.catch(() => {}); return p; };
+
+/** a câmera continua ligada? no meio de uma foto não pergunta: a própria foto acusa a falha */
+export async function estado(): Promise<{ ligada: boolean }> {
+  if (conectada && !emFila) {
+    const ligada = await naFila(async () => !!(await chamar("estado", {}, 8000)).ligada).catch(() => false);
+    if (!ligada) { conectada = false; encerrarPonte(); }
+  }
+  return { ligada: conectada };
+}
 
 export const cancelar = () => { cancelando = true; };
 

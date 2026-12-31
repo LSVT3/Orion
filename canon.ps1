@@ -126,6 +126,7 @@ public static class Canon {
         if (tv != BULB) Soltar();
     }
     public static void Soltar() { if (camera != IntPtr.Zero) Tentar(() => EdsSendCommand(camera, APERTAR, SOLTO)); }
+    public static bool Presente() { IntPtr lista; if (EdsGetCameraList(out lista) != 0) return false; int n; uint e = EdsGetChildCount(lista, out n); EdsRelease(lista); return e == 0 && n > 0; }
     public static bool Pronto() { EdsGetEvent(); return item != IntPtr.Zero; }
 
     public static void Salvar(string caminho) {
@@ -232,6 +233,7 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
                 } else { [Canon]::Salvar([string]$p.caminho) }
                 Reduzir ([string]$p.caminho) ([string]$p.previa)
             }
+            "estado" { $r = @{ ligada = [bool]($conectada -and ($Falsa -or [Canon]::Presente())) } }
             "sair" { Responder @{ id = $id; ok = $true; r = @{} }; return }
             default { throw "Comando desconhecido" }
         }
