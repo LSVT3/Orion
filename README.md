@@ -20,7 +20,7 @@
 ### Apontar
 
 - **Go-To** por catálogo (cerca de 30 mil objetos, o catálogo do ASTAP), por coordenadas AR/Dec ou clicando no mapa do céu.
-- **Planetas**, Lua e Sol como alvos, com a posição calculada na hora, sem internet.
+- **Planetas**, Lua e Sol como alvos, com a posição calculada na hora.
 - O botão **(i)** abre a ficha do objeto: dados como distância e magnitude, e altura, nascer e ocaso no seu local.
 - **Velocidade do Go-To** de 50% a 200% da velocidade-base da placa (comando `:SX93`).
 - **Rastreio** sideral, lunar, solar ou King, ou automático pelo alvo. O Orion lê a taxa real da placa (`:GT#`) e confere em Hz com o valor esperado.
@@ -31,7 +31,7 @@
 
 <img src="docs/imagens/ceu.png" alt="Céu noturno com a Via Láctea, estrelas e objetos sobre o horizonte" width="560" align="right">
 
-- Via Láctea de imagem real e estrelas até a magnitude 6,5, sem internet.
+- Via Láctea de imagem real e estrelas até a magnitude 6,5.
 - Cor do céu de dia, crepúsculo, noite e luar; atmosfera e chão ligam e desligam.
 - Linha do tempo: avançar, voltar ou escolher data e hora.
 - Eclipses desenhados no Sol e na Lua.
@@ -45,7 +45,7 @@
 
 <img src="docs/imagens/mapa.png" alt="Mapa de satélite para escolher o local do telescópio" width="560" align="right">
 
-- Latitude e longitude escolhidas no mapa: satélite (Esri) ou ruas (OpenStreetMap). Precisa de internet.
+- Latitude e longitude escolhidas no mapa: satélite (Esri) ou ruas (OpenStreetMap).
 
 <br clear="right">
 
@@ -53,7 +53,7 @@
 
 <img src="docs/imagens/eventos.png" alt="Aba Eventos com os próximos eclipses" width="560" align="right">
 
-- Próximos eclipses solares e lunares para o seu local, calculados sem internet.
+- Próximos eclipses solares e lunares para o seu local.
 
 <br clear="right">
 
