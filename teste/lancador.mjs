@@ -17,9 +17,11 @@ const chamar = (metodo, caminho) => new Promise(resolve => {
   r.on("error", () => resolve(null)); if (metodo === "POST") r.write("{}"); r.end();
 });
 const get = async () => (await chamar("GET", "/"))?.texto ?? null;
+/* no Windows o nome da variável não diferencia maiúsculas: tira a original antes de trocar, senão ela vence */
+const ambiente = env => ({ ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !Object.keys(env).some(n => n.toLowerCase() === k.toLowerCase()))), ...env });
 const rodar = (env = {}) => {
   const t0 = Date.now();
-  const p = spawn(EXE, [], { env: { ...process.env, TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1", ...env }, stdio: "ignore" });
+  const p = spawn(EXE, [], { env: ambiente({ TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1", ...env }), stdio: "ignore" });
   const fim = new Promise(r => p.once("exit", c => r({ codigo: c, ms: Date.now() - t0 })));
   return { p, fim };
 };
@@ -53,7 +55,7 @@ try {
   ok("o servidor encerra", caiu);
 
   // 4) sem Node: mostra o aviso na tela
-  const sem = rodar({ PATH: "C:\\Windows\\System32", ProgramFiles: "C:\\nao-existe", "ProgramFiles(x86)": "C:\\nao-existe", LOCALAPPDATA: "C:\\nao-existe" });
+  const sem = rodar({ PATH: "C:\\Windows\\System32", ProgramW6432: "C:\\nao-existe", ProgramFiles: "C:\\nao-existe", "ProgramFiles(x86)": "C:\\nao-existe", LOCALAPPDATA: "C:\\nao-existe" });
   await espera(2500);
   const titulo = ps(`(Get-Process -Id ${sem.p.pid} -ErrorAction SilentlyContinue).MainWindowTitle`);
   ok("sem Node.js aparece o aviso 'Orion' e o lançador espera", sem.p.exitCode === null && titulo === "Orion", `exit=${sem.p.exitCode} titulo=${titulo}`);

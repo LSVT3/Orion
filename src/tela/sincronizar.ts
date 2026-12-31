@@ -34,6 +34,9 @@ export async function exigirSync():Promise<boolean>{
   return false;
 }
 export function iniciarSincronizar(){
+  /* faixa no topo enquanto há uma conexão sem sincronizar */
+  $("aviso-sync").onclick=()=>$("sincronizar").click();
+  setInterval(()=>{$("aviso-sync").hidden=!ligado()||sincronizado;},400);
   $("sincronizar").onclick=tenta(async()=>{
     if(!ligado())return aviso("Conecte a placa ou use a simulação.");
     const sLat=campoT("tlat").value.trim(),sLon=campoT("tlon").value.trim(),lat=+sLat,lon=+sLon;

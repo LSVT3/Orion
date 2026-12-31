@@ -15,6 +15,8 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 const ps = (...args) => JSON.parse(execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PS1, ...args], { encoding: "utf8" }).trim() || "{}");
 const sair = () => new Promise(res => { const r = http.request({ host: "127.0.0.1", port: PORTA, path: "/sair", method: "POST", agent: false, headers: { "X-Tela": "1", "Content-Length": 2 } }, x => { x.resume(); x.on("end", res); }); r.on("error", res); r.write("{}"); r.end(); });
 
+/* a telinha se fecha assim que acha uma janela "Orion" do Edge ou Chrome: com o programa aberto o teste não vale */
+if (ps("-Acao", "titulo", "-Titulo", "Orion").hwnd) { console.log("FALHOU feche a janela do Orion (ou a aba com título começando em Orion) e rode de novo"); process.exit(1); }
 const t0 = Date.now();
 const p = spawn(EXE, [], { env: { ...process.env, TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1", ORION_SPLASH_FORCAR: "5", ORION_SPLASH_SALVAR: IMG }, stdio: "ignore" });
 const saiu = new Promise(r => p.once("exit", c => r({ codigo: c, ms: Date.now() - t0 })));

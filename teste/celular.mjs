@@ -84,6 +84,7 @@ try {
   await aba("inicio"); await espera(1200);
   ok("a posição da placa aparece (AR e Dec)", /\d\d:\d\d:\d\d/.test(await txt("#p-ra")) && /°/.test(await txt("#p-dec")));
   ok("o estado aparece no topo", (await txt("#estado")).length > 0);
+  ok("conectado e sem sincronizar, o aviso aparece no topo sem cobrir o Parar", await visivel("#aviso-sync") && await pag.evaluate(() => document.getElementById("aviso-sync").getBoundingClientRect().bottom < document.getElementById("parar").getBoundingClientRect().top));
 
   /* escolher um alvo leva ao Início */
   await aba("ceu"); await pag.$eval("#so-acima", e => { e.checked = false; e.dispatchEvent(new Event("change")); }); await pag.$eval("#busca", e => { e.value = "sirius"; e.dispatchEvent(new Event("input")); }); await espera(150);
@@ -101,6 +102,7 @@ try {
   ok("sincronizar pede confirmação mostrando data, fuso e local", !(await pag.$eval("#modal", e => e.hidden)) && /UTC/.test(await txt("#modal-texto")) && /-23,55/.test(await txt("#modal-texto")));
   await pag.click("#modal-ok"); await espera(1800);
   ok("a placa fica sincronizada", await pag.evaluate(() => __celular.estado().sincronizado));
+  await espera(600); ok("depois de sincronizar o aviso some", await pag.$eval("#aviso-sync", e => e.hidden));
 
   /* Go-To */
   await pag.click("#ir"); await espera(300);

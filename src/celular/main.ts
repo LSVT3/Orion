@@ -315,6 +315,8 @@ function iniciar() {
   iniciarFicha();
   $("alvo-ficha").onclick = () => { if (alvo) abrirFicha(alvo); };
   $("sincronizar").onclick = tenta(sincronizar);
+  $("aviso-sync").onclick = tenta(sincronizar);
+  setInterval(() => { $("aviso-sync").hidden = !tr || sincronizado; }, 400); /* faixa no topo enquanto há uma conexão sem sincronizar */
   $("ir").onclick = tenta(ir);
   $("busca").oninput = desenharAlvos; $("so-acima").onchange = desenharAlvos;
   $("conectar").onclick = tenta(conectarWifi);

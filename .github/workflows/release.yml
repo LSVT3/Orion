@@ -12,7 +12,11 @@ permissions:
   contents: write
 
 jobs:
+  testes:
+    uses: ./.github/workflows/teste.yml
+
   windows:
+    needs: testes
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +39,7 @@ jobs:
         with: { name: windows, path: "*.zip" }
 
   android:
+    needs: testes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

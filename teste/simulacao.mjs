@@ -155,6 +155,7 @@ try {
   await pag.waitForFunction(() => document.getElementById("estado").textContent === "Parado", { timeout: 60000 });
   ok("Home volta a Parado", true);
   // botão Sincronizar (data, hora e local)
+  ok("conectado e sem sincronizar, o aviso aparece no topo", await pag.$eval("#aviso-sync", e => !e.hidden && e.getBoundingClientRect().height > 0));
   ok("botão antigo de hora saiu e o Sincronizar existe", (await pag.$("#hora")) === null && (await pag.$("#sincronizar")) !== null);
   await pag.click("#sincronizar"); await espera(400);
   ok("sem local preenchido: pede latitude e longitude na Configurações", /^Preencha a latitude e a longitude/.test(await txt("aviso")) && await pag.$eval("#tlat", e => e.getBoundingClientRect().height > 0), await txt("aviso"));
@@ -164,6 +165,7 @@ try {
   await pag.$eval("#tlat", e => { e.value = "-23.5505"; e.dispatchEvent(new Event("input")); });
   await pag.click("#sincronizar");
   await pag.waitForFunction(() => /^Placa sincronizada/.test(document.getElementById("aviso").textContent), { timeout: 8000 });
+  await espera(600); ok("depois de sincronizar, o aviso de não sincronizado some", await pag.$eval("#aviso-sync", e => e.hidden));
   ok("Sincronizar na simulação funciona e diz que nada foi enviado", /local -23,5505° \/ -46,6333°.*Simulação: nada foi enviado/.test(await txt("aviso")), await txt("aviso"));
   ok("relógio da placa (simulada) confere", (await txt("p-relogio")) === "confere com o computador", await txt("p-relogio"));
   ok("Sincronizar pediu confirmação na tela", (await pag.evaluate(() => window.__dialogos)).some(m => /^Enviar para a placa a data e hora deste computador \(UTC[−+]\d\d/.test(m)));

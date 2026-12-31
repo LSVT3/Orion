@@ -1,8 +1,28 @@
-# Teste temporario: confere se o Actions desta conta consegue rodar qualquer workflow.
+# Roda os testes (em simulação, sem equipamento) a cada envio para a main, em pull requests e antes de uma release.
+# No Windows porque o programa usa o Edge, o PowerShell e o Orion.exe.
 name: teste
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  oi:
-    runs-on: ubuntu-latest
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 30
     steps:
-      - run: echo "o Actions esta rodando"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lancador
+      - run: npm run build
+      - run: npm run celular
+      - run: npm run tipos
+      - run: npm run tipos:celular
+      - run: npm test
