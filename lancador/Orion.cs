@@ -11,7 +11,6 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Net.Sockets;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -48,16 +47,52 @@ class Abertura : Form
         Size = new Size(LADO, LADO);
         Rectangle area = Screen.PrimaryScreen.WorkingArea;
         Location = new Point(area.X + (area.Width - LADO) / 2, area.Y + (area.Height - LADO) / 2);
-        using (Graphics g = Graphics.FromImage(quadro))
-        {
-            g.Clear(Color.Transparent);
-            g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            Stream r = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png");
-            if (r != null) using (Bitmap logo = new Bitmap(r)) g.DrawImage(logo, (LADO - LOGO) / 2, (LADO - LOGO) / 2, LOGO, LOGO);
-        }
+        Pintar(10000); // o quadro final, igual à logo
         string salvar = Environment.GetEnvironmentVariable("ORION_SPLASH_SALVAR");
         if (!string.IsNullOrEmpty(salvar)) { try { quadro.Save(salvar, ImageFormat.Png); } catch { } }
+        Pintar(0);
         timer.Interval = 33; timer.Tick += Tique;
+    }
+
+    static float Trecho(long t, int inicio, int duracao) { return Math.Max(0f, Math.Min(1f, (t - inicio) / (float)duracao)); }
+
+    static void Estrela(Graphics g, float x, float y, float raio, float sobe)
+    {
+        using (Brush b = new SolidBrush(Color.FromArgb(234, 255, 247))) g.FillEllipse(b, x - raio, y - raio + sobe, raio * 2, raio * 2);
+    }
+
+    // a logo desenhada quadro a quadro (nas medidas de 256 x 256): o Cruzeiro do Sul sobe de trás da montanha,
+    // as linhas se desenham e a imagem fica parada
+    void Pintar(long t)
+    {
+        using (Graphics g = Graphics.FromImage(quadro))
+        using (GraphicsPath fundo = new GraphicsPath())
+        {
+            g.Clear(Color.Transparent);
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.TranslateTransform((LADO - LOGO) / 2f, (LADO - LOGO) / 2f);
+            g.ScaleTransform(LOGO / 256f, LOGO / 256f);
+            const int C = 112; // diâmetro dos cantos arredondados
+            fundo.AddArc(0, 0, C, C, 180, 90); fundo.AddArc(256 - C, 0, C, C, 270, 90);
+            fundo.AddArc(256 - C, 256 - C, C, C, 0, 90); fundo.AddArc(0, 256 - C, C, C, 90, 90); fundo.CloseFigure();
+            using (Brush ceu = new SolidBrush(Color.FromArgb(23, 74, 80))) g.FillPath(ceu, fundo);
+
+            float falta = 1f - Trecho(t, 150, 1100), sobe = 170f * falta * falta * falta; // chega devagar
+            float linha = Trecho(t, 1100, 450);
+            if (linha > 0)
+                using (Pen p = new Pen(Color.FromArgb(99, 198, 163), 4f))
+                {
+                    g.DrawLine(p, 128f, 42f + sobe, 128f - 21f * linha, 42f + 128f * linha + sobe);
+                    g.DrawLine(p, 83f, 98f + sobe, 83f + 87f * linha, 98f - 16f * linha + sobe);
+                }
+            Estrela(g, 128, 42, 10, sobe); Estrela(g, 107, 170, 11, sobe); Estrela(g, 83, 98, 11, sobe);
+            Estrela(g, 170, 82, 9, sobe); Estrela(g, 148, 121, 5, sobe);
+
+            // a montanha vem por cima: o que está abaixo dela fica escondido (o recorte mantém os cantos arredondados)
+            g.SetClip(fundo);
+            PointF[] serra = { new PointF(0, 198), new PointF(62, 172), new PointF(112, 196), new PointF(185, 170), new PointF(256, 205), new PointF(256, 257), new PointF(0, 257) };
+            using (Brush b = new SolidBrush(Color.FromArgb(6, 28, 35))) g.FillPolygon(b, serra);
+        }
     }
 
     // janela "em camadas": o Windows usa o canal de transparência da imagem, então só o logo aparece
@@ -109,7 +144,7 @@ class Abertura : Form
         {
             if (!servidorNoAr && PortaAberta()) servidorNoAr = true;
             if (servidor != null && servidor.HasExited && servidor.ExitCode != 0 && !servidorNoAr) { Codigo = 1; saindoDesde = t; }
-            else if (servidorNoAr && JanelaDoAppAberta()) saindoDesde = t + 250;
+            else if (servidorNoAr && JanelaDoAppAberta()) saindoDesde = Math.Max(t + 250, 2000L); // deixa a animação terminar
             else if (t > limiteSeg * 1000L) saindoDesde = t;
         }
         double a;
@@ -122,8 +157,9 @@ class Abertura : Form
         else
         {
             double entra = Math.Min(1.0, t / 350.0);            // aparece devagar (fade-in)
-            a = 255 * entra * (0.82 + 0.18 * Math.Sin(t / 260.0)); // e "respira" enquanto carrega
+            a = 255 * entra;
         }
+        Pintar(t);
         Desenhar((byte)Math.Max(0, Math.Min(255, a)));
     }
 }
