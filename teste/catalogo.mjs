@@ -56,7 +56,7 @@ try {
   b = await busca("   "); ok("busca vazia devolve lista vazia", b.resultados.length === 0);
   b = await busca("NP_2000"); ok("as marcas dos polos (NP_/SP_) não aparecem como objetos", b.resultados.length === 0);
   b = (await post("/catalogo", { q: "m", limite: 3 })).json; ok("o limite de resultados é respeitado, com o total real", b.resultados.length === 3 && b.total > 3, JSON.stringify([b.resultados.length, b.total]));
-  ok("informa quantos objetos o catálogo tem", (await busca("m31")).base === 10, String((await busca("m31")).base));
+  ok("informa quantos objetos o catálogo tem", (await busca("m31")).base === 11, String((await busca("m31")).base));
   const longa = (await post("/catalogo", { q: "m".repeat(5000) })); ok("texto enorme é cortado sem derrubar o servidor", longa.status === 200 || longa.status === 500);
   ok("o servidor continua vivo", (await busca("m31")).resultados.length === 1);
 } finally { srv.kill(); }

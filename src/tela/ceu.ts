@@ -5,14 +5,17 @@ import * as Al from "./alinhamento";
 import { ESTRELAS, LINHAS, CONSTELACOES, OBJETOS } from "./ceu-dados";
 import { $, G } from "./base";
 import { Alvo, cena, alvo } from "./estado";
-import { ligado, lstHoras } from "./comunicacao";
+import { ligado, lstHoras, servidor } from "./comunicacao";
+import { buscaCatalogo, type Achado } from "./catalogo";
 import { hoje, agora, lstEsperada } from "./coordenadas";
-import { escolherAlvo } from "./alvos";
+import { escolherAlvo, abrirFicha } from "./alvos";
 import { campoT, campoDeVisao } from "./equipamento";
 
 type V = Al.V3;
 /** algo que dá para clicar: posição J2000 (AR em horas) ou, para Sol e Lua, a do momento */
 type Astro = { nome: string; info: string; alvo: Alvo; v: V; alt: number; az: number; brilho: number };
+/** objeto trazido da busca no ASTAP: só ele entra no mapa, não o catálogo inteiro (AR em horas, J2000) */
+let doCatalogo: { nome: string; info: string; ra: number; dec: number } | null = null;
 
 const vista = { az: 180, alt: 40, fov: 100 };
 /* paradas do TPPA (AR e Dec de hoje), marcadas no mapa */
@@ -21,6 +24,8 @@ let visivel = false, seguir = false, sujo = true, escolhido: string | null = nul
 let lst = 0, lat = -23.5, semLocal = false, lstPlaca: { h: number; t: number } | null = null, calculado = 0;
 let estrelas: V[] = [], linhas: V[][] = [], nomesConst: V[] = [], via: V[] = [], grade: V[][] = [], astros: Astro[] = [];
 let lua: { v: V; fase: number; crescente: boolean } | null = null, sol: V | null = null;
+let planetas: { id: Efem.Planeta; v: V }[] = [];
+const COR_PLANETA: Record<Efem.Planeta, string> = { mercurio: "#c9bfae", venus: "#f5ecc8", marte: "#e8805a", jupiter: "#e8cfa4", saturno: "#dcc878", urano: "#9fd8dc", netuno: "#7ea8f0" };
 const mira = { alt: 0, az: 0, pronta: false };
 /** trecho que a mira está percorrendo: da posição desenhada até a última informada, em velocidade constante */
 const trecho = { alt: 0, az: 0, dalt: 0, daz: 0, palt: 0, paz: 0, inicio: 0, dur: 250 };
@@ -69,15 +74,18 @@ function recalcular() {
   sol = Al.enu(s.ra, s.dec, lst, lat);
   lua = { v: Al.enu(t.ra, t.dec, lst, lat), fase: f.iluminada, crescente: f.crescente };
   const novo = (nome: string, info: string, a: Alvo, v: V, brilho: number): Astro => ({ nome, info, alvo: a, v, alt: altDe(v), az: azDe(v), brilho });
+  const vistos = Efem.PLANETAS.map(id => ({ id, p: Efem.planeta(id, quando) }));
+  planetas = vistos.map(({ id, p }) => ({ id, v: Al.enu(p.ra, p.dec, lst, lat) }));
   const TIPO = { g: "galáxia", a: "aglomerado aberto", f: "aglomerado globular", n: "nebulosa" };
   astros = [
     novo("Lua", Math.round(f.iluminada * 100) + "% iluminada", ["Lua", 0, 0, "lua"], lua.v, -12),
     novo("Sol", "só com filtro solar certificado", ["Sol", 0, 0, "sol"], sol, -26),
     ...OBJETOS.map(o => { const nome = o[4] ? (o[2].startsWith("M") ? o[2] + " · " : "") + o[4] : o[2]; return novo(nome, TIPO[o[3]], [nome, o[0] / 15, o[1]], noCeu(o[0], o[1]), 4); }),
     ...ESTRELAS.map((e, i) => e[4] ? novo(e[4] as string, "estrela, magnitude " + String(e[2]).replace(".", ","), [e[4] as string, (e[0] as number) / 15, e[1] as number], estrelas[i], e[2] as number) : null).filter((x): x is Astro => !!x),
+    ...vistos.map(({ id, p }, i) => novo(Efem.NOME_PLANETA[id], "planeta, magnitude " + p.mag.toFixed(1).replace(".", ","), [Efem.NOME_PLANETA[id], 0, 0, id], planetas[i].v, p.mag)),
+    ...(doCatalogo ? [novo(doCatalogo.nome, doCatalogo.info, [doCatalogo.nome, doCatalogo.ra, doCatalogo.dec], noCeu(doCatalogo.ra * 15, doCatalogo.dec), 4)] : []),
   ];
   calculado = Date.now(); sujo = true;
-  const lista = $("ceu-lista"); if (!lista.childElementCount) lista.innerHTML = astros.map(a => '<option value="' + a.nome + '">').join(""); /* os nomes não mudam */
   $("ceu-local").textContent = semLocal ? "Preencha latitude e longitude nas Configurações para ver o seu céu (mostrando um céu de exemplo)." : "";
   cartao();
 }
@@ -173,6 +181,18 @@ function desenhar() {
     ctx.stroke(); ctx.setLineDash([]);
     if ((vista.fov < 75 || o[4]) && a !== sel) rotulo(o[2], x + s + 4, y + 8, "#8d97a8", "11px");
   });
+  planetas.forEach(pl => {
+    const q = p(pl.v); if (!dentro(q, 10)) return;
+    const [x, y] = q, raio = (pl.id === "urano" || pl.id === "netuno" ? 2.2 : 3.8) * zoom;
+    ctx.fillStyle = COR_PLANETA[pl.id]; ctx.beginPath(); ctx.arc(x, y, raio, 0, 7); ctx.fill();
+    if (Efem.NOME_PLANETA[pl.id] !== sel?.nome) rotulo(Efem.NOME_PLANETA[pl.id], x + raio + 5, y, COR_PLANETA[pl.id], "12px");
+  });
+  const extra = doCatalogo && astros[astros.length - 1], qe = extra && p(extra.v);
+  if (dentro(qe ?? null, 10)) {
+    const [x, y] = qe!;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 4.5 * zoom, 0, 7); ctx.stroke();
+    if (extra !== sel) rotulo(extra!.nome, x + 4.5 * zoom + 5, y, "#e9ebee", "12px");
+  }
   const ql = lua && p(lua.v);
   if (dentro(ql ?? null)) {
     const [x, y] = ql!, R = 9 * zoom, k = 1 - 2 * lua!.fase, lado = lua!.crescente ? 1 : -1;
@@ -282,6 +302,7 @@ function cartao() {
   const a = astros.find(x => x.nome === escolhido);
   $("ceu-nome").textContent = a ? a.nome : "Céu";
   $("ceu-info").textContent = a ? a.info : "";
+  $("ceu-ficha").hidden = !a;
   $("ceu-pos").textContent = a ? (a.alt < 0 ? "Abaixo do horizonte" : "Altura " + Math.round(a.alt) + "° · azimute " + Math.round(a.az) + "°") : "";
   $<HTMLButtonElement>("ceu-ir").disabled = !a || a.alt < 0 || !ligado();
 }
@@ -371,12 +392,29 @@ export function iniciarCeu() {
   $("ceu-busca").addEventListener("change", () => {
     const n = $<HTMLInputElement>("ceu-busca").value.trim().toLowerCase(); if (!n) return;
     const a = astros.find(x => x.nome.toLowerCase() === n) ?? astros.find(x => x.nome.toLowerCase().includes(n));
-    if (a) { escolher(a.nome, true); $<HTMLInputElement>("ceu-busca").value = ""; }
+    if (a) { escolher(a.nome, true); $<HTMLInputElement>("ceu-busca").value = ""; $("ceu-achados").hidden = true; }
   });
+  buscaCatalogo({
+    q: $<HTMLInputElement>("ceu-busca"), lista: $("ceu-achados"), aviso: $("ceu-aviso"), servidor,
+    locais: texto => {
+      const n = texto.toLowerCase();
+      return astros.filter(a => a.nome.toLowerCase().includes(n) && a.nome !== doCatalogo?.nome).slice(0, 5)
+        .map((a): Achado => ({ nomes: [a.nome], ra: a.alvo[1], dec: a.alvo[2], maior: 0, menor: 0, det: a.info }));
+    },
+    escolher: (o, info) => {
+      const nome = o.nomes[0];
+      /* já está no mapa (pelo nome ou no mesmo lugar)? então é só selecionar */
+      const ja = astros.find(a => a.nome === nome) ?? astros.find(a => !a.alvo[3] && Efem.separacao(a.alvo[1], a.alvo[2], o.ra, o.dec) < 0.03);
+      if (!ja) { doCatalogo = { nome, info: info || "catálogo do ASTAP", ra: o.ra, dec: o.dec }; recalcular(); }
+      escolher(ja ? ja.nome : nome, true);
+      $<HTMLInputElement>("ceu-busca").value = "";
+    },
+  });
+  $("ceu-ficha").onclick = () => { const a = astros.find(x => x.nome === escolhido); if (a) abrirFicha(a.alvo, a.nome === doCatalogo?.nome ? doCatalogo.info : ""); };
   /* o Go-To é o mesmo da aba Início, com as mesmas confirmações e travas (inclusive as do Sol) */
   $("ceu-ir").onclick = async () => {
     const a = astros.find(x => x.nome === escolhido); if (!a) return;
-    await escolherAlvo(a.alvo, null);
+    await escolherAlvo(a.alvo, null, a.nome === doCatalogo?.nome ? doCatalogo.info : "");
     if (alvo === a.alvo) $("ir").click();
   };
 }

@@ -60,8 +60,34 @@ try {
   const srcHud = await pag.$eval("#w-mapa-quadro", e => e.src);
   ok("clicar no ícone abre o mapa de nuvens (Windy) logo abaixo, no local", await pag.$eval("#w-mapa-quadro", e => !e.hidden && e.getBoundingClientRect().height > 100) && /^https:\/\/embed\.windy\.com\/embed2\.html\?lat=-23\.55&lon=-46\.63/.test(srcHud) && /overlay=satellite/.test(srcHud), srcHud);
   ok("o ícone fica marcado enquanto o mapa está aberto", await pag.$eval("#w-mapa", e => e.classList.contains("on") && e.getAttribute("aria-expanded") === "true"));
+  /* com o texto do Go-To à mostra e o mapa aberto, o cartão não cobre o estado nem as medidas */
+  const semCobrir = () => pag.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), h = r("#hud"); return h.top >= r(".esq>div:first-child").bottom && h.bottom <= r(".medidas").top; });
+  await pag.$eval("#goto-prog", e => { e.hidden = false; document.getElementById("goto-texto").textContent = "0% · calculando o tempo"; });
+  for (const [w, h] of [[1920, 1080], [1400, 900], [1280, 720]]) {
+    await pag.setViewport({ width: w, height: h }); await espera(300);
+    ok(`em ${w}x${h} o cartão não cobre o texto do Go-To nem a Altura`, await semCobrir());
+    ok(`em ${w}x${h} o mapa aparece inteiro dentro do cartão`, await pag.evaluate(() => { const c = document.querySelector("#hud").getBoundingClientRect(), m = document.querySelector("#w-mapa-quadro").getBoundingClientRect(); return m.height >= 140 && m.top >= c.top && m.bottom <= c.bottom; }));
+    if (process.env.FOTOS) await pag.screenshot({ path: `${process.env.FOTOS}-mapa-${h}.png` });
+  }
+  await pag.setViewport({ width: 1400, height: 900 }); await espera(300);
+  const tamanho = () => pag.$eval("#w-mapa-quadro", e => [e.offsetWidth, e.offsetHeight]);
+  const antes = await tamanho();
+  await pag.$eval("#hud-alca", e => e.scrollIntoView({ block: "nearest" }));
+  const alca = await (await pag.$("#hud-alca")).boundingBox(), x = alca.x + alca.width / 2, y = alca.y + alca.height / 2;
+  await pag.mouse.move(x, y); await pag.mouse.down(); await pag.mouse.move(x + 400, y + 200, { steps: 8 }); await pag.mouse.up(); await espera(300);
+  const depois = await tamanho();
+  ok("arrastar a alça aumenta o mapa", depois[0] > antes[0] + 300 && depois[1] > antes[1] + 150, antes + " -> " + depois);
+  ok("o mapa grande não cobre o botão Parar", await pag.evaluate(() => document.querySelector("#hud").getBoundingClientRect().bottom <= document.querySelector("#parar").getBoundingClientRect().top));
+  if (process.env.FOTOS) await pag.screenshot({ path: `${process.env.FOTOS}-mapa-grande.png` });
   await pag.click("#w-mapa"); await espera(200);
   ok("clicar de novo fecha o mapa", await pag.$eval("#w-mapa-quadro", e => e.hidden));
+  ok("com o mapa fechado o cartão volta ao lugar", await semCobrir());
+  await pag.click("#w-mapa"); await espera(200);
+  ok("o tamanho escolhido é lembrado", (await tamanho())[0] === depois[0]);
+  await pag.click("#hud-alca", { count: 2 }); await espera(200);
+  ok("duplo clique na alça volta ao tamanho normal", await semCobrir() && (await tamanho())[0] === antes[0]);
+  await pag.click("#w-mapa"); await espera(200);
+  await pag.$eval("#goto-prog", e => { e.hidden = true; });
   // aba Clima
   await pag.click("#w-clima"); await espera(400);
   ok("clicar no cartão abre a aba Clima", await pag.$eval("#painel-clima", e => e.getBoundingClientRect().height > 0));

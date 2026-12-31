@@ -20,6 +20,8 @@
 ### Apontar
 
 - **Go-To** por catálogo (cerca de 30 mil objetos, o catálogo do ASTAP), por coordenadas AR/Dec ou clicando no mapa do céu.
+- **Planetas**, Lua e Sol como alvos, com a posição calculada na hora, sem internet.
+- O botão **(i)** abre a ficha do objeto: dados como distância e magnitude, e altura, nascer e ocaso no seu local.
 - **Velocidade do Go-To** de 50% a 200% da velocidade-base da placa (comando `:SX93`).
 - **Rastreio** sideral, lunar, solar ou King, ou automático pelo alvo. O Orion lê a taxa real da placa (`:GT#`) e confere em Hz com o valor esperado.
 - **Setas** com quatro velocidades (1×, 8×, 20× e 48×) e o botão **Sync** para dizer à placa que o telescópio está no alvo.
@@ -32,6 +34,7 @@
 - Estrelas, constelações, Via Láctea e objetos do céu profundo para o seu local e a hora de agora, sem internet.
 - O telescópio aparece como um **quadro branco do tamanho do campo da câmera**, calculado do tamanho do sensor e da distância focal (no exemplo, 1,7° × 1,1°).
 - Com um alvo escolhido, um arco mostra o caminho e a distância em graus.
+- A busca do mapa também procura no **catálogo do ASTAP**: o objeto escolhido aparece no mapa, com Go-To e ficha ali mesmo.
 
 <br clear="right">
 
@@ -77,7 +80,7 @@
 
 - Ao lado do telescópio: fase da Lua (com o lado iluminado certo para o seu hemisfério) e nuvens, temperatura, umidade e vento do seu local, da [Open-Meteo](https://open-meteo.com).
 - Aviso de **orvalho** quando a temperatura chega a menos de 2 °C do ponto de orvalho, e previsão de 24 horas.
-- O ícone de mapa abre o **satélite do [Windy](https://www.windy.com)** logo abaixo.
+- O ícone de mapa abre o **satélite do [Windy](https://www.windy.com)** logo abaixo. Arraste a alça para aumentar o mapa; duplo clique volta ao normal.
 - O cartão **Próximos eclipses** calcula, sem internet, os eclipses solares e lunares para o seu local, com a fração do Sol coberta e o horário do máximo. O erro da posição da Lua é de cerca de 1,3′, então os horários podem variar alguns minutos.
 
 <br clear="right">

@@ -52,13 +52,14 @@ h1,h2{margin:0}
 .f-estrelas{position:absolute;inset:0;display:none}.f-estrelas i{position:absolute;border-radius:50%;background:var(--ink)}
 body:not([data-fundo]) .f-montanhas,body[data-fundo=colinas] .f-colinas,body[data-fundo=horizonte] .f-horizonte,body[data-fundo=estrelas] .f-estrelas{display:block}
 #cena{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-.esq{position:absolute;left:28px;top:6px;bottom:0;width:min(420px,40%);display:flex;flex-direction:column;justify-content:space-between;padding-bottom:128px;pointer-events:none}
+.esq{position:absolute;left:28px;top:6px;bottom:0;width:min(420px,40%);display:flex;flex-direction:column;gap:10px;padding-bottom:128px;pointer-events:none}
+.esq>div:first-child,.medidas{flex:none}
 .esq h1{font-size:clamp(34px,4.4vw,58px);line-height:1.05;margin:4px 0 8px;letter-spacing:-1px}
 #modo{font-size:16px}
 #aviso{min-height:22px;color:var(--soft);font-size:15px}
 #goto-prog{margin-top:8px;max-width:300px}#goto-prog .trilho{height:8px;border-radius:8px;background:var(--btn);overflow:hidden}
 #goto-barra{height:100%;width:0;background:var(--acc);transition:width .5s linear}
-.medidas{display:grid;gap:18px}
+.medidas{display:grid;grid-auto-flow:column;justify-content:start;gap:32px;margin-top:auto}
 .num{font-size:36px;font-weight:700;line-height:1}
 .dir{position:absolute;right:28px;top:2px;width:var(--larg-dir,350px);max-height:calc(100% - 20px);overflow:auto;display:grid;gap:14px;scrollbar-width:none}
 .card{background:var(--card);border-radius:22px;padding:18px;position:relative}
@@ -189,7 +190,8 @@ body.noceu .esq{text-shadow:0 1px 3px #000,0 0 10px #000}
 @media (min-width:981px){body.noceu #ceu{top:-80px;height:calc(100% + 80px)}}
 #ceu-pos:empty,#ceu-local:empty{display:none}
 #ceu-local:empty{margin:0}
-#ceu-busca{width:100%;margin-bottom:12px}
+#ceu-busca{width:100%}
+.card:has(#ceu-achados:not([hidden])){position:relative;z-index:4}
 body.noceu .topo .abas button:not(.on),body.noceu .topo>div button{background:var(--card)}
 .ceu-op{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .ceu-op label{position:relative;padding:8px 13px;border-radius:12px;background:var(--btn);font-size:14px;font-weight:600;cursor:pointer;user-select:none;transition:background-color .15s}
@@ -237,6 +239,17 @@ button.estado.ligado{background:#1e8e4e}
 .caixa .linha{justify-content:flex-end}
 .caixa button{padding:12px 22px}
 
+/* ficha do objeto (botão "i") */
+.info-btn{width:28px;height:28px;min-height:0;flex:none;padding:0;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px var(--soft);color:var(--ink);font:italic 700 16px/1 Georgia,serif;cursor:pointer}
+#ficha .caixa{width:min(460px,calc(100% - 32px));max-height:calc(100vh - 48px);overflow:auto}
+#ficha h2{font-size:24px;margin:0}
+#ficha-dados{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:16px 0;font-size:14px}
+#ficha-dados span{color:var(--soft)}#ficha-dados b{text-align:right;font-weight:600}
+#ficha #ficha-texto{font-size:15px;line-height:1.5;margin:0 0 12px}
+#ficha-texto:empty{display:none}
+#ficha .linha{justify-content:flex-end;margin-top:14px}
+.nome-ficha{display:flex;align-items:center;gap:8px}
+
 @media (max-width:980px){
   .dir.recolhido{display:grid}
   .alca-dir{display:none!important}
@@ -244,7 +257,8 @@ button.estado.ligado{background:#1e8e4e}
   .fundo{height:420px;bottom:auto}
   #cena{position:relative;height:420px;margin-top:230px}
   .esq{position:absolute;left:20px;top:0;width:auto;padding-bottom:0;height:420px}
-  .medidas{grid-auto-flow:column;justify-content:start;gap:28px}
+  .medidas{gap:28px}
+  #hud:not(.grande){position:absolute;left:0;top:150px}
   .dir{position:static;width:auto;max-height:none;padding:14px 16px}
   .acoes{left:0;right:0;bottom:0;padding:10px 12px 12px;justify-content:center;background:var(--card);gap:14px}
   .topo{padding:14px 16px}
@@ -306,7 +320,7 @@ svg.ic,.cl-tile svg,.cl-lin svg,.cl-dia svg,.cl-topo button svg{fill:none;stroke
 #ev-lista .ev-data{white-space:nowrap}
 #ev-aviso{display:block;margin-top:8px}
 /* faixa "Lua e clima" sobre o telescópio (só na aba Início) */
-#hud{position:absolute;left:28px;top:150px;width:300px;z-index:3;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--card) 84%,transparent);backdrop-filter:blur(6px);display:grid;gap:10px}
+#hud{width:300px;flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:none;grid-auto-rows:max-content;pointer-events:auto;text-shadow:none;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--card) 84%,transparent);backdrop-filter:blur(6px);display:grid;gap:10px}
 #hud[hidden]{display:none}
 .dir.fechado{display:none}
 .dir.fechado~.alca-dir{display:none}
@@ -330,6 +344,16 @@ svg.ic,.cl-tile svg,.cl-lin svg,.cl-dia svg,.cl-topo button svg{fill:none;stroke
 .cl-mapa-btn.on{background:var(--acc);color:var(--accink)}
 .cl-mapa-hud{width:100%;height:clamp(140px,calc(100vh - 700px),240px);border:0;border-radius:12px;background:#0004}
 .cl-mapa-hud[hidden]{display:none}
+/* alça do mapa: arraste para aumentar; o cartão passa a flutuar, sem cobrir o Parar */
+#hud-alca{position:sticky;bottom:0;background:var(--card);border-radius:8px;justify-self:end;width:44px;height:16px;margin:-4px 0;display:grid;place-items:center;cursor:nwse-resize;touch-action:none}
+#hud-alca[hidden]{display:none}
+#hud-alca::before{content:"";width:32px;height:5px;border-radius:5px;background:var(--acc)}
+#hud.grande{position:fixed;left:24px;top:84px;z-index:7;width:var(--hud-larg);max-width:calc(100vw - 48px);max-height:calc(100vh - 196px);background:var(--card)}
+#hud.grande #hud-lua,#hud.grande .cl-grade{display:none}
+#hud.grande .cl-mapa-hud{height:var(--hud-mapa);max-height:calc(100vh - 340px)}
+#hud.puxando iframe{pointer-events:none}
+/* janela baixa: com o mapa aberto, a Lua e os quadros dão lugar a ele */
+@media (max-height:980px){#hud:has(#w-mapa-quadro:not([hidden])) :is(#hud-lua,.cl-grade){display:none}}
 /* animações leves: só opacidade e um leve movimento nos botões e janelas, para a tela não parecer seca */
 button,select{transition:background-color .15s ease,filter .15s ease,box-shadow .15s ease,transform .1s ease}
 button:not(:disabled):hover{filter:brightness(1.12)}
@@ -380,28 +404,28 @@ button:not(:disabled):active{transform:scale(.97)}
   </div>
 
   <div id="previa" hidden><img id="previa-img" alt="Última foto" title="Clique para ampliar"><button id="previa-x" aria-label="Fechar a foto">×</button><small id="previa-txt"></small></div>
-  <div id="hud" hidden>
-    <div id="hud-lua"><canvas id="hud-lua-disco" width="104" height="104" role="img" aria-label="Fase da Lua"></canvas><div><b id="hud-lua-nome">—</b><small id="hud-lua-pct"></small></div></div>
-    <div id="w-clima" class="cl-topo" role="button" tabindex="0" title="Abrir o clima">
-      <h2>Clima</h2><small id="w-status" class="cl-status">Preencha latitude e longitude nas Configurações</small>
-    </div>
-    <div class="cl-grade">
-      <div class="cl-tile"><svg id="ic-nuvem" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-nuvens">—</b><small>Nuvens</small></div>
-      <div class="cl-tile"><svg id="ic-temp" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-temp">—</b><small>Temperatura</small></div>
-      <div class="cl-tile"><svg id="ic-gota" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-umid">—</b><small>Umidade</small></div>
-      <div class="cl-tile"><svg id="ic-vento" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-vento">—</b><small>Vento</small></div>
-    </div>
-    <div class="cl-linha"><p id="w-veredito" class="cl-veredito">Sem dados de clima ainda.</p><button id="w-mapa" class="cl-mapa-btn" aria-label="Mapa de nuvens" aria-expanded="false" title="Mapa de nuvens"></button></div>
-    <iframe id="w-mapa-quadro" class="cl-mapa-hud" title="Mapa de nuvens" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" hidden></iframe>
-    <small id="w-orvalho" hidden>Dica: use a tampa anti-orvalho ou a resistência.</small>
-  </div>
-
   <div class="esq">
     <div>
       <small id="modo">Desconectado</small>
       <h1 id="estado">—</h1>
       <div id="aviso">Conecte a placa ou use a simulação.</div>
       <div id="goto-prog" hidden><div class="trilho"><div id="goto-barra"></div></div><small id="goto-texto"></small></div>
+    </div>
+    <div id="hud" hidden>
+      <div id="hud-lua"><canvas id="hud-lua-disco" width="104" height="104" role="img" aria-label="Fase da Lua"></canvas><div><b id="hud-lua-nome">—</b><small id="hud-lua-pct"></small></div></div>
+      <div id="w-clima" class="cl-topo" role="button" tabindex="0" title="Abrir o clima">
+        <h2>Clima</h2><small id="w-status" class="cl-status">Preencha latitude e longitude nas Configurações</small>
+      </div>
+      <div class="cl-grade">
+        <div class="cl-tile"><svg id="ic-nuvem" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-nuvens">—</b><small>Nuvens</small></div>
+        <div class="cl-tile"><svg id="ic-temp" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-temp">—</b><small>Temperatura</small></div>
+        <div class="cl-tile"><svg id="ic-gota" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-umid">—</b><small>Umidade</small></div>
+        <div class="cl-tile"><svg id="ic-vento" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-vento">—</b><small>Vento</small></div>
+      </div>
+      <div class="cl-linha"><p id="w-veredito" class="cl-veredito">Sem dados de clima ainda.</p><button id="w-mapa" class="cl-mapa-btn" aria-label="Mapa de nuvens" aria-expanded="false" title="Mapa de nuvens"></button></div>
+      <iframe id="w-mapa-quadro" class="cl-mapa-hud" title="Mapa de nuvens" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" hidden></iframe>
+      <div id="hud-alca" role="separator" tabindex="0" title="Arraste para aumentar o mapa (duplo clique volta ao normal)" aria-label="Aumentar o mapa" hidden></div>
+      <small id="w-orvalho" hidden>Dica: use a tampa anti-orvalho ou a resistência.</small>
     </div>
     <div class="medidas">
       <div><div class="num" id="alt">—</div><small>Altura</small></div>
@@ -412,7 +436,7 @@ button:not(:disabled):active{transform:scale(.97)}
   <div class="dir">
     <div id="painel-controle" class="cam-dir">
       <section class="card" data-card="alvos">
-        <div class="alvotopo"><div><h2 id="alvonome">Alvos</h2><small id="alvoinfo"></small></div><button id="ir" class="pri">Go-To</button></div>
+        <div class="alvotopo"><div><div class="nome-ficha"><h2 id="alvonome">Alvos</h2><button id="alvo-ficha" class="info-btn" type="button" hidden aria-label="Informações do objeto" title="Informações do objeto">i</button></div><small id="alvoinfo"></small></div><button id="ir" class="pri">Go-To</button></div>
         <div class="busca">
           <input id="cat-q" type="search" placeholder="Buscar no catálogo do ASTAP: M31, NGC 7000, Sirius…" aria-label="Buscar objeto no catálogo do ASTAP" autocomplete="off">
           <div id="cat-lista" class="cat-lista" role="listbox" hidden></div>
@@ -541,9 +565,13 @@ button:not(:disabled):active{transform:scale(.97)}
 
     <div id="painel-ceu" class="cam-dir">
       <section class="card" data-card="ceu">
-        <div class="alvotopo"><div><h2 id="ceu-nome">Céu</h2><small id="ceu-info"></small></div><button id="ceu-ir" class="pri" disabled>Go-To</button></div>
+        <div class="alvotopo"><div><div class="nome-ficha"><h2 id="ceu-nome">Céu</h2><button id="ceu-ficha" class="info-btn" type="button" hidden aria-label="Informações do objeto" title="Informações do objeto">i</button></div><small id="ceu-info"></small></div><button id="ceu-ir" class="pri" disabled>Go-To</button></div>
         <p id="ceu-pos"></p>
-        <input id="ceu-busca" type="search" list="ceu-lista" placeholder="Procurar: Sirius, M42, Lua..." aria-label="Procurar no mapa" autocomplete="off"><datalist id="ceu-lista"></datalist>
+        <div class="busca">
+          <input id="ceu-busca" type="search" placeholder="Procurar: Sirius, M42, NGC 7000…" aria-label="Procurar no mapa e no catálogo do ASTAP" autocomplete="off">
+          <div id="ceu-achados" class="cat-lista" role="listbox" hidden></div>
+        </div>
+        <small id="ceu-aviso"></small>
       </section>
       <section class="card" data-card="ceu-ver">
         <h2>No mapa</h2>
@@ -689,6 +717,14 @@ button:not(:disabled):active{transform:scale(.97)}
     <input id="modal-entrada" type="text" maxlength="30" hidden style="width:100%;margin:0 0 20px" aria-label="Nome">
     <label class="exige" id="modal-exige" hidden><input type="checkbox" id="modal-check"><span id="modal-exige-texto"></span></label>
     <div class="linha"><button id="modal-cancelar">Cancelar</button><button id="modal-ok" class="pri">Confirmar</button></div></div>
+</div>
+
+<div id="ficha" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
+  <div class="caixa"><h2 id="ficha-titulo"></h2><small id="ficha-tipo"></small>
+    <div id="ficha-dados"></div>
+    <p id="ficha-texto"></p>
+    <small id="ficha-nota"></small>
+    <div class="linha"><button id="ficha-fechar" class="pri">Fechar</button></div></div>
 </div>
 
 <div class="acoes">

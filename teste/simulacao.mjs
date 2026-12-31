@@ -120,7 +120,7 @@ try {
   // alvo, Ir agora, Parar no meio
   const botoes = await pag.$$("#alvos button");
   const nomes = await Promise.all(botoes.map(b => b.evaluate(e => e.textContent)));
-  ok("13 alvos na lista (11 fixos, Lua e Sol)", nomes.length === 13 && nomes.includes("Lua") && nomes.includes("☀ Sol"), nomes.join(","));
+  ok("20 alvos na lista (11 fixos, Lua, Sol e 7 planetas)", nomes.length === 20 && nomes.includes("Saturno") && nomes.includes("Lua") && nomes.includes("☀ Sol"), nomes.join(","));
   const i42 = nomes.indexOf("M42");
   await botoes[i42].click(); await espera(600);
   ok("alvo mostra nome", (await txt("alvonome")) === "M42");

@@ -77,13 +77,6 @@ h2{margin:0 0 10px;font-size:16px}
 #lista-alvos li button em{font-style:normal;color:var(--soft);align-self:center;white-space:nowrap}
 #lista-alvos li.baixo button{opacity:.5}
 
-#ev-lista{list-style:none;margin:0;padding:0}
-#ev-lista li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
-#ev-lista li i{font-style:normal;font-size:22px;color:var(--acc)}
-#ev-lista li span{flex:1}#ev-lista li b,#ev-lista li small{display:block}
-#ev-destaque{display:flex;gap:14px;align-items:center}
-#ev-destaque canvas{width:96px;height:96px;flex:none}
-#ev-dest-txt{display:flex;flex-direction:column;gap:3px;font-size:14px}
 
 label.campo{display:block;margin-bottom:10px}label.campo small{display:block;margin-bottom:4px}
 
@@ -102,6 +95,21 @@ body:not(.inicio) #parar{background:var(--bg2);border-radius:20px;padding:8px 0 
 .modal p{margin:0 0 16px;line-height:1.4}
 .modal .exige{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;font-size:14px}
 .modal .exige input{width:24px;min-height:24px;flex:none}
+/* ficha do objeto (botão "i") */
+.info-btn{width:28px;height:28px;min-height:0;flex:none;padding:0;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px var(--soft);color:var(--ink);font:italic 700 16px/1 Georgia,serif;cursor:pointer}
+#ficha .caixa{width:min(460px,calc(100% - 32px));max-height:min(640px,calc(100vh - 120px));overflow:auto}
+#ficha h2{font-size:24px;margin:0}
+#ficha-dados{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:16px 0;font-size:14px}
+#ficha-dados span{color:var(--soft)}#ficha-dados b{text-align:right;font-weight:600}
+#ficha #ficha-texto{font-size:15px;line-height:1.5;margin:0 0 12px}
+#ficha-texto:empty{display:none}
+#ficha .linha{justify-content:flex-end;margin-top:14px}
+.info-btn{width:38px;height:38px}
+#ficha{z-index:5;place-content:center;padding-bottom:calc(var(--barra) + env(safe-area-inset-bottom) + 104px)} /* a janela fica acima do Parar, que continua tocável */
+#ficha .caixa{width:calc(100vw - 32px);max-width:460px;max-height:calc(100vh - var(--barra) - 140px)}
+#lista-alvos li{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#lista-alvos li>button:first-child{margin:0;flex:1;min-width:0}
+#lista-alvos li button.info-btn{width:38px;height:38px;min-height:0;flex:none;margin:0;padding:0;display:grid;place-items:center;justify-content:center;text-align:center;background:transparent}
 </style>
 </head>
 <body class="inicio">
@@ -116,7 +124,7 @@ body:not(.inicio) #parar{background:var(--bg2);border-radius:20px;padding:8px 0 
       <div id="palco"><canvas id="cena" aria-label="Telescópio"></canvas>
         <div id="leitura"><span>AR <b id="p-ra">—</b></span><span>Dec <b id="p-dec">—</b></span><span id="p-taxa">—</span></div></div>
       <div id="alvo-barra" class="card">
-        <div class="alvo-linha"><div><div id="alvo-nome">Nenhum</div><small id="alvo-info">Escolha um alvo na aba Céu</small></div><button id="ir" class="pri">Go-To</button></div>
+        <div class="alvo-linha"><div><div id="alvo-nome">Nenhum</div><small id="alvo-info">Escolha um alvo na aba Céu</small></div><button id="alvo-ficha" class="info-btn" type="button" hidden aria-label="Informações do objeto" title="Informações do objeto">i</button><button id="ir" class="pri">Go-To</button></div>
         <div id="prog" hidden><i></i></div><small id="prog-txt" hidden></small>
       </div>
       <div id="controle">
@@ -147,10 +155,6 @@ body:not(.inicio) #parar{background:var(--bg2);border-radius:20px;padding:8px 0 
     <ul id="lista-alvos"></ul>
   </section>
 
-  <section id="aba-eclipses" class="aba">
-    <div class="card" id="ev-destaque" hidden><canvas id="ev-disco" width="192" height="192"></canvas><div id="ev-dest-txt"></div></div>
-    <div class="card"><h2>Próximos eclipses</h2><ul id="ev-lista"></ul><small id="ev-aviso"></small></div>
-  </section>
 
   <section id="aba-ajustes" class="aba">
     <div class="card">
@@ -172,13 +176,21 @@ body:not(.inicio) #parar{background:var(--bg2);border-radius:20px;padding:8px 0 
   </section>
 </main>
 <nav id="abas">
-  <button data-aba="inicio" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="eclipses">Eclipses</button><button data-aba="ajustes">Ajustes</button>
+  <button data-aba="inicio" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="ajustes">Ajustes</button>
 </nav>
 
 <div id="carregando"></div>
 <div id="aviso" role="status"></div>
 <button class="acao" id="parar" aria-label="Parar"><i><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></i>Parar</button>
 
+
+<div id="ficha" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
+  <div class="caixa"><h2 id="ficha-titulo"></h2><small id="ficha-tipo"></small>
+    <div id="ficha-dados"></div>
+    <p id="ficha-texto"></p>
+    <small id="ficha-nota"></small>
+    <div class="linha"><button id="ficha-fechar" class="pri">Fechar</button></div></div>
+</div>
 
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-texto">
   <div class="caixa"><p id="modal-texto"></p>

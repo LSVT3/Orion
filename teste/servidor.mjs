@@ -207,6 +207,23 @@ try {
   await pag.waitForFunction(() => /Nada encontrado/.test(document.getElementById("cat-aviso").textContent), { timeout: 5000 });
   ok("busca sem resultado avisa", await pag.$eval("#cat-lista", e => e.hidden));
 
+  // a mesma busca na aba Céu
+  await pag.click('[data-aba="ceu"]'); await espera(800);
+  await pag.type("#ceu-busca", "polo austral");
+  await pag.waitForFunction(() => { const l = document.getElementById("ceu-achados"); return !l.hidden && l.children.length > 0; }, { timeout: 5000 });
+  await pag.click("#ceu-achados .cat-item"); await espera(600);
+  ok("aba Céu: o objeto do ASTAP vira o selecionado no mapa", (await txt("ceu-nome")) === "Polo Austral Teste" && await pag.$eval("#ceu-achados", e => e.hidden), await txt("ceu-nome") + " | " + await txt("ceu-info"));
+  await pag.click("#ceu-ficha");
+  ok("aba Céu: o (i) abre a ficha dele", await pag.$eval("#ficha", e => !e.hidden) && (await txt("ficha-titulo")) === "Polo Austral Teste", await txt("ficha-titulo"));
+  await pag.click("#ficha-fechar");
+  const iC = placa.recebidos.length;
+  await pag.click("#ceu-ir"); await espera(1200);
+  const cC = placa.recebidos.slice(iC).map(x => x.cmd);
+  ok("aba Céu: o Go-To manda a posição do objeto para a placa", cC.some(x => /^:Sd-8[89]/.test(x)) && cC.includes(":MS#"), cC.join(" "));
+  await pag.click("#parar"); await espera(600);
+  await pag.click('.abas [data-aba="controle"]'); await espera(300);
+  await pag.$eval("#cat-q", e => { e.value = ""; }); await pag.type("#cat-q", "m4"); await listaVisivel(); await pag.keyboard.press("Enter"); await espera(400);
+
   // coordenadas digitadas
   await pag.click("#coord summary"); await espera(150);
   await pag.type("#coord-ra", "abc"); await pag.type("#coord-dec", "-05:23:28"); await pag.click("#coord-usar");

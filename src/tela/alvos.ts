@@ -1,6 +1,7 @@
 // Escolha do alvo, Go-To e Sync.
 import { exigirSync } from "./sincronizar";
 import * as Efem from "./efemerides";
+import { ficha, mostrarFicha, iniciarFicha, type Objeto } from "./info";
 import { iniciarCatalogo } from "./catalogo";
 import { $, aviso, sexa } from "./base";
 import { Alvo, guiagem, camera, simulando, alvo, setAlvo, setRastrearAoChegar } from "./estado";
@@ -13,12 +14,19 @@ import { ajustarTaxa } from "./rastreio";
 import { centralizarPorFoto } from "./fotos";
 import { campoT } from "./equipamento";
 
-const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"]];
+const ALVOS:Alvo[]=[["Plêiades",3.7833,24.117],["M42",5.588,-5.39],["M41",6.767,-20.75],["M33",1.564,30.66],["Sirius",6.7525,-16.716],["Canopus",6.399,-52.696],["Rigel",5.242,-8.202],["Achernar",1.6286,-57.237],["Carina",10.752,-59.87],["47 Tucanae",0.401,-72.08],["Ômega Centauri",13.4465,-47.48],["Lua",0,0,"lua"],["Sol",0,0,"sol"],...Efem.PLANETAS.map((p):Alvo=>[Efem.NOME_PLANETA[p],0,0,p])];
+let extraAlvo="";
+const numOuNull=(id:string)=>{const t=campoT(id).value.trim(),v=+t;return t===""||!isFinite(v)?null:v;};
+/* abre a ficha do objeto (botão "i") com os dados do momento */
+export function abrirFicha(a:Alvo,extra=""){
+  const o:Objeto={nome:a[0],ra:a[1],dec:a[2],movel:a[3],extra};
+  mostrarFicha(ficha(o,agora(),{lat:numOuNull("tlat"),lon:numOuNull("tlon")}));
+}
 /* escolhe o alvo (de um botão, do catálogo do ASTAP ou de coordenadas digitadas) e mostra altura e detalhes */
 export async function escolherAlvo(a:Alvo,chip:Element|null,extra=""){
   if($<HTMLButtonElement>("solveagora").disabled)return aviso("Espere a sequência terminar ou aperte Parar.");
   setAlvo(a);[...$("alvos").children].forEach(x=>x.classList.toggle("on",x===chip));
-  $("alvonome").textContent=a[0];$("avisosol").hidden=a[3]!=="sol";
+  $("alvonome").textContent=a[0];extraAlvo=extra;$("alvo-ficha").hidden=false;$("avisosol").hidden=a[3]!=="sol";
   const mais=extra?" · "+extra:"";
   if(!ligado()){$("alvoinfo").textContent="Conecte para ver a altura"+mais;return;}
   const h=await altura(...await coordsData(a));
@@ -41,17 +49,19 @@ const CHAVE_SOLVE="orion-goto-solve";
 const vaiCorrigir=(a:NonNullable<typeof alvo>)=>$<HTMLInputElement>("gotosolve").checked&&a[3]!=="sol"&&(simulando||camera);
 /* explica por que o Sol ou a Lua parecem abaixo do horizonte (na simulação a hora é fixa; na placa real, pode ser hora ou local errados) */
 async function msgHorizonte(a:Alvo,ra:number,dec:number,h:number){
-  const nome=a[3]==="sol"?"O Sol":"A Lua",base=nome+" está abaixo do horizonte agora.";
+  const nome=a[3]==="sol"?"O Sol":a[3]==="lua"?"A Lua":a[0],base=nome+" está abaixo do horizonte agora.";
   if(simulando)return base+" Na simulação a hora sideral é fixa (04:00), por isso isso é esperado; com a placa real a conta usa a hora de verdade.";
   const lat=+campoT("tlat").value,lon=+campoT("tlon").value;
   if(campoT("tlat").value.trim()===""||campoT("tlon").value.trim()===""||!isFinite(lat)||!isFinite(lon))
     return base+" Se não estiver certo, preencha o local nas Configurações e clique em Sincronizar (no topo).";
   const H=(lstEsperada(agora(),lon)-ra)*15*Math.PI/180,d=dec*Math.PI/180,l=lat*Math.PI/180;
   const hPC=Math.asin(Math.sin(l)*Math.sin(d)+Math.cos(l)*Math.cos(d)*Math.cos(H))*180/Math.PI;
-  if(hPC>=0&&Math.abs(hPC-h)>5)return "A placa acha que "+nome.toLowerCase()+" está a "+h.toFixed(0)+"° (abaixo do horizonte), mas pelo relógio do computador e pelo local que você digitou ele está a "+hPC.toFixed(0)+"°. A placa está com hora ou local diferente: clique em Sincronizar (no topo) e tente de novo.";
+  if(hPC>=0&&Math.abs(hPC-h)>5)return "A placa acha que "+(a[3]==="sol"||a[3]==="lua"?nome.toLowerCase():nome)+" está a "+h.toFixed(0)+"° (abaixo do horizonte), mas pelo relógio do computador e pelo local que você digitou ele está a "+hPC.toFixed(0)+"°. A placa está com hora ou local diferente: clique em Sincronizar (no topo) e tente de novo.";
   return base;
 }
 export function iniciarAlvos(){
+  iniciarFicha();
+  $("alvo-ficha").onclick=()=>{if(alvo)abrirFicha(alvo,extraAlvo);};
   ALVOS.forEach(a=>{
     const b=document.createElement("button");b.textContent=a[3]==="sol"?"☀ Sol":a[0];if(a[3]==="sol")b.classList.add("sol");
     b.onclick=tenta(()=>escolherAlvo(a,b));
@@ -76,7 +86,7 @@ export function iniciarAlvos(){
   });
   $("sync").onclick=tenta(async()=>{
     if(!alvo)return aviso("Escolha na lista o objeto que está centralizado.");
-    if(alvo[3])return aviso("Para sincronizar, use uma estrela ou objeto fixo da lista (não a Lua nem o Sol).");
+    if(alvo[3])return aviso("Para sincronizar, use uma estrela ou objeto fixo da lista (não "+(alvo[3]==="lua"||alvo[3]==="sol"?"a Lua nem o Sol":"um planeta")+").");
     if(!await confirmar(alvo[0]+" está no centro da imagem? O Sync corrige a posição da montagem.","Sincronizar"))return;
     await definirAlvo();await cmd(":CS#","");aviso("Sync enviado.");
   });

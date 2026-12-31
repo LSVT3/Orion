@@ -40,44 +40,60 @@ type Dep = {
   paraJ2000: (ra: number, dec: number) => [number, number];
 };
 
-export function iniciarCatalogo(dep: Dep) {
-  const q = el<HTMLInputElement>("cat-q"), lista = el("cat-lista"), aviso = el("cat-aviso");
-  let resultados: Obj[] = [], seq = 0, espera: number | undefined;
+/** um resultado da busca; `det` vem preenchido nos objetos que a própria tela já conhece */
+export type Achado = Obj & { det?: string };
+type Busca = {
+  q: HTMLInputElement; lista: HTMLElement; aviso: HTMLElement; servidor: Dep["servidor"];
+  escolher: (o: Achado, info: string) => void;
+  locais?: (texto: string) => Achado[];   /* aparecem na hora, antes dos do ASTAP */
+};
 
-  const resumo = (o: Obj) => [o.nomes.slice(1, 3).join(", "), o.maior ? `${nf(o.maior)}′ × ${nf(o.menor)}′` : ""].filter(Boolean).join(" · ");
-  function escolher(o: Obj) {
-    lista.hidden = true; q.value = o.nomes[0];
-    dep.escolher(o.nomes[0], o.ra, o.dec, resumo(o));
+/** caixa de busca no catálogo do ASTAP (usada no Início e na aba Céu) */
+export function buscaCatalogo({ q, lista, aviso, servidor, escolher, locais }: Busca) {
+  let resultados: Achado[] = [], seq = 0, espera: number | undefined;
+
+  const tamanho = (o: Obj) => o.maior ? `${nf(o.maior)}′ × ${nf(o.menor)}′` : "";
+  const resumo = (o: Achado) => o.det ?? [o.nomes.slice(1, 3).join(", "), tamanho(o)].filter(Boolean).join(" · ");
+  function usar(o: Achado) {
+    clearTimeout(espera); seq++; lista.hidden = true; aviso.textContent = ""; q.value = o.nomes[0];
+    escolher(o, resumo(o));
   }
   function mostrar() {
     lista.replaceChildren();
     for (const o of resultados) {
       const b = document.createElement("button"); b.type = "button"; b.className = "cat-item"; b.setAttribute("role", "option");
       const nome = document.createElement("b"); nome.textContent = o.nomes[0];
-      const det = document.createElement("small"); det.textContent = [o.nomes.slice(1, 3).join(", "), `AR ${formatarRA(o.ra)} · Dec ${formatarDec(o.dec)}`, o.maior ? `${nf(o.maior)}′ × ${nf(o.menor)}′` : ""].filter(Boolean).join(" · ");
-      b.append(nome, det); b.onclick = () => escolher(o); lista.appendChild(b);
+      const det = document.createElement("small"); det.textContent = o.det ?? [o.nomes.slice(1, 3).join(", "), `AR ${formatarRA(o.ra)} · Dec ${formatarDec(o.dec)}`, tamanho(o)].filter(Boolean).join(" · ");
+      b.append(nome, det); b.onclick = () => usar(o); lista.appendChild(b);
     }
     lista.hidden = !resultados.length;
   }
   q.addEventListener("input", () => {
     clearTimeout(espera);
-    const texto = q.value.trim();
-    if (texto.length < 2) { lista.hidden = true; aviso.textContent = ""; return; }
+    const texto = q.value.trim(), meu = ++seq;
+    if (texto.length < 2) { resultados = []; lista.hidden = true; aviso.textContent = ""; return; }
+    const meus = locais?.(texto) ?? [];
+    resultados = meus; mostrar(); aviso.textContent = "";
     espera = window.setTimeout(async () => {
-      const meu = ++seq;
       try {
-        const r = await dep.servidor("/catalogo", JSON.stringify({ q: texto, limite: 30 }));
+        const r = await servidor("/catalogo", JSON.stringify({ q: texto, limite: 30 }));
         if (meu !== seq) return; /* chegou uma resposta mais nova */
-        resultados = r.resultados; mostrar();
-        aviso.textContent = !r.total ? "Nada encontrado no catálogo do ASTAP." : r.total > resultados.length ? `${resultados.length} de ${r.total} resultados. Digite mais para refinar.` : `${r.total} resultado${r.total > 1 ? "s" : ""}.`;
-      } catch (e: any) { lista.hidden = true; aviso.textContent = e.message; }
+        const doCatalogo: Achado[] = r.resultados;
+        resultados = [...meus, ...doCatalogo]; mostrar();
+        aviso.textContent = !r.total ? "Nada encontrado no catálogo do ASTAP." : r.total > doCatalogo.length ? `${doCatalogo.length} de ${r.total} resultados. Digite mais para refinar.` : `${r.total} resultado${r.total > 1 ? "s" : ""}.`;
+      } catch (e: any) { if (meu === seq) aviso.textContent = e.message; }
     }, 220);
   });
   q.addEventListener("keydown", e => {
-    if (e.key === "Enter" && resultados[0] && !lista.hidden) { e.preventDefault(); escolher(resultados[0]); }
+    if (e.key === "Enter" && resultados[0] && !lista.hidden) { e.preventDefault(); usar(resultados[0]); }
     if (e.key === "Escape") lista.hidden = true;
   });
   document.addEventListener("click", e => { if (!(e.target as HTMLElement).closest(".busca")) lista.hidden = true; });
+}
+
+export function iniciarCatalogo(dep: Dep) {
+  buscaCatalogo({ q: el<HTMLInputElement>("cat-q"), lista: el("cat-lista"), aviso: el("cat-aviso"), servidor: dep.servidor,
+    escolher: (o, info) => dep.escolher(o.nomes[0], o.ra, o.dec, info) });
 
   /* coordenadas digitadas */
   el("coord-usar").onclick = () => {

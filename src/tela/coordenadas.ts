@@ -16,6 +16,7 @@ export const agora=()=>{const h=(window as any).__agora;return h?new Date(h):new
 export async function coordsData(a:Alvo):Promise<[number,number]>{
   if(a[3]==="sol"){const p=Efem.sol(agora());return [p.ra,p.dec];}
   if(a[3]==="lua"){const t=Efem.topocentrica(Efem.lua(agora()),cena.lat,await lstHoras());return [t.ra,t.dec];}
+  if(a[3]){const p=Efem.planeta(a[3],agora());return [p.ra,p.dec];}
   return hoje(a[1],a[2]);
 }
 /* de "hoje" de volta para J2000 (primeira ordem), para comparar com o plate solve */

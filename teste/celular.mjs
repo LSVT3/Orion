@@ -35,7 +35,7 @@ try {
   await pag.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); await espera(300);
   ok("sem rolagem lateral no celular", await pag.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   ok("o botão Parar está sempre visível, inclusive nas outras abas", await visivel("#parar"));
-  for (const n of ["ceu", "eclipses", "ajustes", "inicio"]) { await aba(n); if (!await visivel("#parar")) ok("Parar visível na aba " + n, false); }
+  for (const n of ["ceu", "ajustes", "inicio"]) { await aba(n); if (!await visivel("#parar")) ok("Parar visível na aba " + n, false); }
   ok("o Parar continua visível depois de passar por todas as abas", await visivel("#parar"));
   ok("o direcional é um disco redondo como no PC, com N em cima, S embaixo, L à esquerda e O à direita", await pag.evaluate(() => {
     const r = d => document.querySelector(`[data-dir="${d}"]`), pad = document.getElementById("pad"), t = d => r(d).textContent;
@@ -129,9 +129,7 @@ try {
   ok("o telescópio na tela é redesenhado enquanto a montagem anda", await pag.evaluate(() => __3d.modo !== "webgl" || __3d.quadros > 5));
   ok("soltar a seta para a montagem (AR para de mudar)", raDepois === raFim, raDepois + " → " + raFim);
 
-  /* eclipses */
-  await aba("eclipses");
-  ok("a aba Eclipses lista eclipses (sem fases da Lua)", (await pag.$$eval("#ev-lista li", l => l.length)) >= 1 && !/quarto|Lua nova|Lua cheia/i.test(await txt("#ev-lista")));
+  ok("o celular não tem aba de eclipses", (await pag.$('#abas [data-aba="eclipses"]')) === null);
 
   /* modo noturno e persistência */
   await aba("ajustes"); await pag.click("#noite");

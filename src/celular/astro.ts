@@ -1,14 +1,16 @@
 // Alvos do celular (estrelas com nome, Messier, Sol e Lua) e as contas de posição no céu.
 import { ESTRELAS, OBJETOS } from "../tela/ceu-dados";
 import { G } from "../tela/base";
+import { PLANETAS, NOME_PLANETA, type Planeta } from "../tela/efemerides";
 
-export type Alvo = { nome: string; ra: number; dec: number; tipo: "estrela" | "objeto" | "lua" | "sol"; info: string }; /* ra em horas, J2000 */
+export type Alvo = { nome: string; ra: number; dec: number; tipo: "estrela" | "objeto" | "lua" | "sol" | "planeta"; planeta?: Planeta; info: string }; /* ra em horas, J2000 */
 
 const TIPO_OBJETO: Record<string, string> = { g: "galáxia", a: "aglomerado aberto", f: "aglomerado globular", n: "nebulosa" };
 
 export const ALVOS: Alvo[] = [
   { nome: "Sol", ra: 0, dec: 0, tipo: "sol", info: "use filtro solar" },
   { nome: "Lua", ra: 0, dec: 0, tipo: "lua", info: "" },
+  ...PLANETAS.map(p => ({ nome: NOME_PLANETA[p], ra: 0, dec: 0, tipo: "planeta" as const, planeta: p, info: "planeta" })),
   ...ESTRELAS.filter(e => typeof e[4] === "string").map(e => ({
     nome: e[4] as string, ra: (e[0] as number) / 15, dec: e[1] as number, tipo: "estrela" as const, info: "estrela · mag " + (e[2] as number).toFixed(1).replace(".", ","),
   })),

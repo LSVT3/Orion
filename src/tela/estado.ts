@@ -1,8 +1,9 @@
 // Estado compartilhado. Quem lê importa a variável; quem muda usa o set... correspondente (import não aceita atribuição).
 import * as Al from "./alinhamento";
+import type { Movel } from "./info";
 import { iniciarGuiagem } from "./guiagem";
 
-export type Alvo=[string,number,number,("lua"|"sol")?]; /* 4º item: alvo que se move (posição calculada na hora) */
+export type Alvo=[string,number,number,Movel?]; /* 4º item: alvo que se move (posição calculada na hora) */
 export let cancelado=false,camera=false,wifi=false,simulando=false,temFoco=false,rastreando=false;
 export let port:SerialPort|null=null,reader:ReadableStreamDefaultReader<Uint8Array>|null=null,writer:WritableStreamDefaultWriter<Uint8Array>|null=null,alvo:Alvo|null=null;
 export let rastrearAoChegar=0; /* hora em que um Go-To foi aceito: ao chegar, o app liga o rastreio sozinho */

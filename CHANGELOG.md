@@ -3,6 +3,14 @@
 Segue o [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.MENOR.CORREÇÃO`.
 Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não com a placa OnStepX de verdade.
 
+## [Não publicado]
+
+- App do celular mais simples: sem a aba Eclipses (continua no PC).
+- A busca da aba Céu também procura no catálogo do ASTAP, com Go-To e ficha por ali.
+- Botão (i) com a ficha de cada objeto, no PC e no celular.
+- Planetas como alvos, inclusive na aba Céu.
+- Cartão Lua e clima não cobre mais o texto do Go-To nem a Altura, e o mapa de nuvens pode ser aumentado arrastando a alça.
+
 ## [0.1.0]
 
 Primeira versão publicada.

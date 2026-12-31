@@ -1,12 +1,12 @@
 // Orion para celular: controla a montagem pelo Wi-Fi da placa. Não tem câmera, plate solve, guiagem nem clima.
 // Os comandos da placa são os mesmos do programa do PC (src/tela).
 import { angulo, d2, espera, num1, sexa } from "../tela/base";
-import { lua, sol, topocentrica } from "../tela/efemerides";
+import { lua, sol, planeta, topocentrica } from "../tela/efemerides";
+import { ficha, mostrarFicha, iniciarFicha } from "../tela/info";
 import { desenhar, iniciarCena } from "../tela/cena";
 import { cena, setSimulando } from "../tela/estado";
 import { REF_HZ } from "../tela/simulacao";
 import { ALVOS, altura, hoje, lstEsperada, type Alvo } from "./astro";
-import { mostrarEclipses } from "./eclipses";
 import { nativo, simulado, type Tipo, type Transporte } from "./placa";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -104,13 +104,19 @@ const NOME_TAXA: Record<string, string> = { sideral: "Sideral", lunar: "Lunar", 
 const modoTaxa = () => $<HTMLSelectElement>("taxasel").value;
 
 function escolher(a: Alvo) {
-  alvo = a; $("alvo-nome").textContent = a.nome; $("alvo-info").textContent = a.info || a.tipo;
+  alvo = a; $("alvo-ficha").hidden = false; $("alvo-nome").textContent = a.nome; $("alvo-info").textContent = a.info || a.tipo;
   abrirAba("inicio");
+}
+/* botão "i": ficha do objeto com os dados do momento */
+function abrirFicha(a: Alvo) {
+  const l = local(), movel = a.tipo === "planeta" ? a.planeta : a.tipo === "sol" || a.tipo === "lua" ? a.tipo : undefined;
+  mostrarFicha(ficha({ nome: a.nome, ra: a.ra, dec: a.dec, movel }, new Date(), { lat: l ? l.lat : null, lon: l ? l.lon : null }));
 }
 /* posição "de hoje" (a que a placa espera); Sol e Lua são calculados na hora, a Lua com paralaxe */
 async function coordsData(a: Alvo): Promise<[number, number]> {
   if (a.tipo === "sol") { const p = sol(new Date()); return [p.ra, p.dec]; }
   if (a.tipo === "lua") { const t = topocentrica(lua(new Date()), angulo(await cmd(":Gt#")), hmsParaHoras(await cmd(":GS#"))); return [t.ra, t.dec]; }
+  if (a.planeta) { const p = planeta(a.planeta); return [p.ra, p.dec]; }
   return hoje(a.ra, a.dec);
 }
 async function alturaPlaca(ra: number, dec: number) { return altura(ra, dec, angulo(await cmd(":Gt#")), hmsParaHoras(await cmd(":GS#"))); }
@@ -132,7 +138,7 @@ async function ir() {
   if (!tr) return aviso("Conecte a placa ou use a simulação.");
   if (!await exigirSync()) return;
   const a = alvo, ehSol = a.tipo === "sol";
-  if (a.tipo === "sol" || a.tipo === "lua") { const [ra, dec] = await coordsData(a), h = await alturaPlaca(ra, dec); if (h < 0) return aviso((ehSol ? "O Sol" : "A Lua") + " está abaixo do horizonte agora."); }
+  if (a.tipo === "sol" || a.tipo === "lua" || a.tipo === "planeta") { const [ra, dec] = await coordsData(a), h = await alturaPlaca(ra, dec); if (h < 0) return aviso((ehSol ? "O Sol" : a.tipo === "lua" ? "A Lua" : a.nome) + " está abaixo do horizonte agora."); }
   const texto = ehSol ? "Apontar para o SOL? A luz do Sol sem filtro causa cegueira. Só continue com filtro solar certificado no telescópio, na luneta guia e no buscador." : "Apontar para " + a.nome + "?";
   const exige = ehSol ? "Confirmo que o telescópio, a luneta guia e o buscador têm filtro solar certificado, bem fixo, e que estou ao lado do telescópio." : "";
   if (!await confirmar(texto, ehSol ? "Apontar ao Sol" : "Apontar", exige)) return;
@@ -258,6 +264,7 @@ function posicaoLocal(a: Alvo, l: { lat: number; lon: number }): [number, number
   const lst = lstEsperada(new Date(), l.lon);
   if (a.tipo === "sol") { const p = sol(new Date()); return [p.ra, p.dec]; }
   if (a.tipo === "lua") { const t = topocentrica(lua(new Date()), l.lat, lst); return [t.ra, t.dec]; }
+  if (a.planeta) { const p = planeta(a.planeta); return [p.ra, p.dec]; }
   return hoje(a.ra, a.dec);
 }
 function desenharAlvos() {
@@ -275,7 +282,10 @@ function desenharAlvos() {
     b.innerHTML = `<div><span></span><small></small></div><em></em>`;
     b.querySelector("span")!.textContent = a.nome; b.querySelector("small")!.textContent = a.info;
     b.querySelector("em")!.textContent = h === null ? "" : (h >= 0 ? "↑ " : "↓ ") + Math.round(Math.abs(h)) + "°";
-    b.onclick = () => escolher(a); li.append(b); ul.append(li);
+    b.onclick = () => escolher(a);
+    const i = document.createElement("button"); i.type = "button"; i.className = "info-btn"; i.textContent = "i";
+    i.setAttribute("aria-label", "Informações de " + a.nome); i.onclick = () => abrirFicha(a);
+    li.append(b, i); ul.append(li);
   }
 }
 
@@ -287,7 +297,6 @@ function abrirAba(nome: string) {
   const destino = nome === "inicio" ? $("palco") : document.body; /* a mensagem fica no telescópio (Início) ou no rodapé (outras abas) */
   if ($("aviso").parentElement !== destino) destino.append($("aviso"));
   if (nome === "ceu") desenharAlvos();
-  if (nome === "eclipses") { const l = local(); mostrarEclipses(l ? l.lat : null, l ? l.lon : null); }
   $("corpo").scrollTop = 0;
 }
 
@@ -303,6 +312,8 @@ function iniciar() {
   document.querySelectorAll<HTMLButtonElement>("[data-vel]").forEach(b => b.onclick = () => aplicarVel(+b.dataset.vel!));
   document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach(b => segurar(b, b.dataset.dir!));
   $("parar").onclick = parar;
+  iniciarFicha();
+  $("alvo-ficha").onclick = () => { if (alvo) abrirFicha(alvo); };
   $("sincronizar").onclick = tenta(sincronizar);
   $("ir").onclick = tenta(ir);
   $("busca").oninput = desenharAlvos; $("so-acima").onchange = desenharAlvos;
@@ -314,7 +325,7 @@ function iniciar() {
   $("sync").onclick = tenta(async () => {
     if (!tr) return aviso("Conecte a placa ou use a simulação.");
     if (!alvo) return aviso("Escolha o objeto que está centralizado.");
-    if (alvo.tipo === "lua" || alvo.tipo === "sol") return aviso("Para sincronizar, use uma estrela ou objeto fixo (não a Lua nem o Sol).");
+    if (alvo.tipo === "lua" || alvo.tipo === "sol" || alvo.tipo === "planeta") return aviso("Para sincronizar, use uma estrela ou objeto fixo (não " + (alvo.tipo === "planeta" ? "um planeta" : "a Lua nem o Sol") + ").");
     if (!await confirmar(alvo.nome + " está no centro da imagem? O Sync corrige a posição da montagem.", "Sincronizar")) return;
     await definirAlvo(); await cmd(":CS#", ""); aviso("Sync enviado.");
   });
