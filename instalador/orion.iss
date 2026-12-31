@@ -1,5 +1,5 @@
 ﻿; Instalador do Orion (Inno Setup 6). Montado pelo workflow .github/workflows/instalador.yml.
-; Espera em instalador\arquivos tudo o que vai para a pasta do programa, inclusive o node.exe.
+; Espera em instalador\arquivos o aplicativo montado por "npm run empacotar" (Orion.exe já traz o Electron e o Node).
 ; Instala só para o usuário atual (sem pedir administrador), porque o programa grava o log na própria pasta.
 #ifndef Versao
   #define Versao "0.0.0"
@@ -34,6 +34,15 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 [Files]
 Source: "arquivos\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
+[InstallDelete]
+; restos da versão que abria no navegador
+Type: files; Name: "{app}\node.exe"
+Type: files; Name: "{app}\servidor.cjs"
+Type: files; Name: "{app}\tela.html"
+Type: files; Name: "{app}\camera.ps1"
+Type: files; Name: "{app}\canon.ps1"
+Type: files; Name: "{app}\LICENCA-NODE.txt"
+
 [Icons]
 Name: "{autoprograms}\Orion"; Filename: "{app}\Orion.exe"
 Name: "{autodesktop}\Orion"; Filename: "{app}\Orion.exe"; Tasks: desktopicon
@@ -42,4 +51,4 @@ Name: "{autodesktop}\Orion"; Filename: "{app}\Orion.exe"; Tasks: desktopicon
 Filename: "{app}\Orion.exe"; Description: "{cm:LaunchProgram,Orion}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}\logs"
+Type: filesandordirs; Name: "{app}\resources\app\logs"

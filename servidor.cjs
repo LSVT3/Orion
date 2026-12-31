@@ -848,6 +848,7 @@ var AQUI = __dirname;
 var MAX_CORPO = 200 * 1024 * 1024;
 var LOG = import_node_path7.default.join(AQUI, "logs", "servidor.log");
 var SEM_NAVEGADOR = !!process.env.TELESCOPIO_SEM_NAVEGADOR;
+var NO_APP = !!process.env.ORION_APP;
 var COMANDO = /^:[ -"$-~]{1,38}#$/;
 function registrar(msg) {
   try {
@@ -978,7 +979,7 @@ servidor.on("error", async (e) => {
       const t = await (await fetch(ENDERECO + "/")).text();
       if (t.includes("<title>Orion</title>")) {
         registrar("ja estava rodando: so abri a janela");
-        if (!SEM_NAVEGADOR) abrirTela(ENDERECO, true);
+        if (!SEM_NAVEGADOR && !NO_APP) abrirTela(ENDERECO, true);
         setTimeout(() => process.exit(0), 1500);
         return;
       }
@@ -1009,7 +1010,7 @@ servidor.listen(PORTA, "127.0.0.1", () => {
   }
   registrar(`iniciado na porta ${PORTA} (node ${process.version})`);
   console.log(`Orion em ${ENDERECO}  (feche esta janela para sair)`);
-  if (SEM_NAVEGADOR) return;
+  if (SEM_NAVEGADOR || NO_APP) return;
   setTimeout(() => {
     const t0 = Date.now();
     const janela = abrirTela(ENDERECO);

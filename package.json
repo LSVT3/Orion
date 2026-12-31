@@ -10,14 +10,18 @@
     "servidor": "node servidor.cjs",
     "test": "node teste/todos.mjs",
     "lancador": "node lancador/compilar.mjs",
+    "app": "electron app",
+    "empacotar": "node app/empacotar.mjs",
     "celular": "node build-celular.mjs",
     "tipos:celular": "tsc -p tsconfig.celular.json",
     "teste:celular": "node teste/celular.mjs"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "@types/w3c-web-serial": "^1.0.9",
+    "electron": "^45.8.3",
     "esbuild": "^0.28.2",
     "puppeteer-core": "^26.3.0",
     "three": "^0.188.0",

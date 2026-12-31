@@ -1,0 +1,6 @@
+{
+  "name": "orion",
+  "productName": "Orion",
+  "version": "0.1.0",
+  "main": "principal.cjs"
+}

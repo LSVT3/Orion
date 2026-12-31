@@ -3,15 +3,15 @@ ORION - controle de telescopio para placas OnStepX (Windows)
 INSTALAR
 1. Rode o Orion-<versao>-instalador.exe e siga os passos. Nao precisa instalar mais nada.
 2. Abra o Orion pelo atalho.
-3. A tela abre numa janela de aplicativo (Edge ou Chrome, sem barra de endereco), sem janela preta.
+3. O Orion abre na propria janela, sem precisar de navegador.
    Fechar a janela encerra o programa.
-Se algo der errado, veja logs\servidor.log, na pasta do programa
+Se algo der errado, veja resources\app\logs\servidor.log, na pasta do programa
 (%LOCALAPPDATA%\Programs\Orion).
 
 OPCIONAIS
 - Plate solve: ASTAP em C:\Program Files\astap, com um catalogo de estrelas.
 - Camera Canon: a EDSDK.dll da Canon (64 bits). O Orion usa a do Lightroom Classic, se existir; senao copie
-  a EDSDK.dll (e a EdsImage.dll, se vier junto) para a pasta canon do Orion.
+  a EDSDK.dll (e a EdsImage.dll, se vier junto) para a pasta resources\app\canon do Orion.
 - Outras cameras: plataforma ASCOM (ascom-standards.org) e o driver da camera. Feche o NINA e o programa
   da camera antes.
 - Guiagem: PHD2 com o servidor ligado (Tools > Enable Server, porta 4400).
@@ -38,6 +38,7 @@ OnStep      conexao com a placa e com a camera, plate solve (tolerancia e tentat
 PARA QUEM QUER MEXER NO CODIGO
   npm install      instala as ferramentas (TypeScript, esbuild, three.js, testes)
   npm run build    gera tela.html e servidor.cjs a partir de src/
+  npm run app      abre o aplicativo a partir do codigo
   npm run lancador gera o Orion.exe (usa o compilador que ja vem no Windows)
   npm run tipos    confere os tipos (tela e servidor)
   npm test         testes em simulacao, com placa, camera, ASTAP, clima e PHD2 falsos

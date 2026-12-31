@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Orion</title>
+<style>
+  html,body{margin:0;background:transparent;overflow:hidden}
+  svg{display:block;width:220px;height:220px;margin:20px}
+  .cruz{animation:subir 1.1s .15s cubic-bezier(.33,1,.68,1) both}
+  .linha{stroke-dasharray:1;animation:tracar .45s 1.1s linear both}
+  @keyframes subir{from{transform:translateY(170px)}}
+  @keyframes tracar{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<!-- o Cruzeiro do Sul surge de trás da montanha; medidas tiradas da logo (256 x 256) -->
+<svg viewBox="0 0 256 256" aria-hidden="true">
+  <defs><clipPath id="c"><rect width="256" height="256" rx="56"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="256" height="256" fill="#174a50"/>
+    <g class="cruz">
+      <g stroke="#63c6a3" stroke-width="3">
+        <line class="linha" pathLength="1" x1="128" y1="41.5" x2="124.5" y2="161.5"/>
+        <line class="linha" pathLength="1" x1="84" y1="98.5" x2="170.5" y2="82"/>
+      </g>
+      <g fill="#eafff7">
+        <circle cx="128" cy="41.5" r="10"/><circle cx="124.5" cy="161.5" r="12"/><circle cx="84" cy="98.5" r="10.5"/>
+        <circle cx="170.5" cy="82" r="8.5"/><circle cx="148" cy="121" r="4.5"/>
+      </g>
+    </g>
+    <polygon fill="#041a20" points="0,205 61,175 115,200 179,164 256,195 256,257 0,257"/>
+  </g>
+</svg>
+</body>
+</html>

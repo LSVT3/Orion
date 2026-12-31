@@ -20,7 +20,8 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 - Com a placa de teste, o mapa do céu continua no seu local e na hora do computador.
 - A placa de teste usa a hora real, então o céu não anoitece mais ao meio-dia na simulação.
 - O desenho do telescópio não dá mais uma volta inteira ao chegar no home.
-- A janela do programa abre maximizada, no Chrome (o Edge só é usado se não houver Chrome).
+- O Orion instalado agora é um aplicativo próprio (Electron): janela e ícone dele, sem precisar de Chrome ou Edge. As configurações precisam ser preenchidas de novo.
+- A janela do programa abre maximizada.
 - Abertura nova: o Cruzeiro do Sul surge de trás da montanha, uma vez só.
 - Botão (i) com a ficha de cada objeto, no PC e no celular.
 - Planetas como alvos, inclusive na aba Céu.

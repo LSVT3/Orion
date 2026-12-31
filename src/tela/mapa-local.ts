@@ -74,6 +74,7 @@ export function iniciarMapaLocal() {
   area.addEventListener("pointercancel", () => (arr = null));
   area.addEventListener("wheel", e => { e.preventDefault(); const r = area.getBoundingClientRect(); ampliar(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   $("mapa-mais").onclick = () => ampliar(1); $("mapa-menos").onclick = () => ampliar(-1);
+  $("mapa-aqui").hidden = navigator.userAgent.includes("Electron");
   $("mapa-aqui").onclick = () => {
     aviso.textContent = "Procurando a sua localização...";
     navigator.geolocation.getCurrentPosition(p => { aviso.textContent = ""; marcar(p.coords.latitude, p.coords.longitude, true); },

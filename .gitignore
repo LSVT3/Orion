@@ -21,3 +21,5 @@ canon/
 # chave de assinatura do app Android: nunca vai para o repositorio
 *.jks
 *.keystore
+instalador/montagem/
+instalador/pronto/

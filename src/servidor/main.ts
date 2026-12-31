@@ -19,6 +19,7 @@ const AQUI = __dirname;
 const MAX_CORPO = 200 * 1024 * 1024;
 const LOG = path.join(AQUI, "logs", "servidor.log");
 const SEM_NAVEGADOR = !!process.env.TELESCOPIO_SEM_NAVEGADOR;
+const NO_APP = !!process.env.ORION_APP; /* dentro do aplicativo, quem abre e fecha a janela é ele */
 const COMANDO = /^:[ -"$-~]{1,38}#$/; /* um comando LX200: ASCII, sem # no meio, termina em # */
 
 /* sem janela preta, o registro em arquivo é o jeito de saber o que aconteceu */
@@ -145,7 +146,7 @@ servidor.on("error", async (e: NodeJS.ErrnoException) => {
       const t = await (await fetch(ENDERECO + "/")).text();
       if (t.includes("<title>Orion</title>")) {
         registrar("ja estava rodando: so abri a janela");
-        if (!SEM_NAVEGADOR) abrirTela(ENDERECO, true);
+        if (!SEM_NAVEGADOR && !NO_APP) abrirTela(ENDERECO, true);
         setTimeout(() => process.exit(0), 1500);
         return;
       }
@@ -167,7 +168,7 @@ servidor.listen(PORTA, "127.0.0.1", () => {
   try { if (statSync(LOG).size > 1_000_000) truncateSync(LOG, 0); } catch { /* ainda não existe */ }
   registrar(`iniciado na porta ${PORTA} (node ${process.version})`);
   console.log(`Orion em ${ENDERECO}  (feche esta janela para sair)`);
-  if (SEM_NAVEGADOR) return;
+  if (SEM_NAVEGADOR || NO_APP) return;
   setTimeout(() => {
     const t0 = Date.now();
     const janela: ChildProcess | null = abrirTela(ENDERECO);

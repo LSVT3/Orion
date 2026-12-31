@@ -96,17 +96,17 @@
 
 ## Instalar
 
-1. Baixe o `Orion-<versão>-instalador.exe` e dê dois cliques. Ele instala só para o seu usuário, sem pedir administrador, e já traz o Node.js.
-2. Abra o Orion pelo atalho. A tela abre numa janela de aplicativo (Edge ou Chrome, sem barra de endereço) e não aparece janela preta. Fechar a janela encerra o programa.
+1. Baixe o `Orion-<versão>-instalador.exe` e dê dois cliques. Ele instala só para o seu usuário, sem pedir administrador, e não precisa de mais nada.
+2. Abra o Orion pelo atalho. Ele é um aplicativo próprio (Electron), sem precisar de navegador. Fechar a janela encerra o programa.
 
-Para remover, use *Configurações do Windows › Aplicativos*. Em caso de erro, veja `logs\servidor.log` em `%LOCALAPPDATA%\Programs\Orion`.
+Para remover, use *Configurações do Windows › Aplicativos*. Em caso de erro, veja `resources\app\logs\servidor.log` em `%LOCALAPPDATA%\Programs\Orion`.
 
 **Opcionais**
 
 | Para quê | O que instalar |
 |---|---|
 | Plate solve | [ASTAP](https://www.hnsky.org/astap.htm) em `C:\Program Files\astap`, com um catálogo de estrelas |
-| Câmera Canon | A `EDSDK.dll` da Canon (64 bits). O Orion usa a do Lightroom Classic, se existir; senão copie a `EDSDK.dll` (e a `EdsImage.dll`, se vier junto) para a pasta `canon` do Orion |
+| Câmera Canon | A `EDSDK.dll` da Canon (64 bits). O Orion usa a do Lightroom Classic, se existir; senão copie a `EDSDK.dll` (e a `EdsImage.dll`, se vier junto) para a pasta `resources\app\canon` do Orion |
 | Outras câmeras | A plataforma [ASCOM](https://ascom-standards.org) e o driver da sua câmera. Feche o NINA e o programa da câmera antes |
 | Guiagem | O [PHD2](https://openphdguiding.org), com o servidor ligado |
 
@@ -132,7 +132,9 @@ Teste primeiro com o telescópio parado ou em simulação, e de dia com a tampa 
 ```
 npm install        instala as ferramentas (TypeScript, esbuild, three.js, testes)
 npm run build      gera tela.html e servidor.cjs a partir de src/
-npm run lancador   gera o Orion.exe (usa o compilador C# que já vem no Windows)
+npm run app        abre o aplicativo a partir do código (depois do npm run build)
+npm run empacotar  monta a pasta do aplicativo para o instalador
+npm run lancador   gera o Orion.exe da versão que abre no navegador (usa o compilador C# que já vem no Windows)
 npm run tipos      confere os tipos (tela e servidor)
 npm test           testes em simulação (placa, câmera, ASTAP, clima e PHD2 falsos)
 ```
@@ -142,6 +144,7 @@ npm test           testes em simulação (placa, câmera, ASTAP, clima e PHD2 fa
 | `src/tela` | a interface (TypeScript) |
 | `src/servidor` | o servidor Node (placa por Wi-Fi, ASTAP, câmeras, PHD2, clima) |
 | `camera.ps1`, `canon.ps1` | pontes para as câmeras ASCOM e Canon |
+| `app` | o aplicativo (Electron): janela, abertura, porta USB e empacotamento |
 | `lancador` | o `Orion.exe`, o ícone e a arte do logo |
 | `teste` | os testes; usam portas próprias, nunca a 8765 do programa |
 | `docs/imagens` | as capturas deste README |
