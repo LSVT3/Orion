@@ -97,7 +97,7 @@ try {
   // cores: dia (cinza-claro e vermelho) e noite (vermelho, Dec tracejado)
   const cor = (sel, prop = "stroke") => pag.$eval(sel, (e, p) => getComputedStyle(e)[p], prop);
   ok("de dia: RA cinza-claro (#d9dbde) e Dec vermelho (#c4564a)", (await cor("#g-grafico .g-linha.g-ra")) === "rgb(217, 219, 222)" && (await cor("#g-grafico .g-linha.g-dec")) === "rgb(196, 86, 74)", `${await cor("#g-grafico .g-linha.g-ra")} ${await cor("#g-grafico .g-linha.g-dec")}`);
-  ok("de dia: as duas linhas são contínuas", (await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")) === "none");
+  ok("de dia: as duas linhas são contínuas", (await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")) === "none", `${await cor("#g-grafico .g-linha.g-ra", "strokeDasharray")} / ${await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")} body=${await pag.evaluate(() => document.body.className)}`);
   await pag.click("#noite"); await pag.waitForFunction(() => document.body.classList.contains("noite"), { timeout: 5000 });
   await pag.waitForFunction(() => { const l = document.querySelector("#g-grafico .g-linha.g-ra"), d = document.querySelector("#g-grafico .g-linha.g-dec"); return l && d && getComputedStyle(l).stroke === "rgb(255, 107, 90)" && getComputedStyle(d).strokeDasharray !== "none"; }, { timeout: 8000 }).catch(() => {}); // o gráfico se redesenha a cada segundo
   ok("modo noturno: tons de vermelho e Dec tracejado (não depende só da cor)", /^rgb\(255, 107, 90\)$/.test(await cor("#g-grafico .g-linha.g-ra")) && (await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")) !== "none", `${await cor("#g-grafico .g-linha.g-ra")} ${await cor("#g-grafico .g-linha.g-dec", "strokeDasharray")}`);

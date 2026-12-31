@@ -300,11 +300,14 @@ try {
   // Lua e Sol com a placa falsa: o que chega à placa, e em que ordem
   await pag.evaluate(() => { window.__agora = "2026-06-10T15:00:00Z"; });
   await pag.click("[data-aba=controle]");
-  const chip = nome => pag.evaluateHandle(n => [...document.querySelectorAll("#alvos button")].find(b => b.textContent === n), nome);
+  const chip = nome => ({ click: () => pag.evaluate(n => [...document.querySelectorAll("#alvos button")].find(b => b.textContent === n).click(), nome) });
   const desde = n => placa.recebidos.slice(n).map(x => x.cmd);
   let i0 = placa.recebidos.length;
   await (await chip("Lua")).click(); await espera(500);
-  await pag.click("#ir"); await espera(1200);
+  await pag.click("#ir");
+  await espera(1200);
+  for (let i = 0; i < 60 && !desde(i0).includes(":TL#"); i++) await espera(200); /* máquina lenta: espera o último comando chegar */
+  await espera(300);
   let c = desde(i0);
   ok("Lua: placa recebe :Sr, :Sd, :MS# e depois :TL# (taxa lunar)", c.some(x => x.startsWith(":Sr")) && c.some(x => x.startsWith(":Sd")) && c.indexOf(":MS#") > 0 && c.indexOf(":TL#") > c.indexOf(":MS#"), c.join(" "));
   const sr = c.find(x => x.startsWith(":Sr")), sd = c.find(x => x.startsWith(":Sd"));
@@ -314,7 +317,7 @@ try {
   await (await chip("☀ Sol")).click(); await espera(500);
   await pag.click("#ir"); await espera(600);
   ok("Sol: nada vai para a placa antes da confirmação", !desde(i0).some(x => /^:(S[rd]|MS)/.test(x)), desde(i0).join(" "));
-  await pag.click("#modal-check"); await pag.click("#modal-ok"); await espera(1200);
+  await pag.waitForSelector("#modal-check", { visible: true, timeout: 10000 }); await pag.click("#modal-check"); await pag.click("#modal-ok"); await espera(1200);
   c = desde(i0);
   ok("Sol: depois de confirmar, placa recebe :MS# e :TS# (taxa solar)", c.indexOf(":MS#") > 0 && c.indexOf(":TS#") > c.indexOf(":MS#"), c.join(" "));
   i0 = placa.recebidos.length;

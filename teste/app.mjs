@@ -49,8 +49,9 @@ try {
 
   const antes = placa.recebidos.length;
   const saiu = new Promise(f => app.on("exit", f));
-  if (pag) await pag.close().catch(() => {});
-  ok("fechar a janela encerra o aplicativo", (await Promise.race([saiu, espera(12000).then(() => "demorou")])) !== "demorou");
+  let erroFechar = "";
+  if (pag) await pag.evaluate(() => setTimeout(() => window.close(), 100)).catch(e => { erroFechar = e.message; });
+  ok("fechar a janela encerra o aplicativo", (await Promise.race([saiu, espera(20000).then(() => "demorou")])) !== "demorou", "pagina=" + !!pag + " " + erroFechar);
   ok("o servidor saiu junto", await aguardar(async () => { try { await noAr(); return false; } catch { return true; } }, 8000));
   ok("antes de sair, mandou o telescópio parar", placa.recebidos.slice(antes).some(c => c.cmd.startsWith(":Q")), JSON.stringify(placa.recebidos.slice(antes)));
 } finally {

@@ -247,7 +247,7 @@ try {
 
   // Lua e Sol (data fixa: 2026-06-10, Sol a 40° e Lua a 34° na simulação)
   await pag.click("[data-aba=controle]");
-  const chip = nome => pag.evaluateHandle(n => [...document.querySelectorAll("#alvos button")].find(b => b.textContent === n), nome);
+  const chip = nome => ({ click: () => pag.evaluate(n => [...document.querySelectorAll("#alvos button")].find(b => b.textContent === n).click(), nome) });
   await (await chip("Lua")).click(); await espera(500);
   ok("Lua: mostra fase e altura", /^\d+% iluminada, (crescente|minguante) · \d+° de altura$/.test(await txt("alvoinfo")), await txt("alvoinfo"));
   ok("Lua: sem aviso do Sol", await pag.$eval("#avisosol", e => e.getBoundingClientRect().height === 0));

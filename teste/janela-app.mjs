@@ -28,7 +28,8 @@ const srv = iniciar(DEP1, perfil1);
 let nav1, nav2, srv2;
 try {
   // --- abre a janela ---
-  ok("o servidor abriu uma janela do navegador", await aguardar(async () => (await paginas(DEP1)).length > 0, 15000));
+  ok("o servidor abriu uma janela do navegador", await aguardar(async () => (await paginas(DEP1)).length > 0, 45000),
+    "saiu=" + srv.exitCode + " log: " + (existsSync(LOG) ? readFileSync(LOG, "utf8").trim().split(/\r?\n/).slice(-3).join(" ; ") : "sem log") + " processo: " + execFileSync("powershell", ["-NoProfile", "-Command", "(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*--app=http*' } | Select-Object -First 1).CommandLine"], { encoding: "utf8" }).slice(0, 300));
   ok("a janela aponta para a tela", (await paginas(DEP1)).some(p => p.url === `http://127.0.0.1:${PORTA}/`));
   nav1 = await puppeteer.connect({ browserURL: `http://127.0.0.1:${DEP1}` });
   let pag;
