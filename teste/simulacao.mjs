@@ -112,9 +112,12 @@ try {
   ok("clicar no botão 20× muda a velocidade dos motores", (await txt("velrot")) === "20×" && (await pag.$eval("#vel", e => e.value)) === "2" && await pag.$eval('[data-vel="2"]', e => e.classList.contains("on")));
   await pag.click('[data-vel="3"]');
   const v0 = await eq("dec");
+  /* mede quanto tempo a seta ficou apertada na própria página: numa máquina lenta o aperto dura mais que o pedido */
+  await pag.evaluate(() => { window.__aperto = []; for (const t of ["pointerdown", "pointerup"]) addEventListener(t, () => window.__aperto.push(performance.now()), { capture: true, once: true }); });
   const soltaV = await segurar("[data-dir=n]", 1500); await soltaV(); await espera(1200);
   bruto.vel = [v0, await eq("dec")];
-  ok("48× anda na velocidade real (cerca de 0,2°/s)", bruto.vel[1] - v0 > 0.2 && bruto.vel[1] - v0 < 0.45, String(bruto.vel));
+  const segundos = await pag.evaluate(() => (window.__aperto[1] - window.__aperto[0]) / 1000), porSegundo = (bruto.vel[1] - v0) / segundos;
+  ok("48× anda na velocidade real (cerca de 0,2°/s)", porSegundo > 0.13 && porSegundo < 0.27, porSegundo.toFixed(3) + "°/s em " + segundos.toFixed(1) + " s " + bruto.vel);
   await pag.$eval("#vel", e => { e.value = "0"; e.dispatchEvent(new Event("input")); });
 
   // alvo, Ir agora, Parar no meio
