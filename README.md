@@ -114,8 +114,8 @@
 
 ## Instalar
 
-1. Baixe o `Orion-<versão>-instalador.exe` e dê dois cliques. Ele instala só para o seu usuário, sem pedir administrador, e não precisa de mais nada.
-2. Abra o Orion pelo atalho. Ele é um aplicativo próprio (Electron), sem precisar de navegador. Fechar a janela encerra o programa.
+1. Baixe o `Orion-<versão>-instalador.exe` e execute.
+2. Abra o Orion pelo atalho.
 
 Para remover, use *Configurações do Windows › Aplicativos*. Em caso de erro, veja `resources\app\logs\servidor.log` em `%LOCALAPPDATA%\Programs\Orion`.
 
