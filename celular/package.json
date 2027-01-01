@@ -1,7 +1,7 @@
 {
   "name": "orion-celular",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "App Android do Orion (Capacitor): a tela de src/celular dentro de um app, com o plugin Lx200 para falar com a placa.",
   "dependencies": {
     "@capacitor/android": "^7.0.0",

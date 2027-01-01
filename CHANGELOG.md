@@ -5,6 +5,8 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 
 ## [Não publicado]
 
+## [0.3.0] - 2026-12-31
+
 - O mapa de nuvens do Início abre numa janela solta: dá para arrastar para qualquer lugar e mudar o tamanho.
 
 - A versão do Orion aparece no fim das Configurações (PC) e dos Ajustes (celular).
