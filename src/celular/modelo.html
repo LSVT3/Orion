@@ -81,6 +81,17 @@ h2{margin:0 0 10px;font-size:16px}
 #lista-alvos li.baixo button{opacity:.5}
 
 
+#aba-ceu.on{display:flex;flex-direction:column;min-height:100%}
+#aba-ceu.mapa{height:100%}#aba-ceu.mapa::after{display:none}
+#ceu-modos{margin-bottom:10px}#ceu-modos button{min-height:38px;padding:6px}
+#ceu-mapa{position:relative;flex:1;min-height:200px;margin:0 -16px;overflow:hidden}
+#ceu{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ceu-sem-local{position:absolute;left:12px;top:8px;color:#c9d2e0;pointer-events:none}
+#ceu-cartao{position:absolute;left:100px;right:12px;bottom:12px;margin:0;display:flex;align-items:center;gap:10px}
+#ceu-cartao div{flex:1;min-width:0}#ceu-cartao b,#ceu-cartao small{display:block}
+body:has(#aba-ceu.on.mapa #ceu-cartao:not([hidden])) #aviso{bottom:calc(var(--barra) + env(safe-area-inset-bottom) + 100px)}
+.sinal{display:flex;gap:6px}.sinal button{flex:none;width:46px;padding:0;font-size:20px}.sinal input{min-width:0}
+#versao{display:block;text-align:center}
 label.campo{display:block;margin-bottom:10px}label.campo small{display:block;margin-bottom:4px}
 
 #carregando{position:fixed;inset:0;z-index:30;background:var(--bg2);pointer-events:none;transition:opacity .35s ease}
@@ -154,9 +165,17 @@ body:not(.inicio) #parar{background:var(--bg2);border-radius:20px;padding:8px 0 
   </section>
 
   <section id="aba-ceu" class="aba">
+    <div class="linha" id="ceu-modos"><button type="button" data-ver="mapa" class="on">Mapa</button><button type="button" data-ver="lista">Lista</button></div>
+    <div id="ceu-mapa">
+      <canvas id="ceu" aria-label="Mapa do céu"></canvas>
+      <small id="ceu-sem-local" hidden>Sem local: céu de exemplo</small>
+      <div id="ceu-cartao" class="card" hidden><div><b id="ceu-nome"></b><small id="ceu-pos"></small></div><button id="ceu-usar" class="pri" type="button">Escolher</button></div>
+    </div>
+    <div id="ceu-lista" hidden>
     <input id="busca" type="search" placeholder="Buscar (M42, Sirius, Lua...)" aria-label="Buscar alvo" autocomplete="off">
     <label class="linha" style="margin-bottom:10px"><input type="checkbox" id="so-acima" style="width:24px;min-height:24px;flex:none"><span>Só acima do horizonte</span></label>
     <ul id="lista-alvos"></ul>
+    </div>
   </section>
 
 
@@ -172,11 +191,13 @@ body:not(.inicio) #parar{background:var(--bg2);border-radius:20px;padding:8px 0 
     <div class="card">
       <h2>Local</h2>
       <div class="grade2">
-        <label class="campo"><small>Latitude (°)</small><input id="lat" inputmode="decimal" placeholder="-23,55"></label>
-        <label class="campo"><small>Longitude (°)</small><input id="lon" inputmode="decimal" placeholder="-46,63"></label>
+        <label class="campo"><small>Latitude (°)</small><span class="sinal"><button type="button" data-sinal="lat" aria-label="Trocar o sinal da latitude">±</button><input id="lat" inputmode="decimal" placeholder="-23,55"></span></label>
+        <label class="campo"><small>Longitude (°)</small><span class="sinal"><button type="button" data-sinal="lon" aria-label="Trocar o sinal da longitude">±</button><input id="lon" inputmode="decimal" placeholder="-46,63"></span></label>
       </div>
+      <button id="gps" type="button" style="width:100%">Usar minha localização</button>
     </div>
     <div class="card"><button id="noite" style="width:100%">Modo noturno</button></div>
+    <small id="versao">Orion {{VERSAO}}</small>
   </section>
 </main>
 <nav id="abas">

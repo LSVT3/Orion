@@ -63,6 +63,7 @@ try {
   const errosCel = []; cel.on("pageerror", e => errosCel.push(e.message));
   await cel.goto("file:///" + path.resolve("celular/www/index.html").replace(/\\/g, "/"));
   await cel.click('#abas [data-aba="ceu"]');
+  await cel.click('#ceu-modos [data-ver="lista"]');
   await cel.type("#busca", "saturno"); await espera(200);
   await cel.click("#lista-alvos .info-btn"); await espera(200);
   ok("celular: o i da lista abre a ficha sem escolher o alvo", await cel.evaluate(() => !document.getElementById("ficha").hidden && document.getElementById("ficha-titulo").textContent === "Saturno" && document.getElementById("alvo-nome").textContent === "Nenhum"));

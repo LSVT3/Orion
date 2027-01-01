@@ -328,6 +328,7 @@ try {
   c = desde(i0);
   ok("depois do Sol, alvo fixo volta à taxa sideral (:TQ#)", c.indexOf(":MS#") > 0 && c.indexOf(":TQ#") > c.indexOf(":MS#"), c.join(" "));
   i0 = placa.recebidos.length;
+  await pag.waitForFunction(() => document.getElementById("taxainfo").textContent.startsWith("Sideral"), { timeout: 30000 }); await espera(2500); /* o app já leu da placa que voltou ao sideral */
   await (await chip("M41")).click(); await pag.click("#ir"); await naPlaca(i0, ":MS#");
   ok("alvo fixo seguido de outro fixo não repete :TQ#", !desde(i0).includes(":TQ#"), desde(i0).join(" "));
   ok("sem erros na tela", erros.length === 0, erros.join("|"));

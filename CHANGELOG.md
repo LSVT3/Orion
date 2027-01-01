@@ -5,6 +5,13 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 
 ## [Não publicado]
 
+- O mapa de nuvens do Início abre numa janela solta: dá para arrastar para qualquer lugar e mudar o tamanho.
+
+- A versão do Orion aparece no fim das Configurações (PC) e dos Ajustes (celular).
+
+- Celular: mapa do céu na aba Céu, com toque para escolher o alvo.
+- Celular: local preenchido pela localização do aparelho, e botão ± na latitude e longitude.
+
 ## [0.2.0] - 2026-12-31
 
 - App do celular com o ícone e a tela de abertura do Orion.

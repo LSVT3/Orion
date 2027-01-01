@@ -406,13 +406,6 @@ body.noceu #seguido{display:none}
 @media (max-height:980px){body.seguindo #hud :is(#hud-lua,.cl-grade){display:none}}
 #seguido-ver b{font-size:17px}
 #seguido-parar{position:absolute;right:14px;top:14px;padding:4px 9px;background:#000a;color:#fff}
-/* com o cartão do astro embaixo, o mapa de nuvens abre para o lado em vez de empurrar para baixo */
-@media (min-width:981px){
-  body.seguindo #hud:has(#w-mapa-quadro:not([hidden])){flex:none;overflow:visible;width:max(640px,var(--hud-larg,640px));max-width:calc(100vw - 48px);grid-template-columns:272px 1fr;column-gap:12px;grid-auto-flow:row dense;align-content:start}
-  body.seguindo #hud:has(#w-mapa-quadro:not([hidden]))>*{grid-column:1}
-  body.seguindo #hud:has(#w-mapa-quadro:not([hidden]))>#w-mapa-quadro{grid-column:2;grid-row:1/span 5;height:var(--hud-mapa,clamp(190px,30vh,300px));max-height:calc(100vh - 340px)}
-  body.seguindo #hud:has(#w-mapa-quadro:not([hidden]))>#hud-alca{grid-column:2;position:static;margin:0}
-}
 @media (max-height:860px){body.seguindo .medidas{display:none}}
 .dir.fechado{display:none}
 .dir.fechado~.alca-dir{display:none}
@@ -434,18 +427,15 @@ body.noceu #seguido{display:none}
 .cl-mapa-btn{width:34px;padding:0;display:grid;place-items:center;flex:none}
 .cl-mapa-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cl-mapa-btn.on{background:var(--acc);color:var(--accink)}
-.cl-mapa-hud{width:100%;height:clamp(140px,calc(100vh - 700px),240px);border:0;border-radius:12px;background:#0004}
+.cl-mapa-hud{flex:1;min-height:0;width:100%;border:0;background:#0004}
 .cl-mapa-hud[hidden]{display:none}
-/* alça do mapa: arraste para aumentar; o cartão passa a flutuar, sem cobrir o Parar */
-#hud-alca{position:sticky;bottom:0;background:var(--card);border-radius:8px;justify-self:end;width:44px;height:16px;margin:-4px 0;display:grid;place-items:center;cursor:nwse-resize;touch-action:none}
-#hud-alca[hidden]{display:none}
-#hud-alca::before{content:"";width:32px;height:5px;border-radius:5px;background:var(--acc)}
-#hud.grande{position:fixed;left:24px;top:84px;z-index:7;width:var(--hud-larg);max-width:calc(100vw - 48px);max-height:calc(100vh - 196px);background:var(--card)}
-#hud.grande #hud-lua,#hud.grande .cl-grade{display:none}
-#hud.grande .cl-mapa-hud{height:var(--hud-mapa);max-height:calc(100vh - 340px)}
-#hud.puxando iframe{pointer-events:none}
-/* janela baixa: com o mapa aberto, a Lua e os quadros dão lugar a ele */
-@media (max-height:980px){#hud:has(#w-mapa-quadro:not([hidden])) :is(#hud-lua,.cl-grade){display:none}}
+/* mapa de nuvens: janela solta, que se arrasta pela barra e muda de tamanho pelo canto */
+#mapa-janela{position:fixed;z-index:7;display:flex;flex-direction:column;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 12px 32px #000a,0 0 0 1px #ffffff1f}
+#mapa-janela[hidden]{display:none}
+#mapa-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 14px;cursor:move;touch-action:none;user-select:none;font-size:14px}
+#mapa-fechar{padding:4px 10px}
+#mapa-canto{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--acc) 50%)}
+#mapa-janela.puxando iframe{pointer-events:none}
 /* animações leves: só opacidade e um leve movimento nos botões e janelas, para a tela não parecer seca */
 button,select{transition:background-color .15s ease,filter .15s ease,box-shadow .15s ease,transform .1s ease}
 button:not(:disabled):hover{filter:brightness(1.12)}
@@ -458,12 +448,16 @@ button:not(:disabled):active{transform:scale(.97)}
 .modal:not([hidden])>*{animation:sobe .18s ease both}
 #previa:not([hidden]){animation:aparece .25s ease both}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#versao{display:block;text-align:center;color:var(--soft);padding:4px 0 10px}
 </style>
 </head>
 <body>
 <div id="carregando" role="status" aria-label="Carregando"></div>
 <header class="topo">
   <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="eventos">Eventos</button><button data-aba="fotografia">Fotografia</button><button data-aba="guiagem">Guiagem</button><button data-aba="conexao">OnStep</button></nav>
+  <div id="mapa-janela" hidden><div id="mapa-barra" tabindex="0" title="Arraste para mudar de lugar"><b>Mapa de nuvens</b><button id="mapa-fechar" type="button" aria-label="Fechar o mapa">✕</button></div>
+      <iframe id="w-mapa-quadro" class="cl-mapa-hud" title="Mapa de nuvens" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" hidden></iframe>
+    <div id="mapa-canto" tabindex="0" role="button" aria-label="Mudar o tamanho do mapa" title="Arraste para mudar o tamanho"></div></div>
   <button id="aviso-queda" type="button" hidden><span id="aviso-queda-txt"></span> <b>Reconectar</b></button>
   <button id="aviso-sync" type="button" hidden>⚠ Placa não sincronizada <b>Sincronizar</b></button>
   <div class="direita">
@@ -517,8 +511,6 @@ button:not(:disabled):active{transform:scale(.97)}
         <div class="cl-tile"><svg id="ic-vento" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-vento">—</b><small>Vento</small></div>
       </div>
       <div class="cl-linha"><p id="w-veredito" class="cl-veredito">Sem dados de clima ainda.</p><button id="w-mapa" class="cl-mapa-btn" aria-label="Mapa de nuvens" aria-expanded="false" title="Mapa de nuvens"></button></div>
-      <iframe id="w-mapa-quadro" class="cl-mapa-hud" title="Mapa de nuvens" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" hidden></iframe>
-      <div id="hud-alca" role="separator" tabindex="0" title="Arraste para aumentar o mapa" aria-label="Aumentar o mapa" hidden></div>
       <small id="w-orvalho" hidden>Dica: use a tampa anti-orvalho ou a resistência.</small>
     </div>
     <div id="seguido" hidden>
@@ -775,6 +767,7 @@ button:not(:disabled):active{transform:scale(.97)}
         <h2>Fundo</h2>
         <div id="fundos" class="opcoes"></div>
       </section>
+      <small id="versao">Orion {{VERSAO}}</small>
     </div>
 
     <div id="painel-conexao" class="cam-dir">

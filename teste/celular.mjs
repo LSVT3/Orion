@@ -64,12 +64,17 @@ try {
 
   /* alvos */
   await aba("ceu");
+  ok("a aba Céu abre no mapa, desenhado", await pag.$eval("#ceu", c => c.width > 200 && c.height > 200 && c.getContext("2d").getImageData(c.width / 2, 20, 1, 1).data[3] === 255));
+  await pag.click('#ceu-modos [data-ver="lista"]');
   const n = await pag.$$eval("#lista-alvos li", l => l.length);
   ok("a lista de alvos traz Sol, Lua, estrelas e Messier", n > 100 && await pag.evaluate(() => __celular.alvos.length) > 120, "itens: " + n);
   await pag.type("#busca", "m42"); await espera(150);
   ok("a busca acha M42 (Messier)", (await pag.$$eval("#lista-alvos li span", s => s.map(x => x.textContent))).includes("M42"));
   await pag.$eval("#busca", e => { e.value = ""; e.dispatchEvent(new Event("input")); });
   await aba("ajustes");
+  await pag.click('[data-sinal="lat"]');
+  ok("o botão ± põe o sinal de menos", (await pag.$eval("#lat", e => e.value)) === "-");
+  await pag.click('[data-sinal="lat"]');
   await pag.type("#lat", "-23,55"); await pag.type("#lon", "-46,63"); await pag.$eval("#lon", e => e.dispatchEvent(new Event("change"))); await pag.$eval("#lat", e => e.dispatchEvent(new Event("change")));
   await aba("ceu");
   const alt = await pag.$$eval("#lista-alvos li em", e => e.map(x => x.textContent));

@@ -8,7 +8,7 @@ const r = await build({
   loader: { ".jpg": "dataurl" },
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
-const html = readFileSync("src/tela/modelo.html", "utf8").replace("/*SCRIPT*/", () => js.trimEnd());
+const html = readFileSync("src/tela/modelo.html", "utf8").replace("{{VERSAO}}", JSON.parse(readFileSync("package.json", "utf8")).version).replace("/*SCRIPT*/", () => js.trimEnd());
 writeFileSync("tela.html", html);
 console.log("tela.html gerado (" + html.length + " caracteres)");
 

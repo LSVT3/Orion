@@ -4,5 +4,5 @@
     "lib": ["ES2020", "DOM", "DOM.Iterable"], "types": [],
     "strict": true, "useUnknownInCatchVariables": false, "noEmit": true, "skipLibCheck": true
   },
-  "include": ["src/celular"]
+  "include": ["src/celular", "src/tela/recursos.d.ts"]
 }

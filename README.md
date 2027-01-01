@@ -112,10 +112,41 @@
 
 ---
 
-## Instalar
+## Celular (Android)
 
-1. Baixe o `Orion-<versão>-instalador.exe` e execute.
-2. Abra o Orion pelo atalho.
+<p align="center">
+  <img src="docs/imagens/celular-inicio.png" alt="Tela inicial no celular: telescópio, alvo e controles de movimento" width="260">
+  <img src="docs/imagens/celular-ceu.png" alt="Mapa do céu no celular com a Via Láctea e as constelações" width="260">
+  <img src="docs/imagens/celular-ajustes.png" alt="Ajustes no celular: conexão com a placa e local do observador" width="260">
+</p>
+
+- Controle da montagem pelo Wi-Fi da placa: Go-To, setas, rastreio, Home e Parar.
+- Mapa do céu com toque para escolher o alvo, e lista com busca.
+- Local preenchido pela localização do aparelho.
+- Modo noturno.
+
+---
+
+## Baixar e instalar
+
+Os arquivos ficam na página **[Releases](https://github.com/LSVT3/Orion/releases)**: abra a versão mais nova e, em **Assets**, clique no arquivo.
+
+| Aparelho | Arquivo |
+|---|---|
+| Windows | `Orion-<versão>-instalador.exe` |
+| Android | `Orion-v<versão>-android.apk` |
+
+**Windows**
+
+1. Baixe o instalador e execute.
+2. Se o Windows avisar que protegeu o computador, clique em *Mais informações* e em *Executar assim mesmo*.
+3. Abra o Orion pelo atalho.
+
+**Android**
+
+1. Baixe o APK no próprio celular e toque nele.
+2. Quando o Android pedir, permita instalar apps dessa origem.
+3. Se ele recusar a instalação por cima de uma versão anterior, desinstale a antiga primeiro.
 
 Para remover, use *Configurações do Windows › Aplicativos*. Em caso de erro, veja `resources\app\logs\servidor.log` em `%LOCALAPPDATA%\Programs\Orion`.
 

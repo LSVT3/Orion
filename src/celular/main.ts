@@ -6,6 +6,7 @@ import { ficha, mostrarFicha, iniciarFicha } from "../tela/info";
 import { desenhar, iniciarCena } from "../tela/cena";
 import { cena, setSimulando } from "../tela/estado";
 import { REF_HZ } from "../tela/simulacao";
+import { iniciarCeuCel, mostrarCeuCel } from "./ceu";
 import { ALVOS, altura, hoje, lstEsperada, type Alvo } from "./astro";
 import { nativo, simulado, type Tipo, type Transporte } from "./placa";
 
@@ -298,17 +299,49 @@ function abrirAba(nome: string) {
   if ($("aviso").parentElement !== destino) destino.append($("aviso"));
   if (nome === "ceu") desenharAlvos();
   $("corpo").scrollTop = 0;
+  verCeu(vistaCeu); /* o mapa só desenha quando está à mostra */
 }
 
+let vistaCeu = "mapa";
+function verCeu(qual: string) {
+  vistaCeu = qual;
+  document.querySelectorAll<HTMLButtonElement>("#ceu-modos button").forEach(b => b.classList.toggle("on", b.dataset.ver === qual));
+  $("ceu-mapa").hidden = qual !== "mapa"; $("ceu-lista").hidden = qual !== "lista";
+  $("aba-ceu").classList.toggle("mapa", qual === "mapa");
+  mostrarCeuCel(qual === "mapa" && $("aba-ceu").classList.contains("on"));
+}
 function iniciar() {
   $("palco").append($("aviso")); /* o app abre no Início */
   for (const k of ["ip", "porta", "lat", "lon"]) { const v = ler(k); if (v) $<HTMLInputElement>(k).value = v; }
   const t = ler("taxa"); if (t && [...$<HTMLSelectElement>("taxasel").options].some(o => o.value === t)) $<HTMLSelectElement>("taxasel").value = t;
   if (ler("noite") === "1") document.body.classList.add("noite");
   aplicarVel(Math.min(3, Math.max(0, Number(ler("vel")) || 0)));
-  for (const k of ["lat", "lon"]) $<HTMLInputElement>(k).onchange = () => guardar(k, $<HTMLInputElement>(k).value);
+  /* local: digitado (com o botão ± porque o teclado numérico do celular não tem o menos) ou pelo GPS */
+  const mudouLocal = (k: string) => { guardar(k, $<HTMLInputElement>(k).value); sincronizado = false; };
+  for (const k of ["lat", "lon"]) $<HTMLInputElement>(k).addEventListener("change", () => { guardar("gps", "0"); mudouLocal(k); });
+  document.querySelectorAll<HTMLButtonElement>("[data-sinal]").forEach(b => b.onclick = () => {
+    const e = $<HTMLInputElement>(b.dataset.sinal!), v = e.value.trim();
+    e.value = v.startsWith("-") ? v.slice(1) : "-" + v;
+    e.dispatchEvent(new Event("change"));
+  });
+  const localizar = (pedido: boolean) => {
+    if (!navigator.geolocation) { if (pedido) aviso("Este aparelho não informa a localização."); return; }
+    if (pedido) aviso("Procurando a localização...");
+    navigator.geolocation.getCurrentPosition(p => {
+      const antes = local(), lat = p.coords.latitude, lon = p.coords.longitude;
+      if (antes && Math.abs(antes.lat - lat) < 0.01 && Math.abs(antes.lon - lon) < 0.01) { if (pedido) aviso("Local atualizado."); guardar("gps", "1"); return; }
+      for (const [k, v] of [["lat", lat], ["lon", lon]] as const) { $<HTMLInputElement>(k).value = v.toFixed(4).replace(".", ","); mudouLocal(k); }
+      guardar("gps", "1"); aviso("Local preenchido pela localização do celular.");
+    }, e => { if (pedido) aviso(e.code === 1 ? "Permita o acesso à localização nas configurações do celular." : "Não consegui a localização. Ligue o GPS e tente de novo."); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 600000 });
+  };
+  $("gps").onclick = () => localizar(true);
+  /* ao abrir: puxa sozinho se ainda não há local, ou se o último veio do GPS (o telescópio pode ter mudado de lugar) */
+  if (!local() || ler("gps") === "1") localizar(false);
 
   document.querySelectorAll<HTMLButtonElement>("#abas button").forEach(b => b.onclick = () => abrirAba(b.dataset.aba!));
+  iniciarCeuCel({ local, escolher, mira: () => (tr ? { alt: cena.alt, az: cena.az } : null) });
+  document.querySelectorAll<HTMLButtonElement>("#ceu-modos button").forEach(b => b.onclick = () => verCeu(b.dataset.ver!));
   document.querySelectorAll<HTMLButtonElement>("[data-vel]").forEach(b => b.onclick = () => aplicarVel(+b.dataset.vel!));
   document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach(b => segurar(b, b.dataset.dir!));
   $("parar").onclick = parar;

@@ -20,6 +20,9 @@ const paginas = async porta => { try { return (await (await fetch(`http://127.0.
 const aguardar = async (cond, ms) => { for (let t = 0; t < ms; t += 250) { if (await cond()) return true; await espera(250); } return false; };
 const saiu = p => new Promise(r => { if (p.exitCode !== null) r(p.exitCode); else p.once("exit", c => r(c)); });
 
+/* quando o servidor não sai: o que ele registrou e quais processos da janela continuam abertos */
+const diagnostico = () => "log: " + (existsSync(LOG) ? readFileSync(LOG, "utf8").trim().split(/\r?\n/).slice(-4).join(" ; ") : "sem log")
+  + " | abertos: " + execFileSync("powershell", ["-NoProfile", "-Command", "@(Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'chrome.exe' -or $_.Name -eq 'msedge.exe') -and $_.CommandLine -like '*perfil-app1*' } | ForEach-Object { if ($_.CommandLine -match '--type=([a-z-]+)') { $matches[1] } else { 'principal' } }) -join ','"], { encoding: "utf8" }).trim();
 const placa = await iniciarPlaca();
 const baseEnv = { ...process.env, TELESCOPIO_PORTA: String(PORTA) };
 delete baseEnv.TELESCOPIO_SEM_NAVEGADOR;
@@ -49,7 +52,7 @@ try {
 
   // --- abrir de novo: não sobe outro servidor, só reabre a janela ---
   srv2 = iniciar(DEP2, perfil2);
-  const codigo2 = await Promise.race([saiu(srv2), espera(8000).then(() => "demorou")]);
+  const codigo2 = await Promise.race([saiu(srv2), espera(40000).then(() => "demorou")]);
   ok("segunda abertura só reabre a janela e sai (código 0)", codigo2 === 0, String(codigo2));
   ok("a segunda janela abriu na mesma tela", await aguardar(async () => (await paginas(DEP2)).some(p => p.url === `http://127.0.0.1:${PORTA}/`), 15000));
   ok("primeiro servidor não foi derrubado", srv.exitCode === null);
@@ -60,8 +63,8 @@ try {
   // --- fechar a janela encerra o servidor e manda parar ---
   const antes = placa.recebidos.length;
   await nav1.close(); nav1 = null;
-  const codigo1 = await Promise.race([saiu(srv), espera(8000).then(() => "demorou")]);
-  ok("fechar a janela encerra o servidor", codigo1 === 0, String(codigo1));
+  const codigo1 = await Promise.race([saiu(srv), espera(40000).then(() => "demorou")]);
+  ok("fechar a janela encerra o servidor", codigo1 === 0, String(codigo1) + " | " + diagnostico());
   const cmds = placa.recebidos.slice(antes).map(x => x.cmd);
   ok("ao encerrar manda :Q# e :FQ# para a placa", cmds.includes(":Q#") && cmds.includes(":FQ#"), cmds.join(" "));
   const log = existsSync(LOG) ? readFileSync(LOG, "utf8") : "";

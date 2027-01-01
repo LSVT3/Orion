@@ -66,26 +66,28 @@ try {
   for (const [w, h] of [[1920, 1080], [1400, 900], [1280, 720]]) {
     await pag.setViewport({ width: w, height: h }); await espera(300);
     ok(`em ${w}x${h} o cartão não cobre o texto do Go-To nem a Altura`, await semCobrir());
-    ok(`em ${w}x${h} o mapa aparece inteiro dentro do cartão`, await pag.evaluate(() => { const c = document.querySelector("#hud").getBoundingClientRect(), m = document.querySelector("#w-mapa-quadro").getBoundingClientRect(); return m.height >= 140 && m.top >= c.top && m.bottom <= c.bottom; }));
+    ok(`em ${w}x${h} a janela do mapa aparece inteira na tela`, await pag.evaluate(() => { const c = { top: 0, bottom: innerHeight }, _ = document.querySelector("#hud").getBoundingClientRect(), m = document.querySelector("#w-mapa-quadro").getBoundingClientRect(); return m.height >= 140 && m.top >= c.top && m.bottom <= c.bottom; }));
     if (process.env.FOTOS) await pag.screenshot({ path: `${process.env.FOTOS}-mapa-${h}.png` });
   }
   await pag.setViewport({ width: 1400, height: 900 }); await espera(300);
-  const tamanho = () => pag.$eval("#w-mapa-quadro", e => [e.offsetWidth, e.offsetHeight]);
-  const antes = await tamanho();
-  await pag.$eval("#hud-alca", e => e.scrollIntoView({ block: "nearest" }));
-  const alca = await (await pag.$("#hud-alca")).boundingBox(), x = alca.x + alca.width / 2, y = alca.y + alca.height / 2;
-  await pag.mouse.move(x, y); await pag.mouse.down(); await pag.mouse.move(x + 400, y + 200, { steps: 8 }); await pag.mouse.up(); await espera(300);
-  const depois = await tamanho();
-  ok("arrastar a alça aumenta o mapa", depois[0] > antes[0] + 300 && depois[1] > antes[1] + 150, antes + " -> " + depois);
-  ok("o mapa grande não cobre o botão Parar", await pag.evaluate(() => document.querySelector("#hud").getBoundingClientRect().bottom <= document.querySelector("#parar").getBoundingClientRect().top));
-  if (process.env.FOTOS) await pag.screenshot({ path: `${process.env.FOTOS}-mapa-grande.png` });
+  const caixa = () => pag.$eval("#mapa-janela", e => [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight]);
+  const puxar = async (sel, dx, dy) => { const b = await (await pag.$(sel)).boundingBox(), x = b.x + Math.min(30, b.width / 2), y = b.y + b.height / 2; await pag.mouse.move(x, y); await pag.mouse.down(); await pag.mouse.move(x + dx, y + dy, { steps: 8 }); await pag.mouse.up(); await espera(300); };
+  const antes = await caixa();
+  ok("o mapa abre numa janela solta, à direita", antes[0] > 400 && await pag.$eval("#mapa-janela", e => !e.hidden && !document.getElementById("hud").contains(e)), antes.join());
+  await puxar("#mapa-barra", -300, 120);
+  const movido = await caixa();
+  ok("arrastar pela barra muda a janela de lugar", Math.abs(movido[0] - (antes[0] - 300)) < 3 && Math.abs(movido[1] - (antes[1] + 120)) < 3, antes + " -> " + movido);
+  await puxar("#mapa-canto", 150, 100);
+  const depois = await caixa();
+  ok("arrastar o canto muda o tamanho", depois[2] > movido[2] + 130 && depois[3] > movido[3] + 80, movido + " -> " + depois);
+  await puxar("#mapa-barra", -3000, 3000);
+  ok("a janela não sai da tela nem cobre o botão Parar", await pag.evaluate(() => { const a = document.getElementById("mapa-janela").getBoundingClientRect(), p = document.getElementById("parar").getBoundingClientRect(); return a.left >= 0 && a.bottom <= p.top; }));
+  await pag.click("#mapa-fechar"); await espera(200);
+  ok("o ✕ fecha o mapa", await pag.$eval("#mapa-janela", e => e.hidden) && await pag.$eval("#w-mapa", e => !e.classList.contains("on")));
   await pag.click("#w-mapa"); await espera(200);
-  ok("clicar de novo fecha o mapa", await pag.$eval("#w-mapa-quadro", e => e.hidden));
-  ok("com o mapa fechado o cartão volta ao lugar", await semCobrir());
-  await pag.click("#w-mapa"); await espera(200);
-  ok("o tamanho escolhido é lembrado", (await tamanho())[0] === depois[0]);
-  await pag.click("#hud-alca", { count: 2 }); await espera(200);
-  ok("duplo clique na alça volta ao tamanho normal", await semCobrir() && (await tamanho())[0] === antes[0]);
+  ok("o lugar e o tamanho escolhidos são lembrados", (await caixa())[2] === depois[2] && (await caixa())[0] === 8, (await caixa()).join());
+  await pag.click("#mapa-barra", { count: 2 }); await espera(200);
+  ok("duplo clique na barra volta ao lugar padrão", (await caixa()).join() === antes.join(), (await caixa()).join());
   await pag.click("#w-mapa"); await espera(200);
   await pag.$eval("#goto-prog", e => { e.hidden = true; });
   // aba Clima
