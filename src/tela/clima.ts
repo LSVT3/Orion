@@ -74,7 +74,7 @@ export function iniciarClima(dep: { servidor: (rota: string, corpo: string) => P
 
   async function atualizar(manual = false) {
     const loc = campos();
-    if (!loc) { estado("Preencha latitude e longitude nas Configurações"); return; }
+    if (!loc) { estado("Preencha latitude e longitude em Equipamento"); return; }
     if (buscando) return; buscando = true; el("cl-atualizar").classList.add("girando");
     try {
       const r = await dep.servidor("/clima", JSON.stringify(loc));
@@ -99,7 +99,7 @@ export function iniciarClima(dep: { servidor: (rota: string, corpo: string) => P
   el("w-mapa").innerHTML = icone("mapa");
   el("w-mapa").onclick = () => {
     const quadro = el("w-mapa-quadro") as HTMLIFrameElement, abrir = !!quadro.hidden, loc = campos();
-    if (abrir && !loc) { estado("Preencha latitude e longitude nas Configurações"); return; }
+    if (abrir && !loc) { estado("Preencha latitude e longitude em Equipamento"); return; }
     quadro.hidden = !abrir; el("w-mapa").classList.toggle("on", abrir); el("w-mapa").setAttribute("aria-expanded", String(abrir));
     if (abrir && loc) { const lat = loc.lat.toFixed(2), lon = loc.lon.toFixed(2), alvo = urlMapa(lat, lon); if (quadro.dataset.url !== alvo) { quadro.dataset.url = alvo; quadro.src = alvo; } }
   };

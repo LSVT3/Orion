@@ -96,7 +96,7 @@ export function iniciarAlinhamento(){
     if(alin.ativo)return;
     if(!ligado())return passoAl("Conecte a placa ou use a simulação.");
     if(!await exigirSync())return;
-    if(!simulando&&!camera)return passoAl("Conecte a câmera (aba OnStep).");
+    if(!simulando&&!camera)return passoAl("Conecte a câmera (aba Equipamento).");
     if(cena.altaz)return passoAl("O alinhamento polar só vale para montagem equatorial.");
     if(!rastreando){await garantirRastreio();await espera(1500);} /* o alinhamento precisa de rastreio: o app liga sozinho */
     if(!(await cmd(":GU#")).includes("N"))return passoAl("Espere o telescópio parar de se mover antes de começar.");

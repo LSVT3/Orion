@@ -56,6 +56,10 @@ export function simCmd(c:string):string{
   if(/^SX93,[1-5]$/.test(k)){sim.vp=+k.slice(5);return "";}
   if(k==="TQ"||k==="TL"||k==="TS"||k==="TK"){sim.taxa=({TQ:"sideral",TL:"lunar",TS:"solar",TK:"king"} as Record<string,string>)[k];return "";}
   if(k in MULT){sim.mult=MULT[k];return "";}
+  if(k==="GVN")return "10.24";
+  if(k==="GX9F")return "42";
+  if(k==="Ft")return "18.5";
+  if(/^GX9[ACE]$/.test(k))return "nan"; /* o simulador não tem sensor de ambiente */
   if(k==="Fa")return "1";
   if(k==="FG")return String(Math.round(sim.foco));
   if(k==="Gm")return sim.casa?"N":sim.eixo?(sim.eixo.k>0?"E":"W"):(((sim.az%360)+360)%360<180?"W":"E");

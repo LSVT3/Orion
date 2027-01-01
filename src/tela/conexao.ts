@@ -25,6 +25,7 @@ const graus=(s:string)=>s.split(/[*:']/)[0].replace("+","")+"°";
 let lendo=false,lendoRapido=false,movendoAte=0,ultimaPosicao="";
 /* enquanto a montagem se mexe, a posição é lida várias vezes por segundo (o desenho fica contínuo) */
 export const marcarMovimento=()=>{movendoAte=Date.now()+2000;};
+export const emMovimento=()=>Date.now()<movendoAte;
 async function lerPosicao(){
   const alt=await cmd(":GA#"),az=await cmd(":GZ#"),lado=await cmd(":Gm#");
   $("alt").textContent=graus(alt);$("az").textContent=graus(az);

@@ -6,7 +6,7 @@ import net from "node:net";
 
 const RESPOSTAS = {
   ":GVP#": "On-Step#", ":Fa#": "1", ":GA#": "+45*00#", ":GZ#": "180*00#",
-  ":Gm#": "N#", ":FG#": "0#", ":MS#": "0",
+  ":Gm#": "N#", ":FG#": "0#", ":GVN#": "10.24#", ":GX9F#": "41#", ":Ft#": "17.5#", ":GX9A#": "nan#", ":GX9C#": "nan#", ":GX9E#": "nan#", ":MS#": "0",
 };
 const IGNORA = [":ZZ#"];            // comando que a placa "não responde" (teste de tempo esgotado)
 const SEM_RESPOSTA = /^:(R\d|M[nsew]|Q[nsew]?|FQ|F[+-]|F3|hC|CS|T[QLSK]|SX93,[1-5])#$/;

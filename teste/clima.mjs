@@ -42,7 +42,7 @@ try {
   ok("e não consulta o clima sem local", pedidos.length === 0);
 
   // preenche o local (como o usuário na Configurações)
-  await pag.click('[data-aba="config"]');
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click());
   await pag.$eval("#tlat", e => { e.value = "-23.55052"; e.dispatchEvent(new Event("input")); e.dispatchEvent(new Event("change")); });
   await pag.$eval("#tlon", e => { e.value = "-46.63331"; e.dispatchEvent(new Event("input")); e.dispatchEvent(new Event("change")); });
   await pag.click('.abas [data-aba="controle"]');

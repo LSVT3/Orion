@@ -206,7 +206,7 @@ function recalcular() {
   const acompanhado = preso && astros.find(a => a.nome === preso);
   if (acompanhado) { vista.az = acompanhado.az; vista.alt = Math.max(5, Math.min(89, acompanhado.alt)); }
   calculado = Date.now(); sujo = true;
-  $("ceu-local").textContent = semLocal ? "Preencha latitude e longitude nas Configurações para ver o seu céu (mostrando um céu de exemplo)." : "";
+  $("ceu-local").textContent = semLocal ? "Preencha latitude e longitude em Equipamento para ver o seu céu (mostrando um céu de exemplo)." : "";
   cartao(); mostrarTempo();
 }
 
@@ -544,7 +544,8 @@ export function iniciarCeu() {
   addEventListener("resize", () => (sujo = true));
   $("noite").addEventListener("click", () => (sujo = true));
   $("temas").addEventListener("click", () => (sujo = true));
-  $("ceu-opcoes").onclick = () => { const p = $("ceu-pop"); p.hidden = !p.hidden; $("ceu-opcoes").setAttribute("aria-expanded", String(!p.hidden)); };
+  $("ceu-ecl").onclick = () => { const p = $("ceu-eclipses"); p.hidden = !p.hidden; $("ceu-ecl").setAttribute("aria-expanded", String(!p.hidden)); if (!p.hidden) $("ceu-pop").hidden = true; };
+  $("ceu-opcoes").onclick = () => { const p = $("ceu-pop"); p.hidden = !p.hidden; if (!p.hidden) $("ceu-eclipses").hidden = true; $("ceu-opcoes").setAttribute("aria-expanded", String(!p.hidden)); };
   $("ceu-mais").onclick = () => zoom(1 / 1.3); $("ceu-menos").onclick = () => zoom(1.3);
   const qtd = $<HTMLInputElement>("ceu-qtd"), padrao = [...OPCOES.map(id => $<HTMLInputElement>(id).defaultChecked), qtd.defaultValue] as const;
   const guardar = () => { sujo = true; try { localStorage.setItem(CHAVE, JSON.stringify({ ...Object.fromEntries(OPCOES.map(id => [id, ver(id)])), qtd: qtd.value })); } catch (e) {} };

@@ -41,8 +41,8 @@ export function iniciarSincronizar(){
     if(!ligado())return aviso("Conecte a placa ou use a simulação.");
     const sLat=campoT("tlat").value.trim(),sLon=campoT("tlon").value.trim(),lat=+sLat,lon=+sLon;
     if(sLat===""||sLon===""||!(Math.abs(lat)<=90)||!(Math.abs(lon)<=180)){
-      aba("config");
-      return aviso("Preencha a latitude e a longitude do local nas Configurações (em graus; sul e oeste são negativos).");
+      aba("conexao");
+      return aviso("Preencha a latitude e a longitude do local em Equipamento (em graus; sul e oeste são negativos).");
     }
     const previa=new Date(),mp=Math.abs(previa.getTimezoneOffset());
     const fuso="UTC"+(previa.getTimezoneOffset()>0?"−":"+")+d2(Math.floor(mp/60))+(mp%60?":"+d2(mp%60):"");

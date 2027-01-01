@@ -2,7 +2,7 @@
 import puppeteer from "puppeteer-core";
 import { spawn } from "node:child_process";
 
-const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", PORTA = 8772;
+const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", PORTA = 8773;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const checks = {};
 const ok = (nome, cond, extra = "") => { checks[nome] = !!cond; console.log((cond ? "OK   " : "FALHOU ") + nome + (cond ? "" : "  " + extra)); };

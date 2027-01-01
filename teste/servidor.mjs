@@ -28,7 +28,9 @@ const srv = spawn("node", ["servidor.cjs"], { stdio: "inherit",
   env: { ...process.env, TELESCOPIO_PORTA: String(PORTA), TELESCOPIO_SEM_NAVEGADOR: "1", ASTAP_CAMINHO: path.resolve("teste/astap-falso.cjs"), ASTAP_CATALOGO: path.resolve("teste/deep_sky-falso.csv"), TELESCOPIO_CAMERA_FALSA: "1" } });
 let navegador;
 try {
-  await espera(1200);
+  /* espera o servidor atender: com outros testes rodando junto, demora mais */
+  for (let i = 0; i < 150 && !await fetch(`http://127.0.0.1:${PORTA}/`).then(() => true, () => false); i++) await espera(200);
+  await espera(300);
 
   // --- segurança e rotas ---
   let r = await req("GET", "/");
@@ -243,21 +245,21 @@ try {
   const difA = (horasA(srC) - (5 + 35 / 60 + 17 / 3600)) * 3600;
   ok("época J2000: a placa recebe a posição já corrigida para hoje (cerca de 80 s à frente nessa região)", difA > 60 && difA < 100, `${difA.toFixed(1)} s`);
 
-  // Configurações: placa por Wi-Fi + câmera falsa pela interface
-  await pag.click("[data-aba=config]");
-  ok("Configurações mostra dados da placa (Wi-Fi)", (await txt("p-fw")) === "On-Step" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
+  // Equipamento: placa por Wi-Fi + câmera falsa pela interface
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click());
+  ok("Equipamento mostra dados da placa (Wi-Fi)", (await txt("p-fw")) === "On-Step" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
   await pag.$eval("#tfocal", e => { e.value = "1000"; e.dispatchEvent(new Event("input")); });
   await pag.$eval("#tabertura", e => { e.value = "200"; e.dispatchEvent(new Event("input")); });
-  await pag.click("[data-aba=conexao]"); await pag.click("#camconectar"); await pag.click('[data-abre="op-camera"]');
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click()); await pag.click("#camconectar"); await pag.click('[data-abre="op-camera"]');
   await pag.waitForFunction(() => document.getElementById("camnome").textContent.startsWith("Conectada"), { timeout: 15000 });
-  await pag.click("[data-aba=config]");
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click());
   ok("câmera conectada: modelo", (await txt("c-nome")) === "Camera falsa (teste)", await txt("c-nome"));
   ok("câmera conectada: resolução lida sozinha", (await txt("c-res")).startsWith("64 × 48 px"), await txt("c-res"));
   ok("câmera conectada: pixel, tipo e binning", (await txt("c-pixel")) === "3,76 µm" && (await txt("c-tipo")) === "Colorida" && (await txt("c-bin")) === "4×", [await txt("c-pixel"), await txt("c-tipo"), await txt("c-bin")].join(" | "));
   ok("escala calculada com 1000 mm (206,265 x 3,76 / 1000)", (await txt("g-escala1")) === "0,78 ″/px" && (await txt("g-escala2")) === "1,55 ″/px", (await txt("g-escala1")) + " | " + (await txt("g-escala2")));
   ok("razão focal f/5,0 (1000/200)", (await txt("t-fnum")) === "f/5,0", await txt("t-fnum"));
   // foto de verdade (câmera e ASTAP falsos): a imagem aparece na prévia da tela
-  await pag.click("[data-aba=conexao]"); await pag.click("#solveagora");
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click()); await pag.click("#solveagora");
   await pag.waitForFunction(() => /sincronizada|ASTAP|Erro|erro/.test(document.getElementById("passos").textContent), { timeout: 30000 });
   ok("a foto da câmera aparece na prévia da tela (PNG)", await pag.$eval("#previa", e => !e.hidden) && await pag.$eval("#previa-img", e => e.src.startsWith("data:image/png;base64,iVBOR")), await txt("passos"));
   await pag.click("#previa-x");
@@ -335,7 +337,7 @@ try {
 
   // Sincronizar: data, hora e local, com conferência da hora sideral (placa que usa oeste positivo, como o LX200)
   await pag.evaluate(() => { window.__auto = true; });
-  await pag.click("[data-aba=config]");
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click());
   await pag.$eval("#tlat", e => { e.value = "-23.5505"; e.dispatchEvent(new Event("input")); });
   await pag.$eval("#tlon", e => { e.value = "-46.6333"; e.dispatchEvent(new Event("input")); });
   await pag.evaluate(() => localStorage.removeItem("onstepbr:longitude-oeste"));

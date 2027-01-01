@@ -53,7 +53,7 @@ async function msgHorizonte(a:Alvo,ra:number,dec:number,h:number){
   if(simulando)return base+" Na simulação a hora fica parada no momento em que você conectou.";
   const lat=+campoT("tlat").value,lon=+campoT("tlon").value;
   if(campoT("tlat").value.trim()===""||campoT("tlon").value.trim()===""||!isFinite(lat)||!isFinite(lon))
-    return base+" Se não estiver certo, preencha o local nas Configurações e clique em Sincronizar (no topo).";
+    return base+" Se não estiver certo, preencha o local em Equipamento e clique em Sincronizar (no topo).";
   const H=(lstEsperada(agora(),lon)-ra)*15*Math.PI/180,d=dec*Math.PI/180,l=lat*Math.PI/180;
   const hPC=Math.asin(Math.sin(l)*Math.sin(d)+Math.cos(l)*Math.cos(d)*Math.cos(H))*180/Math.PI;
   if(hPC>=0&&Math.abs(hPC-h)>5)return "A placa acha que "+(a[3]==="sol"||a[3]==="lua"?nome.toLowerCase():nome)+" está a "+h.toFixed(0)+"° (abaixo do horizonte), mas pelo relógio do computador e pelo local que você digitou ele está a "+hPC.toFixed(0)+"°. A placa está com hora ou local diferente: clique em Sincronizar (no topo) e tente de novo.";

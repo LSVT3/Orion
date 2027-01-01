@@ -44,7 +44,7 @@ h1,h2{margin:0}
 .direita>button.on{background:var(--acc);color:var(--accink)}
 
 #aviso-sync,#aviso-queda{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:14px;white-space:nowrap;background:#d32f2f;color:#fff;border-radius:999px;padding:6px 6px 6px 18px;font-size:14px;font-weight:600;box-shadow:0 4px 16px #0006}
-@media (max-width:1240px){#aviso-sync,#aviso-queda{top:100%;transform:translate(-50%,-30%)}}
+@media (max-width:1760px){#aviso-sync,#aviso-queda{top:100%;transform:translate(-50%,-30%)}}
 #aviso-sync[hidden],#aviso-queda[hidden]{display:none}
 #aviso-queda{z-index:1}
 body:has(#aviso-sync:not([hidden])) #aviso-queda{margin-top:52px}
@@ -205,7 +205,7 @@ body.noceu .topo .abas button:not(.on),body.noceu .topo>div button{background:va
 #temas button[aria-pressed=true],#modelos button[aria-pressed=true],#fundos button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--acc)}
 #temas i{width:32px;height:32px;flex:none;border-radius:50%;box-shadow:0 0 0 1px #ffffff40}
 
-/* aba OnStep: câmera e placa num cartão só */
+/* aba Equipamento: câmera e placa no primeiro cartão */
 .liga{display:flex;gap:8px;margin:4px 0 6px}.liga select{flex:1;min-width:0}
 .liga .mais{padding:10px 12px;line-height:1;font-size:11px;letter-spacing:1px}
 .opcoes-extra input:not([type=checkbox]),.opcoes-extra select{width:130px}
@@ -239,7 +239,7 @@ button.estado.ligado{background:#1e8e4e}
 /* com o aviso de "não sincronizado" no alto, a busca desce para não ficar embaixo dele */
 body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-topo{left:50%;top:6px}
 body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-cartao{top:64px}
-@media (max-width:1240px){body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-topo{top:40px}body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-cartao{top:98px}}
+@media (max-width:1760px){body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-topo{top:40px}body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-cartao{top:98px}}
 #ceu-aviso{display:block;text-align:center;text-shadow:0 1px 3px #000}
 #ceu-aviso:empty{display:none}
 #ceu-cartao{position:absolute;right:28px;top:6px;width:310px;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(8px)}
@@ -268,6 +268,7 @@ body.noceu:has(:is(#aviso-sync,#aviso-queda):not([hidden])) #ceu-cartao{top:64px
 #ceu-barra label:not(:has(:checked)) :is(svg,span){opacity:.45}
 #ceu-barra label:has(:checked){background:#ffffff26}
 #ceu-barra label:has(:focus-visible){outline:2px solid var(--ink)}
+#ceu-eclipses{position:absolute;right:28px;bottom:150px;width:340px;max-width:calc(100% - 32px);max-height:calc(100% - 200px);overflow:auto;z-index:3}
 #ceu-pop{position:absolute;right:28px;bottom:150px;width:260px;display:grid;gap:8px}
 /* no céu a tela fica livre: sem o painel da direita nem os números grandes (os avisos continuam) */
 body.noceu .dir,body.noceu .alca-dir,body.noceu .esq h1,body.noceu .medidas,body.noceu #modo{display:none}
@@ -454,7 +455,7 @@ button:not(:disabled):active{transform:scale(.97)}
 <body>
 <div id="carregando" role="status" aria-label="Carregando"></div>
 <header class="topo">
-  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="eventos">Eventos</button><button data-aba="fotografia">Fotografia</button><button data-aba="guiagem">Guiagem</button><button data-aba="conexao">OnStep</button></nav>
+  <nav class="abas"><button data-aba="controle" class="on">Início</button><button data-aba="ceu">Céu</button><button data-aba="fotografia">Fotografia</button><button data-aba="guiagem">Guiagem</button><button data-aba="conexao">Equipamento</button></nav>
   <div id="mapa-janela" hidden><div id="mapa-barra" tabindex="0" title="Arraste para mudar de lugar"><b>Mapa de nuvens</b><button id="mapa-fechar" type="button" aria-label="Fechar o mapa">✕</button></div>
       <iframe id="w-mapa-quadro" class="cl-mapa-hud" title="Mapa de nuvens" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" hidden></iframe>
     <div id="mapa-canto" tabindex="0" role="button" aria-label="Mudar o tamanho do mapa" title="Arraste para mudar o tamanho"></div></div>
@@ -502,7 +503,7 @@ button:not(:disabled):active{transform:scale(.97)}
     <div id="hud" hidden>
       <div id="hud-lua"><canvas id="hud-lua-disco" width="104" height="104" role="img" aria-label="Fase da Lua"></canvas><div><b id="hud-lua-nome">—</b><small id="hud-lua-pct"></small></div></div>
       <div id="w-clima" class="cl-topo" role="button" tabindex="0" title="Abrir o clima">
-        <h2>Clima</h2><small id="w-status" class="cl-status">Preencha latitude e longitude nas Configurações</small>
+        <h2>Clima</h2><small id="w-status" class="cl-status">Preencha latitude e longitude em Equipamento</small>
       </div>
       <div class="cl-grade">
         <div class="cl-tile"><svg id="ic-nuvem" viewBox="0 0 24 24" aria-hidden="true"></svg><b id="w-nuvens">—</b><small>Nuvens</small></div>
@@ -545,6 +546,12 @@ button:not(:disabled):active{transform:scale(.97)}
       <div id="ceu-campos"></div>
       <div class="linha"><button id="ceu-cancelar" type="button">Cancelar</button><button id="ceu-aplicar" type="button" class="pri">Aplicar</button></div>
     </div>
+    <section class="card" data-card="eventos" id="ceu-eclipses" hidden>
+      <h2>Próximos eclipses</h2>
+      <div id="ev-destaque" hidden><canvas id="ev-disco" width="132" height="132" role="img"></canvas><div id="ev-dest-txt"></div></div>
+      <ul id="ev-lista"></ul>
+      <small id="ev-aviso"></small>
+    </section>
     <div id="ceu-tempo">
       <button id="ceu-tocar" type="button" title="Acelerar o tempo" aria-label="Acelerar ou parar o tempo">▶</button>
       <button id="ceu-quando" type="button" title="Escolher data e hora">—</button>
@@ -561,6 +568,7 @@ button:not(:disabled):active{transform:scale(.97)}
           <label title="Chão"><input type="checkbox" id="ceu-chao" checked><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18l6-8 4 5 3-3 7 6zM2 21h20"/></svg><span>Chão</span></label>
           <label title="Atmosfera"><input type="checkbox" id="ceu-atmos" checked><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4.5 7l2 2M19.5 7l-2 2M2 20h20"/></svg><span>Atmosfera</span></label>
           <label title="Seguir"><input type="checkbox" id="ceu-seguir"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>Seguir</span></label>
+          <button id="ceu-ecl" type="button" title="Próximos eclipses" aria-label="Próximos eclipses" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="12" r="7"/><path d="M15 6.5a7 7 0 1 1 0 11"/></svg><span>Eclipses</span></button>
           <button id="ceu-menos" type="button" title="Afastar" aria-label="Afastar">−</button>
           <button id="ceu-mais" type="button" title="Aproximar" aria-label="Aproximar">+</button>
           <button id="ceu-opcoes" type="button" title="Mais opções" aria-label="Mais opções" aria-expanded="false">•••</button>
@@ -644,21 +652,24 @@ button:not(:disabled):active{transform:scale(.97)}
           <span>Última foto</span><b id="al-hora">—</b>
         </div>
       </section>
-    </div>
-
-    <div id="painel-eventos" class="cam-dir">
-      <section class="card" data-card="eventos">
-        <h2>Próximos eclipses</h2>
-        <div id="ev-destaque" hidden><canvas id="ev-disco" width="132" height="132" role="img"></canvas><div id="ev-dest-txt"></div></div>
-        <ul id="ev-lista"></ul>
-        <small id="ev-aviso"></small>
+      <section class="card" data-card="placa-info" hidden>
+        <h2>Placa</h2>
+        <div class="dados">
+          <span id="pl-con-r" hidden>Conexão</span><b id="pl-con" hidden></b>
+          <span id="pl-fw-r" hidden>Firmware</span><b id="pl-fw" hidden></b>
+          <span id="pl-mcu-r" hidden>Temperatura da placa</span><b id="pl-mcu" hidden></b>
+          <span id="pl-foco-r" hidden>Focalizador</span><b id="pl-foco" hidden></b>
+          <span id="pl-amb-r" hidden>Ambiente</span><b id="pl-amb" hidden></b>
+          <span id="pl-umid-r" hidden>Umidade</span><b id="pl-umid" hidden></b>
+          <span id="pl-orv-r" hidden>Ponto de orvalho</span><b id="pl-orv" hidden></b>
+        </div>
       </section>
     </div>
 
     <div id="painel-clima" class="cam-dir">
       <section class="card" data-card="clima-detalhes">
         <div class="cl-topo"><h2>Clima do local</h2><button id="cl-atualizar" aria-label="Atualizar o clima" title="Atualizar agora"><svg id="ic-atualizar" viewBox="0 0 24 24" aria-hidden="true"></svg></button></div>
-        <small id="clima-status" class="cl-status">Preencha latitude e longitude nas Configurações</small>
+        <small id="clima-status" class="cl-status">Preencha latitude e longitude em Equipamento</small>
         <p id="clima-veredito" class="cl-veredito">Sem dados de clima ainda.</p>
         <div class="dados">
           <span class="cl-lin"><svg id="ic-orv" viewBox="0 0 24 24" aria-hidden="true"></svg>Ponto de orvalho</span><b id="cl-orvalho">—</b>
@@ -703,57 +714,9 @@ button:not(:disabled):active{transform:scale(.97)}
     <div id="painel-ceu" class="cam-dir"></div>
 
     <div id="painel-config" class="cam-dir">
-      <section class="card" data-card="telescopio">
-        <h2>Telescópio</h2>
-        <div class="campos">
-          <label>Nome<input id="tnome" type="text" placeholder="ex.: Ritchey-Chrétien 8 polegadas"></label>
-          <label>Abertura (mm)<input id="tabertura" type="number" min="0" step="1"></label>
-          <label>Distância focal (mm)<input id="tfocal" type="number" min="0" step="1"></label>
-        </div>
-        <div class="dados"><span>Razão focal</span><b id="t-fnum">—</b></div>
-      </section>
       <section class="card" data-card="som">
         <h2>Som</h2>
         <label class="linha"><input id="som" type="checkbox" checked> Sons de aviso</label>
-      </section>
-      <section class="card" data-card="local">
-        <h2>Local do observador</h2>
-        <div class="campos">
-          <label>Latitude (graus)<input id="tlat" type="number" min="-90" max="90" step="0.0001" placeholder="ex.: -23.5505"></label>
-          <label>Longitude (graus)<input id="tlon" type="number" min="-180" max="180" step="0.0001" placeholder="ex.: -46.6333"></label>
-        </div>
-        <button id="abrir-mapa" type="button" style="width:100%;margin-top:10px">Escolher no mapa</button>
-      </section>
-      <section class="card" data-card="camera-info">
-        <h2>Câmera</h2>
-        <small id="c-aviso"></small>
-        <div class="dados">
-          <span>Modelo</span><b id="c-nome">—</b>
-          <span>Resolução</span><b id="c-res">—</b>
-          <span>Tamanho do pixel</span><b id="c-pixel">—</b>
-          <span>Tamanho do sensor</span><b id="c-sensor">—</b>
-          <span>Tipo</span><b id="c-tipo">—</b>
-          <span>Binning máximo</span><b id="c-bin">—</b>
-        </div>
-      </section>
-      <section class="card" data-card="conjunto">
-        <h2>Com este conjunto</h2>
-        <small id="g-aviso">Preencha a distância focal e conecte a câmera.</small>
-        <div class="dados">
-          <span>Escala (sem binning)</span><b id="g-escala1">—</b>
-          <span>Escala (binning 2, plate solve)</span><b id="g-escala2">—</b>
-          <span>Campo de visão</span><b id="g-campo">—</b>
-        </div>
-      </section>
-      <section class="card" data-card="placa">
-        <h2>Lido da placa</h2>
-        <div class="dados">
-          <span>Firmware</span><b id="p-fw">—</b>
-          <span>Latitude</span><b id="p-lat">—</b>
-          <span>Montagem detectada</span><b id="p-montagem">—</b>
-          <span>Data e hora da placa</span><b id="p-hora">—</b>
-          <span>Relógio da placa</span><b id="p-relogio">—</b>
-        </div>
       </section>
       <section class="card" data-card="modelo">
         <h2 id="modelos-titulo">Telescópio na tela</h2>
@@ -803,6 +766,54 @@ button:not(:disabled):active{transform:scale(.97)}
           <label>IP (Wi-Fi) <input id="ip" value="192.168.0.1" size="12"></label>
           <label>Porta (Wi-Fi) <input id="porta" value="9999" size="5"></label>
           <small>Pelo USB, placas ESP32 podem reiniciar ao conectar e perder hora e alinhamento.</small>
+        </div>
+      </section>
+      <section class="card" data-card="telescopio">
+        <h2>Telescópio</h2>
+        <div class="campos">
+          <label>Nome<input id="tnome" type="text" placeholder="ex.: Ritchey-Chrétien 8 polegadas"></label>
+          <label>Abertura (mm)<input id="tabertura" type="number" min="0" step="1"></label>
+          <label>Distância focal (mm)<input id="tfocal" type="number" min="0" step="1"></label>
+        </div>
+        <div class="dados"><span>Razão focal</span><b id="t-fnum">—</b></div>
+      </section>
+      <section class="card" data-card="local">
+        <h2>Local do observador</h2>
+        <div class="campos">
+          <label>Latitude (graus)<input id="tlat" type="number" min="-90" max="90" step="0.0001" placeholder="ex.: -23.5505"></label>
+          <label>Longitude (graus)<input id="tlon" type="number" min="-180" max="180" step="0.0001" placeholder="ex.: -46.6333"></label>
+        </div>
+        <button id="abrir-mapa" type="button" style="width:100%;margin-top:10px">Escolher no mapa</button>
+      </section>
+      <section class="card" data-card="camera-info">
+        <h2>Câmera</h2>
+        <small id="c-aviso"></small>
+        <div class="dados">
+          <span>Modelo</span><b id="c-nome">—</b>
+          <span>Resolução</span><b id="c-res">—</b>
+          <span>Tamanho do pixel</span><b id="c-pixel">—</b>
+          <span>Tamanho do sensor</span><b id="c-sensor">—</b>
+          <span>Tipo</span><b id="c-tipo">—</b>
+          <span>Binning máximo</span><b id="c-bin">—</b>
+        </div>
+      </section>
+      <section class="card" data-card="conjunto">
+        <h2>Com este conjunto</h2>
+        <small id="g-aviso">Preencha a distância focal e conecte a câmera.</small>
+        <div class="dados">
+          <span>Escala (sem binning)</span><b id="g-escala1">—</b>
+          <span>Escala (binning 2, plate solve)</span><b id="g-escala2">—</b>
+          <span>Campo de visão</span><b id="g-campo">—</b>
+        </div>
+      </section>
+      <section class="card" data-card="placa">
+        <h2>Lido da placa</h2>
+        <div class="dados">
+          <span>Firmware</span><b id="p-fw">—</b>
+          <span>Latitude</span><b id="p-lat">—</b>
+          <span>Montagem detectada</span><b id="p-montagem">—</b>
+          <span>Data e hora da placa</span><b id="p-hora">—</b>
+          <span>Relógio da placa</span><b id="p-relogio">—</b>
         </div>
       </section>
     </div>

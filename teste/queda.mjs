@@ -3,7 +3,7 @@ import puppeteer from "puppeteer-core";
 import { spawn } from "node:child_process";
 import { iniciarPlaca } from "./placa-falsa.mjs";
 
-const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", PORTA = 8791;
+const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", PORTA = 8795;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let falhas = 0, total = 0;
 const ok = (nome, cond, extra = "") => { total++; if (!cond) falhas++; console.log((cond ? "OK   " : "FALHOU ") + nome + (cond ? "" : "  " + extra)); };
@@ -42,7 +42,7 @@ try {
   ok("placa some: a faixa avisa as duas", await aguardar(async () => /Placa e câmera desconectadas/.test(await faixa()), 25000), await faixa());
   ok("tocou o som de queda", (await pag.evaluate(() => window.__sons)).includes("caiu"));
   await clicar('[data-aba="controle"]'); await clicar("#aviso-queda"); await espera(300);
-  ok("Reconectar abre a aba OnStep", await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on")));
+  ok("Reconectar abre a aba Equipamento", await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on")));
   if (process.env.FOTO) await pag.screenshot({ path: process.env.FOTO });
   ok("sem erros na página", erros.length === 0, erros.join("|"));
 } finally { await nav.close(); srv.kill(); try { placa.fechar(); } catch {} }

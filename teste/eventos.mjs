@@ -16,20 +16,21 @@ try {
   await pag.evaluateOnNewDocument(() => { window.__sem3d = true; window.__agora = "2026-12-30T12:00:00Z"; });
   const erros = []; pag.on("pageerror", e => erros.push(e.message));
   const txt = sel => pag.$eval(sel, e => e.textContent);
+  const verEclipses = async () => { await pag.click('[data-aba="ceu"]'); await pag.$eval("#ceu-eclipses", e => e.hidden && document.getElementById("ceu-ecl").click()); };
   await pag.goto(`http://127.0.0.1:${PORTA}/`); await pag.evaluate(() => localStorage.clear()); await pag.reload();
   await pag.click('[data-aba="controle"]'); await espera(500);
 
   ok("o cartão de eclipses não está mais no Início", (await pag.$('#painel-controle [data-card="eventos"]')) === null);
-  await pag.click('[data-aba="eventos"]'); await espera(300);
-  ok("a aba Eventos mostra os próximos eclipses", await pag.$eval('#painel-eventos [data-card="eventos"]', e => e.getBoundingClientRect().height > 0));
+  await verEclipses(); await espera(300);
+  ok("a aba Céu mostra os próximos eclipses, e a aba Eventos saiu", await pag.$eval('#ceu-eclipses', e => e.getBoundingClientRect().height > 0) && (await pag.$('[data-aba="eventos"]')) === null);
   ok("sem local: lista só eclipses (nada de fases) e pede latitude e longitude", (await pag.$$eval("#ev-lista li", l => l.length)) >= 3 && /Preencha latitude e longitude/.test(await txt("#ev-aviso")) && !/Quarto|Lua nova|Lua cheia/.test(await txt("#ev-lista")) && /Eclipse/.test(await txt("#ev-lista")));
   ok("sem local: não há destaque de eclipse", await pag.$eval("#ev-destaque", e => e.hidden));
   ok("sem local: o eclipse solar de 06/02/2027 aparece como dependente do local", /Eclipse solar/.test(await txt("#ev-lista")) && /depende do local/.test(await txt("#ev-lista")));
 
-  await pag.click('[data-aba="config"]');
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click());
   await pag.$eval("#tlat", e => { e.value = "-28.47"; e.dispatchEvent(new Event("change")); });
   await pag.$eval("#tlon", e => { e.value = "-49.0"; e.dispatchEvent(new Event("change")); });
-  await pag.click('[data-aba="eventos"]'); await espera(700);
+  await verEclipses(); await espera(700);
   ok("com local: o destaque mostra o eclipse solar de 06/02/2027", await pag.$eval("#ev-destaque", e => !e.hidden) && /Eclipse solar/.test(await txt("#ev-dest-txt")) && /06\/02\/2027/.test(await txt("#ev-dest-txt")), await txt("#ev-dest-txt"));
   const cob = +(await txt("#ev-dest-txt")).match(/cerca de (\d+)%/)?.[1];
   ok("a cobertura estimada fica entre 78% e 92%", cob >= 78 && cob <= 92, String(cob));
@@ -47,7 +48,7 @@ try {
   ok("o disco da Lua foi desenhado", await pag.$eval("#hud-lua-disco", c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n > 3000; }));
   ok("a faixa não aparece nas outras abas", await (async () => { await pag.click('[data-aba="fotografia"]'); await espera(200); const a = await pag.$eval("#hud", e => e.hidden); await pag.click('[data-aba="controle"]'); await espera(200); return a && !(await pag.$eval("#hud", e => e.hidden)); })());
   ok("o aviso diz que são estimativas", /Estimativas/.test(await txt("#ev-aviso")));
-  if (process.env.FOTO) { await pag.click('[data-aba="eventos"]'); await espera(500); await pag.screenshot({ path: process.env.FOTO }); }
+  if (process.env.FOTO) { await verEclipses(); await espera(500); await pag.screenshot({ path: process.env.FOTO }); }
   ok("sem erros na página", erros.length === 0, erros.join("|"));
 } finally { await nav.close(); srv.kill(); }
 const falhas = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);

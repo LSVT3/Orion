@@ -79,7 +79,7 @@ export function iniciarFotografia() {
     try { const r = await servidor("/pasta/escolher", JSON.stringify({ atual: campo("fo-pasta").value })); if (r.pasta) { campo("fo-pasta").value = r.pasta; guardar(); } status(""); }
     catch (e: any) { status(e.message); }
   };
-  $("fo-conectar").onclick = () => $("camconectar").click(); /* a mesma conexão da aba OnStep */
+  $("fo-conectar").onclick = () => $("camconectar").click(); /* a mesma conexão da aba Equipamento */
   new MutationObserver(() => { $("fo-camera").textContent = $("camnome").textContent; }).observe($("camnome"), { childList: true, characterData: true, subtree: true });
   $("fo-iniciar").onclick = () => void rodada();
   const interromper = () => { if (!rodando) return; parar = true; status("Parando..."); servidor("/camera/cancelar", "{}").catch(() => {}); };

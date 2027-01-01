@@ -49,11 +49,11 @@
 
 <br clear="right">
 
-### Eventos
+### Eclipses
 
-<img src="docs/imagens/eventos.png" alt="Aba Eventos com os próximos eclipses" width="560" align="right">
+<img src="docs/imagens/eventos.png" alt="Lista dos próximos eclipses" width="560" align="right">
 
-- Próximos eclipses solares e lunares para o seu local.
+- Próximos eclipses solares e lunares para o seu local, na aba Céu, no botão **Eclipses**.
 
 <br clear="right">
 
@@ -61,7 +61,7 @@
 
 <img src="docs/imagens/platesolve.png" alt="Go-To em andamento, com barra de progresso, estado Rastreando e a miniatura da foto tirada" width="560" align="right">
 
-- Com a câmera conectada, o Go-To chega ao alvo, fotografa, resolve com o **ASTAP** e corrige até ficar dentro da tolerância (padrão: 3′ e 4 tentativas, ajustáveis na aba OnStep).
+- Com a câmera conectada, o Go-To chega ao alvo, fotografa, resolve com o **ASTAP** e corrige até ficar dentro da tolerância (padrão: 3′ e 4 tentativas, ajustáveis na aba Equipamento).
 
 <br clear="right">
 
@@ -162,9 +162,9 @@ Para remover, use *Configurações do Windows › Aplicativos*. Em caso de erro,
 ## Primeiro uso
 
 1. **Aba OnStep › Placa OnStep**: escolha *Wi-Fi* (ligue o PC na rede da placa; os valores 192.168.0.1 e 9999 são o padrão do OnStepX), *USB* (escolha a velocidade da porta) ou *Dummy (teste)* para ver o programa sem a placa.
-2. **Configurações** (a engrenagem): preencha a abertura, a distância focal e a **latitude e a longitude** do local (sul e oeste são negativos).
+2. Na aba **Equipamento**, preencha a abertura, a distância focal e a **latitude e a longitude** do local (sul e oeste são negativos).
 3. Clique em **Sincronizar** (as setas circulares, no topo). Ele manda data, hora, fuso e local para a placa e confere a hora sideral. O Go-To só funciona depois disso.
-4. Se tiver câmera, conecte-a na aba OnStep (*Câmera*: Automático, Canon, ASCOM ou Dummy).
+4. Se tiver câmera, conecte-a na mesma aba (*Câmera*: Automático, Canon, ASCOM ou Dummy).
 5. Escolha um alvo no Início ou no Céu e clique em **Go-To**.
 
 Teste primeiro com o telescópio parado ou em simulação, e de dia com a tampa e o caminho livres.

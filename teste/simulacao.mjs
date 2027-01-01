@@ -161,7 +161,7 @@ try {
   ok("conectado e sem sincronizar, o aviso aparece no topo", await pag.$eval("#aviso-sync", e => !e.hidden && e.getBoundingClientRect().height > 0));
   ok("botão antigo de hora saiu e o Sincronizar existe", (await pag.$("#hora")) === null && (await pag.$("#sincronizar")) !== null);
   await pag.click("#sincronizar"); await espera(400);
-  ok("sem local preenchido: pede latitude e longitude na Configurações", /^Preencha a latitude e a longitude/.test(await txt("aviso")) && await pag.$eval("#tlat", e => e.getBoundingClientRect().height > 0), await txt("aviso"));
+  ok("sem local preenchido: pede latitude e longitude em Equipamento", /^Preencha a latitude e a longitude/.test(await txt("aviso")) && await pag.$eval("#tlat", e => e.getBoundingClientRect().height > 0), await txt("aviso"));
   await pag.type("#tlat", "95"); await pag.type("#tlon", "-46.6333");
   await pag.click("#sincronizar"); await espera(400);
   ok("latitude fora do intervalo (95°) é recusada", /^Preencha a latitude e a longitude/.test(await txt("aviso")), await txt("aviso"));
@@ -193,7 +193,7 @@ try {
 
   // aba câmera: ajustes do plate solve; o Go-To é que faz a sequência automática (simulada)
   await botoes[i42].click();
-  await pag.click("[data-aba=conexao]"); await pag.click('[data-abre="op-camera"]');
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click()); await pag.click('[data-abre="op-camera"]');
   ok("aba câmera mostra seção da câmera", await pag.$eval("#solveagora", e => e.getBoundingClientRect().height > 0));
   ok("o botão 'Ir, fotografar e corrigir' não existe mais", (await pag.$("#auto")) === null);
   ok("a opção 'Go-To centraliza com plate solve' fica oculta", await pag.$eval("#gotosolve", e => e.getBoundingClientRect().height === 0));
@@ -216,7 +216,7 @@ try {
   ok("o × fecha a prévia", await pag.$eval("#previa", e => e.hidden));
   ok("Go-To reabilitado depois da sequência", await pag.$eval("#ir", e => !e.disabled));
   ok("cartão manual de arquivo não existe mais", (await pag.$("#foto")) === null && (await pag.$("#resolver")) === null);
-  await pag.click("[data-aba=conexao]");
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click());
   await pag.click("#solveagora");
   await pag.waitForFunction(() => /sincronizada/.test(document.getElementById("passos").textContent), { timeout: 20000 });
   bruto.solveagora = await txt("passos");
@@ -227,7 +227,7 @@ try {
   await pag.$eval("#gotosolve", e => e.click()); await espera(150);
   ok("desligar a opção volta ao Go-To simples", await pag.evaluate(() => localStorage.getItem("orion-goto-solve")) === "0");
   await pag.click("[data-aba=controle]");
-  ok("aba controle esconde câmera", await pag.$eval("#solveagora", e => e.getBoundingClientRect().height === 0));
+  ok("aba controle esconde câmera", await pag.$eval("#som", e => e.getBoundingClientRect().height === 0));
 
   // modo noturno e canvas 3D
   await pag.click("#noite");
@@ -278,11 +278,11 @@ try {
   ok("Sol: cancelar não move o telescópio", !(await modalVisivel()) && !/Indo para/.test(await txt("aviso")), await txt("aviso"));
   await pag.click("#ir"); await espera(300); await pag.click("#parar"); await espera(300);
   ok("Sol: Parar fecha a janela de segurança", !(await modalVisivel()));
-  await pag.click("[data-aba=conexao]"); await pag.$eval("#gotosolve", e => e.click()); await pag.click("[data-aba=controle]");
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click()); await pag.$eval("#gotosolve", e => e.click()); await pag.click("[data-aba=controle]");
   await pag.click("#ir"); await espera(400);
   ok("Sol: mesmo com plate solve ligado, o Go-To só mostra o aviso do Sol (sem fotografar nem centralizar)", (await modalVisivel()) && !/plate solve/.test(await txt("modal-texto")) && /SOL/.test(await txt("modal-texto")), await txt("modal-texto"));
   await pag.click("#modal-cancelar"); await espera(300);
-  await pag.click("[data-aba=conexao]"); await pag.$eval("#gotosolve", e => e.click()); await pag.click("[data-aba=controle]");
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click()); await pag.$eval("#gotosolve", e => e.click()); await pag.click("[data-aba=controle]");
   await pag.evaluate(() => { window.__agora = "2026-12-29T15:00:00Z"; });
   await (await chip("☀ Sol")).click(); await pag.click("#ir"); await espera(500);
   ok("Sol abaixo do horizonte: recusa antes de pedir confirmação", /O Sol está abaixo do horizonte/.test(await txt("aviso")) && !(await modalVisivel()), await txt("aviso"));
@@ -390,15 +390,15 @@ try {
   ok("OnStep é uma aba (depois de Guiagem) e não um menu suspenso", (await pag.$$eval(".abas [data-aba]", bs => bs.map(b => b.dataset.aba).join())).endsWith("guiagem,conexao") && (await pag.$("#conexao")) === null);
   await pag.evaluate(() => { window.__auto = true; });
 
-  // Configurações
-  await pag.click("[data-aba=config]");
-  ok("Configurações mostra o painel e esconde os outros", await pag.$eval("#tfocal", e => e.getBoundingClientRect().height > 0) && await pag.$eval("#solveagora", e => e.getBoundingClientRect().height === 0));
+  // Equipamento
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click());
+  ok("Equipamento mostra os dados do telescópio, sem as preferências", await pag.$eval("#tfocal", e => e.getBoundingClientRect().height > 0) && await pag.$eval("#som", e => e.getBoundingClientRect().height === 0));
   ok("placa (simulada): firmware, latitude e montagem", (await txt("p-fw")) === "On-Step (simulado)" && (await txt("p-lat")) === "-23,50°" && (await txt("p-montagem")) === "Equatorial", [await txt("p-fw"), await txt("p-lat"), await txt("p-montagem")].join(" | "));
   ok("sem câmera: dados vazios", (await txt("c-aviso")) === "" && (await txt("c-pixel")) === "—");
   await pag.type("#tnome", "RC 8"); await pag.type("#tabertura", "200"); await pag.type("#tfocal", "1600");
   ok("razão focal calculada (1600/200 = f/8,0)", (await txt("t-fnum")) === "f/8,0", await txt("t-fnum"));
   ok("sem câmera não calcula escala", (await txt("g-escala1")) === "—" && /Conecte a câmera/.test(await txt("g-aviso")));
-  await pag.click("[data-aba=conexao]");
+  await pag.$eval('[data-aba="conexao"]', e => e.classList.contains("on") || e.click());
   ok("aba Câmera mostra a distância focal do telescópio", (await txt("focalcam")) === "1600 mm", await txt("focalcam"));
   ok("campo de distância focal duplicado saiu da aba Câmera", (await pag.$("#focal")) === null);
   await pag.reload(); await pag.waitForSelector("#tfocal"); await espera(300);

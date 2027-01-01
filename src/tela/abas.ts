@@ -9,7 +9,7 @@ import { servidor } from "./comunicacao";
 
 /* ---------- abas ---------- */
 export function aba(nome:string){
-  ["controle","ceu","eventos","fotografia","guiagem","clima","conexao","config"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
+  ["controle","ceu","fotografia","guiagem","clima","conexao","config"].forEach(n=>$("painel-"+n).style.display=n===nome?"":"none");
   mostrarCeu(nome==="ceu");
   mostrarFotos(nome==="fotografia");
   mostrarHud(nome==="controle");

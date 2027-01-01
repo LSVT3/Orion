@@ -5,6 +5,10 @@ Enquanto estiver em `0.x`, o Orion só foi testado em simulação, ainda não co
 
 ## [Não publicado]
 
+- Início: cartão **Placa** com a conexão atual, o firmware e as temperaturas.
+- Os eclipses passaram para a aba Céu, no botão **Eclipses**; a aba Eventos saiu.
+- A aba OnStep virou **Equipamento**, com a conexão, o telescópio, a câmera, o local e os dados lidos da placa.
+
 ## [0.3.0] - 2026-12-31
 
 - O mapa de nuvens do Início abre numa janela solta: dá para arrastar para qualquer lugar e mudar o tamanho.

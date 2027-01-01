@@ -24,6 +24,7 @@ import { iniciarProgresso } from "./progresso";
 
 import { iniciarCeu } from "./ceu";
 import { iniciarConfig } from "./config";
+import { iniciarCartaoPlaca } from "./placa";
 import { iniciarFotografia } from "./fotografia";
 
 /* ganchos usados pelos testes */
@@ -41,6 +42,7 @@ iniciarRastreio();
 iniciarSincronizar();
 iniciarCeu();
 iniciarConfig();
+iniciarCartaoPlaca();
 iniciarFotografia();
 iniciarAbas();
 iniciarFotos();
